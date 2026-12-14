@@ -1,0 +1,90 @@
+<h2 mat-dialog-title>{{ existant ? 'Modifier le compte' : 'Nouveau compte' }}</h2>
+<form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+  <mat-dialog-content class="champs">
+    @if (erreur(); as message) {
+      <p class="erreur" role="alert">{{ message }}</p>
+    }
+    <div class="ligne">
+      <mat-form-field appearance="outline">
+        <mat-label>Prénom</mat-label>
+        <input matInput formControlName="prenom" maxlength="100" />
+        @if (formulaire.controls.prenom.invalid) {
+          <mat-error>Saisissez le prénom.</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Nom</mat-label>
+        <input matInput formControlName="nom" maxlength="100" />
+        @if (formulaire.controls.nom.invalid) {
+          <mat-error>Saisissez le nom.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+    <mat-form-field appearance="outline">
+      <mat-label>Adresse e-mail</mat-label>
+      <input matInput type="email" formControlName="email" />
+      @if (formulaire.controls.email.invalid) {
+        <mat-error>Adresse e-mail invalide.</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Rôle</mat-label>
+      <mat-select formControlName="role">
+        @for (r of roles; track r) {
+          <mat-option [value]="r">{{ libellesRoles[r] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (estEtudiant()) {
+      <div class="ligne">
+        <mat-form-field appearance="outline" class="court">
+          <mat-label>Matricule</mat-label>
+          <input matInput formControlName="matricule" maxlength="30" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Filière</mat-label>
+          <mat-select formControlName="filiereId">
+            @for (f of filieresActives(); track f.id) {
+              <mat-option [value]="f.id">{{ f.nom }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+    }
+
+    @if (estEnseignant()) {
+      <mat-form-field appearance="outline">
+        <mat-label>Département</mat-label>
+        <mat-select formControlName="departementId">
+          @for (d of departementsActifs(); track d.id) {
+            <mat-option [value]="d.id">{{ d.nom }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <div class="ligne">
+        <mat-form-field appearance="outline">
+          <mat-label>Grade</mat-label>
+          <input matInput formControlName="grade" maxlength="60" placeholder="Maître-assistant" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="court">
+          <mat-label>Projets max.</mat-label>
+          <input matInput type="number" formControlName="capaciteEncadrement" min="0" max="30" />
+          @if (formulaire.controls.capaciteEncadrement.invalid) {
+            <mat-error>Entre 0 et 30.</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    }
+
+    @if (!existant) {
+      <p class="note">
+        La personne recevra un e-mail pour choisir son mot de passe et activer son compte.
+      </p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="enCours()">Enregistrer</button>
+  </mat-dialog-actions>
+</form>

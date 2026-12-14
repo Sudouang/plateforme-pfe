@@ -21,5 +21,11 @@ export const routes: Routes = [
     canActivate: [roleGuard('ADMINISTRATEUR')],
     title: 'Départements et filières – Plateforme PFE',
   },
+  {
+    path: 'admin/comptes',
+    loadComponent: () => import('./admin/comptes/comptes').then((m) => m.Comptes),
+    canActivate: [roleGuard('ADMINISTRATEUR')],
+    title: 'Comptes utilisateurs – Plateforme PFE',
+  },
   { path: '**', redirectTo: '' },
 ];

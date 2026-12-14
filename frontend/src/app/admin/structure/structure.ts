@@ -9,7 +9,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { forkJoin } from 'rxjs';
 import { DepartementDialog } from './departement-dialog';
 import { DonneesFiliereDialog, FiliereDialog } from './filiere-dialog';
-import { messageErreurApi } from './messages';
+import { messageErreurApi } from '../messages';
 import { Departement, Filiere, LIBELLES_NIVEAUX, StructureApi } from './structure.api';
 
 /** Écran « Départements et filières » de l'administrateur (US-10, maquette 02). */

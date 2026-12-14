@@ -1,0 +1,95 @@
+<div class="entete">
+  <div>
+    <h1>Comptes utilisateurs</h1>
+    <p>Création des comptes, rôles et désactivation. Un compte n'est jamais supprimé.</p>
+  </div>
+  <div class="actions">
+    <button mat-flat-button type="button" (click)="editer()">
+      <mat-icon>person_add</mat-icon> Nouveau compte
+    </button>
+  </div>
+</div>
+
+<div class="filtres">
+  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="recherche">
+    <mat-label>Rechercher (nom, prénom, e-mail)</mat-label>
+    <mat-icon matPrefix>search</mat-icon>
+    <input matInput [ngModel]="criteres().recherche" (ngModelChange)="filtrer({ recherche: $event }, true)" />
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Rôle</mat-label>
+    <mat-select [value]="criteres().role" (valueChange)="filtrer({ role: $event })">
+      <mat-option [value]="null">Tous</mat-option>
+      @for (r of roles; track r) {
+        <mat-option [value]="r">{{ libellesRoles[r] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Statut</mat-label>
+    <mat-select [value]="criteres().actif" (valueChange)="filtrer({ actif: $event })">
+      <mat-option [value]="null">Tous</mat-option>
+      <mat-option [value]="true">Actifs</mat-option>
+      <mat-option [value]="false">Désactivés</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
+@if (erreurChargement(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+<section class="bloc" aria-label="Liste des comptes">
+  <div class="defilement">
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th scope="col">Nom</th>
+          <th scope="col">E-mail</th>
+          <th scope="col">Rôle</th>
+          <th scope="col">Détails</th>
+          <th scope="col">Statut</th>
+          <th scope="col"><span class="invisible">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of comptes(); track c.id) {
+          <tr [class.inactif]="!c.actif">
+            <th scope="row">{{ c.prenom }} {{ c.nom }}</th>
+            <td>{{ c.email }}</td>
+            <td><span class="role">{{ libellesRoles[c.role] }}</span></td>
+            <td>{{ detail(c) }}</td>
+            <td><span class="statut" [class.off]="!c.actif">{{ c.actif ? 'Actif' : 'Désactivé' }}</span></td>
+            <td class="boutons">
+              <button mat-icon-button type="button" (click)="editer(c)"
+                      [attr.aria-label]="'Modifier ' + c.prenom + ' ' + c.nom" matTooltip="Modifier">
+                <mat-icon>edit</mat-icon>
+              </button>
+              @if (c.id !== moi()?.id) {
+                <button mat-icon-button type="button" (click)="basculer(c)"
+                        [attr.aria-label]="(c.actif ? 'Désactiver ' : 'Réactiver ') + c.prenom + ' ' + c.nom"
+                        [matTooltip]="c.actif ? 'Désactiver' : 'Réactiver'">
+                  <mat-icon>{{ c.actif ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="vide">{{ chargement() ? 'Chargement…' : 'Aucun compte ne correspond.' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <mat-paginator
+    [length]="total()"
+    [pageIndex]="criteres().page"
+    [pageSize]="criteres().taille"
+    [pageSizeOptions]="[20, 50, 100]"
+    (page)="changerPage($event)"
+    aria-label="Pages des comptes"
+  />
+</section>
