@@ -51,6 +51,9 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       CORS_ORIGINS: http://localhost
+      JWT_SECRET: ${JWT_SECRET:?définir JWT_SECRET dans .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
       - "8080:8080"
 

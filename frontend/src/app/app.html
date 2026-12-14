@@ -1,7 +1,19 @@
-<mat-toolbar color="primary">
-  <span>Plateforme PFE – INSTA</span>
-</mat-toolbar>
-
-<main>
+@if (auth.utilisateur(); as utilisateur) {
+  <mat-toolbar class="barre">
+    <a routerLink="/" class="marque">
+      <span class="logo">PFE</span>
+      <span>Plateforme PFE – INSTA</span>
+    </a>
+    <span class="espace"></span>
+    <span class="role">{{ libellesRoles[utilisateur.role] }}</span>
+    <span class="nom">{{ utilisateur.prenom }} {{ utilisateur.nom }}</span>
+    <button mat-icon-button type="button" (click)="seDeconnecter()" aria-label="Se déconnecter">
+      <mat-icon>logout</mat-icon>
+    </button>
+  </mat-toolbar>
+  <main class="contenu">
+    <router-outlet />
+  </main>
+} @else {
   <router-outlet />
-</main>
+}

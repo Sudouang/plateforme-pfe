@@ -1,0 +1,89 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { Connexion } from './connexion';
+
+describe('Connexion', () => {
+  let http: HttpTestingController;
+
+  function creer(parametres: Record<string, string> = {}) {
+    TestBed.configureTestingModule({
+      imports: [Connexion],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(parametres) } },
+        },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Connexion);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function saisir(element: HTMLElement, selecteur: string, valeur: string) {
+    const champ = element.querySelector<HTMLInputElement>(selecteur)!;
+    champ.value = valeur;
+    champ.dispatchEvent(new Event('input'));
+  }
+
+  afterEach(() => {
+    http.verify();
+    sessionStorage.clear();
+  });
+
+  it("n'appelle pas l'API si le formulaire est vide", () => {
+    const fixture = creer();
+    fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    http.expectNone('/api/auth/connexion');
+    expect(fixture.nativeElement.textContent).toContain('Saisissez votre adresse e-mail.');
+  });
+
+  it("affiche l'erreur renvoyée pour de mauvais identifiants", async () => {
+    const fixture = creer();
+    const el: HTMLElement = fixture.nativeElement;
+    saisir(el, 'input[type=email]', 'a@insta.td');
+    saisir(el, 'input[formcontrolname=motDePasse]', 'faux');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    http.expectOne('/api/auth/connexion').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('E-mail ou mot de passe incorrect.');
+  });
+
+  it("revient à la page demandée après la connexion, si elle est interne", async () => {
+    const fixture = creer({ retour: '/sujets' });
+    const naviguer = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const el: HTMLElement = fixture.nativeElement;
+    saisir(el, 'input[type=email]', 'a@insta.td');
+    saisir(el, 'input[formcontrolname=motDePasse]', 'bon');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    http.expectOne('/api/auth/connexion').flush({
+      jeton: 'j',
+      expiration: new Date(Date.now() + 60_000).toISOString(),
+      utilisateur: { id: 1, nom: 'M', prenom: 'A', email: 'a@insta.td', role: 'ETUDIANT' },
+    });
+    expect(naviguer).toHaveBeenCalledWith('/sujets');
+  });
+
+  it("ignore une adresse de retour externe", () => {
+    const fixture = creer({ retour: '//site-malveillant.example' });
+    const naviguer = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const el: HTMLElement = fixture.nativeElement;
+    saisir(el, 'input[type=email]', 'a@insta.td');
+    saisir(el, 'input[formcontrolname=motDePasse]', 'bon');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    http.expectOne('/api/auth/connexion').flush({
+      jeton: 'j',
+      expiration: new Date(Date.now() + 60_000).toISOString(),
+      utilisateur: { id: 1, nom: 'M', prenom: 'A', email: 'a@insta.td', role: 'ETUDIANT' },
+    });
+    expect(naviguer).toHaveBeenCalledWith('/');
+  });
+});

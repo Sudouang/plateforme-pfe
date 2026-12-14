@@ -26,9 +26,13 @@ sous l'encadrement de Dr Habib SENOUSSI.
 ## Démarrage rapide avec Docker
 
 ```bash
-cp .env.example .env        # puis modifier les mots de passe
+cp .env.example .env        # puis modifier les mots de passe et JWT_SECRET
 docker compose up -d --build
 ```
+
+Au premier démarrage, l'API crée un compte administrateur avec `ADMIN_EMAIL` et
+`ADMIN_PASSWORD` (définis dans `.env`) s'il n'en existe aucun. C'est ce compte qui crée
+ensuite les autres comptes.
 
 | Service | Adresse |
 | --- | --- |
@@ -43,8 +47,9 @@ docker compose up -d --build
 # 1. Services d'infrastructure
 docker compose up -d postgres stockage mailpit
 
-# 2. Backend (http://localhost:8080)
+# 2. Backend (http://localhost:8080) : les variables de .env doivent être chargées
 cd backend
+set -a && . ../.env && set +a
 ./mvnw spring-boot:run
 
 # 3. Frontend (http://localhost:4200, les appels /api sont redirigés vers le backend)
@@ -57,7 +62,7 @@ npm start
 
 ```bash
 cd backend && ./mvnw verify          # tests + rapport de couverture dans target/site/jacoco/
-cd frontend && npx ng test --watch=false
+cd frontend && npm test -- --watch=false
 ```
 
 Les tests du backend utilisent une base H2 en mémoire : ils tournent sans Docker.
