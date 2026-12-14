@@ -34,9 +34,9 @@ management:
 
 app:
   stockage:
-    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
-    access-key: ${MINIO_USER:minio}
-    secret-key: ${MINIO_PASSWORD:minio12345}
+    endpoint: ${S3_ENDPOINT:http://localhost:8333}
+    access-key: ${S3_ACCESS_KEY:pfe-dev}
+    secret-key: ${S3_SECRET_KEY:pfe-dev-secret-a-changer}
     bucket: livrables
   cors:
     origines-autorisees: ${CORS_ORIGINS:http://localhost:4200}

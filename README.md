@@ -14,7 +14,7 @@ sous l'encadrement de Dr Habib SENOUSSI.
 | --- | --- | --- |
 | [`backend/`](backend) | API REST | Spring Boot 4.2, Java 25, Spring Security, JPA, Flyway |
 | [`frontend/`](frontend) | Application web monopage | Angular 22, Angular Material |
-| [`docker-compose.yml`](docker-compose.yml) | Déploiement complet | PostgreSQL 17, MinIO, Mailpit, Nginx |
+| [`docker-compose.yml`](docker-compose.yml) | Déploiement complet | PostgreSQL 17, SeaweedFS (stockage S3), Mailpit, Nginx |
 | [`.github/workflows/`](.github/workflows) | Intégration continue | GitHub Actions, JaCoCo, SonarQube |
 
 ## Prérequis
@@ -34,14 +34,14 @@ docker compose up -d --build
 | --- | --- |
 | Application | http://localhost |
 | API | http://localhost:8080/actuator/health |
-| Console MinIO (fichiers) | http://localhost:9001 |
+| Explorateur des fichiers stockés | http://localhost:8888 |
 | Boîte mail de test (Mailpit) | http://localhost:8025 |
 
 ## Développement local
 
 ```bash
 # 1. Services d'infrastructure
-docker compose up -d postgres minio mailpit
+docker compose up -d postgres stockage mailpit
 
 # 2. Backend (http://localhost:8080)
 cd backend

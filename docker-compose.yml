@@ -1,6 +1,6 @@
 # Plateforme de gestion des PFE - INSTA
 # Démarrage complet :            docker compose up -d --build
-# Services seuls (dév. local) :  docker compose up -d postgres minio mailpit
+# Services seuls (dév. local) :  docker compose up -d postgres stockage mailpit
 
 services:
   postgres:
@@ -18,17 +18,16 @@ services:
       interval: 5s
       retries: 10
 
-  minio:
-    image: minio/minio
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_USER:-minio}
-      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:-minio12345}
+  # Stockage des livrables, compatible S3 (SeaweedFS, licence Apache 2.0)
+  stockage:
+    image: chrislusf/seaweedfs
+    command: server -dir=/data -s3 -s3.config=/etc/seaweedfs/s3.json
     ports:
-      - "9000:9000"   # API S3
-      - "9001:9001"   # console web
+      - "8333:8333"   # API S3
+      - "8888:8888"   # explorateur de fichiers (filer)
     volumes:
-      - miniodata:/data
+      - stockagedata:/data
+      - ./infra/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
 
   # Serveur SMTP de test : les e-mails envoyés sont visibles sur http://localhost:8025
   mailpit:
@@ -46,9 +45,9 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-pfe}
       DB_USER: ${POSTGRES_USER:-pfe}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-pfe}
-      MINIO_ENDPOINT: http://minio:9000
-      MINIO_USER: ${MINIO_USER:-minio}
-      MINIO_PASSWORD: ${MINIO_PASSWORD:-minio12345}
+      S3_ENDPOINT: http://stockage:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-pfe-dev}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-pfe-dev-secret-a-changer}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       CORS_ORIGINS: http://localhost
@@ -64,4 +63,4 @@ services:
 
 volumes:
   pgdata:
-  miniodata:
+  stockagedata:

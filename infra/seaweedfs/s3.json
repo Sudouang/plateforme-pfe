@@ -1,0 +1,11 @@
+{
+  "identities": [
+    {
+      "name": "plateforme-pfe",
+      "credentials": [
+        { "accessKey": "pfe-dev", "secretKey": "pfe-dev-secret-a-changer" }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
