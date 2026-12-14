@@ -33,11 +33,8 @@ jobs:
         run: ./mvnw -B verify
       - name: Analyse SonarQube
         if: ${{ env.SONAR_TOKEN != '' }}
-        run: >
-          ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
-          -Dsonar.host.url=https://sonarcloud.io
-          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
-          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+        # Organisation et clé du projet : voir les propriétés sonar.* de backend/pom.xml
+        run: ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
       - name: Publier le rapport de couverture
         uses: actions/upload-artifact@v4
         with:

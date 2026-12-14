@@ -16,6 +16,10 @@
 	<properties>
 		<java.version>25</java.version>
 		<jacoco.version>0.8.14</jacoco.version>
+		<!-- Analyse de qualité SonarQube Cloud (ces clés ne sont pas secrètes) -->
+		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
+		<sonar.organization>sudouang</sonar.organization>
+		<sonar.projectKey>Sudouang_plateforme-pfe</sonar.projectKey>
 	</properties>
 	<dependencies>
 		<dependency>
