@@ -1,6 +1,6 @@
 <mat-card class="carte" appearance="outlined">
   <mat-card-header>
-    <mat-card-title>Bienvenue sur la plateforme de gestion des PFE</mat-card-title>
+    <mat-card-title>Bienvenue{{ utilisateur() ? ', ' + utilisateur()!.prenom : '' }} sur la plateforme de gestion des PFE</mat-card-title>
     <mat-card-subtitle>Institut National Supérieur des Sciences et Techniques d'Abéché</mat-card-subtitle>
   </mat-card-header>
   <mat-card-content>

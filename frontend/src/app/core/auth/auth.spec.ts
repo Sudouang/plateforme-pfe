@@ -1,0 +1,93 @@
+import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router, UrlTree } from '@angular/router';
+import { AuthService, Session } from './auth.service';
+import { connecteGuard, roleGuard } from './guards';
+import { jetonInterceptor } from './jeton.interceptor';
+
+function session(expireDansMs = 3_600_000): Session {
+  return {
+    jeton: 'jeton-abc',
+    expiration: new Date(Date.now() + expireDansMs).toISOString(),
+    utilisateur: { id: 1, nom: 'Mahamat', prenom: 'Abdel', email: 'a@insta.td', role: 'ETUDIANT' },
+  };
+}
+
+describe('Authentification', () => {
+  let http: HttpTestingController;
+  let auth: AuthService;
+
+  function configurer() {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        provideHttpClient(withInterceptors([jetonInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    auth = TestBed.inject(AuthService);
+  }
+
+  afterEach(() => {
+    http.verify();
+    sessionStorage.clear();
+  });
+
+  it('enregistre la session après une connexion réussie', () => {
+    configurer();
+    auth.connexion('  a@insta.td ', 'secret').subscribe();
+    const req = http.expectOne('/api/auth/connexion');
+    expect(req.request.body).toEqual({ email: 'a@insta.td', motDePasse: 'secret' });
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    req.flush(session());
+
+    expect(auth.estConnecte()).toBe(true);
+    expect(auth.utilisateur()?.prenom).toBe('Abdel');
+    expect(sessionStorage.getItem('pfe.session')).toContain('jeton-abc');
+  });
+
+  it("ignore une session expirée au démarrage", () => {
+    sessionStorage.setItem('pfe.session', JSON.stringify(session(-1000)));
+    configurer();
+    expect(auth.estConnecte()).toBe(false);
+  });
+
+  it("ajoute le jeton aux appels de l'API", () => {
+    sessionStorage.setItem('pfe.session', JSON.stringify(session()));
+    configurer();
+    TestBed.inject(HttpClient).get('/api/auth/moi').subscribe();
+    expect(http.expectOne('/api/auth/moi').request.headers.get('Authorization')).toBe('Bearer jeton-abc');
+  });
+
+  it("ferme la session et renvoie à la connexion sur une réponse 401", () => {
+    sessionStorage.setItem('pfe.session', JSON.stringify(session()));
+    configurer();
+    const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    TestBed.inject(HttpClient).get('/api/auth/moi').subscribe({ error: () => undefined });
+    http.expectOne('/api/auth/moi').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(auth.estConnecte()).toBe(false);
+    expect(naviguer).toHaveBeenCalledWith(['/connexion'], { queryParams: { expiree: 1 } });
+  });
+
+  it('le guard renvoie à la connexion sans session', () => {
+    configurer();
+    const resultat = TestBed.runInInjectionContext(() =>
+      connecteGuard({} as never, { url: '/sujets' } as never),
+    );
+    expect((resultat as UrlTree).toString()).toBe('/connexion?retour=%2Fsujets');
+  });
+
+  it("le guard de rôle refuse un rôle non autorisé", () => {
+    sessionStorage.setItem('pfe.session', JSON.stringify(session()));
+    configurer();
+    const garde = roleGuard('ADMINISTRATEUR');
+    const resultat = TestBed.runInInjectionContext(() => garde({} as never, { url: '/admin' } as never));
+    expect((resultat as UrlTree).toString()).toBe('/');
+
+    const autorise = roleGuard('ETUDIANT', 'ADMINISTRATEUR');
+    expect(TestBed.runInInjectionContext(() => autorise({} as never, { url: '/x' } as never))).toBe(true);
+  });
+});

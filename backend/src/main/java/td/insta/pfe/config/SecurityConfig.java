@@ -1,31 +1,47 @@
 package td.insta.pfe.config;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.nimbusds.jose.jwk.source.ImmutableSecret;
+
 /**
- * Configuration de sécurité de départ (sprint 0).
+ * Configuration de sécurité (US-08).
  * <p>
- * API sans état : pas de session ni de formulaire de connexion. L'authentification
- * par jeton JWT est ajoutée au sprint 1 (US-08). D'ici là, seule la sonde de santé
- * est publique et tout le reste répond 401.
+ * API sans état : chaque requête porte un jeton JWT dans l'en-tête {@code Authorization}.
+ * Le jeton est signé en HS256 avec le secret {@code app.jwt.secret} (variable JWT_SECRET)
+ * et contient le rôle de l'utilisateur, converti en autorité {@code ROLE_<rôle>}.
  */
 @Configuration
 public class SecurityConfig {
+
+    private static final int LONGUEUR_MIN_SECRET = 32; // 256 bits, exigé par HS256
 
     /*
      * CSRF désactivé volontairement (règle Sonar java:S4502 examinée) : une attaque CSRF
@@ -41,13 +57,48 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/connexion").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMINISTRATEUR")
                         .anyRequest().authenticated())
+                .oauth2ResourceServer(rs -> rs
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .exceptionHandling(e -> e.authenticationEntryPoint(
                         new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .build();
+    }
+
+    /** Le claim « role » (par exemple ETUDIANT) devient l'autorité ROLE_ETUDIANT. */
+    private static JwtAuthenticationConverter convertisseurDeRoles() {
+        JwtGrantedAuthoritiesConverter autorites = new JwtGrantedAuthoritiesConverter();
+        autorites.setAuthoritiesClaimName("role");
+        autorites.setAuthorityPrefix("ROLE_");
+        JwtAuthenticationConverter convertisseur = new JwtAuthenticationConverter();
+        convertisseur.setJwtGrantedAuthoritiesConverter(autorites);
+        return convertisseur;
+    }
+
+    @Bean
+    SecretKey cleJwt(@Value("${app.jwt.secret}") String secret) {
+        byte[] octets = secret.getBytes(StandardCharsets.UTF_8);
+        if (octets.length < LONGUEUR_MIN_SECRET) {
+            throw new IllegalStateException(
+                    "JWT_SECRET doit contenir au moins " + LONGUEUR_MIN_SECRET + " caractères.");
+        }
+        return new SecretKeySpec(octets, "HmacSHA256");
+    }
+
+    @Bean
+    JwtEncoder jwtEncoder(SecretKey cle) {
+        return new NimbusJwtEncoder(new ImmutableSecret<>(cle));
+    }
+
+    @Bean
+    JwtDecoder jwtDecoder(SecretKey cle) {
+        return NimbusJwtDecoder.withSecretKey(cle).macAlgorithm(MacAlgorithm.HS256).build();
     }
 
     /** Hachage des mots de passe (BNF-01). */

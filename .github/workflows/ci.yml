@@ -68,4 +68,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Construire les images
+        # Les images sont seulement construites, jamais lancées : un secret factice suffit.
+        env:
+          JWT_SECRET: secret-factice-pour-la-construction-des-images-ci
         run: docker compose build

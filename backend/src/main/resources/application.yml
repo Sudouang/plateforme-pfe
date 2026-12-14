@@ -9,6 +9,9 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/pfe}
     username: ${DB_USER:pfe}
     password: ${DB_PASSWORD:pfe}
+  mvc:
+    problemdetails:
+      enabled: true    # erreurs au format RFC 9457 (champ "detail" lisible par le frontend)
   jpa:
     open-in-view: false
     hibernate:
@@ -40,3 +43,9 @@ app:
     bucket: livrables
   cors:
     origines-autorisees: ${CORS_ORIGINS:http://localhost:4200}
+  jwt:
+    secret: ${JWT_SECRET}        # obligatoire, 32 caractères minimum (voir .env.example)
+    duree: ${JWT_DUREE:PT8H}     # durée de validité d'un jeton (format ISO 8601)
+  admin-initial:                 # premier administrateur, créé s'il n'en existe aucun
+    email: ${ADMIN_EMAIL:}
+    mot-de-passe: ${ADMIN_PASSWORD:}

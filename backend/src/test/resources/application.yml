@@ -5,6 +5,9 @@ spring:
     url: jdbc:h2:mem:pfe;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
     username: sa
     password:
+  mvc:
+    problemdetails:
+      enabled: true
   jpa:
     open-in-view: false
     hibernate:
@@ -21,3 +24,5 @@ management:
 app:
   cors:
     origines-autorisees: http://localhost:4200
+  jwt:
+    secret: secret-de-test-uniquement-pour-les-tests-0123456789
