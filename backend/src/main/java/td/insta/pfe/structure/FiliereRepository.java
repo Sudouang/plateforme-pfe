@@ -20,6 +20,8 @@ public interface FiliereRepository extends JpaRepository<Filiere, Long> {
 
     List<Filiere> findByDepartementIdAndActifTrue(Long departementId);
 
+    List<Filiere> findByResponsableIdAndActifTrue(Long responsableId);
+
     @Query("select f.departement.id, count(f) from Filiere f group by f.departement.id")
     List<Object[]> compterParDepartement();
 }

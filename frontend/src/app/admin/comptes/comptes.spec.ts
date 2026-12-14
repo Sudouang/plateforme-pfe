@@ -1,0 +1,115 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Compte } from './comptes.api';
+import { Comptes } from './comptes';
+
+const etudiant: Compte = {
+  id: 2,
+  nom: 'Mahamat',
+  prenom: 'Abdel',
+  email: 'a@insta.td',
+  role: 'ETUDIANT',
+  actif: true,
+  dateCreation: '2026-12-14T10:00:00Z',
+  matricule: 'GL-001',
+  filiereId: 1,
+  filiereNom: 'Génie logiciel',
+  grade: null,
+  departementId: null,
+  departementNom: null,
+  capaciteEncadrement: null,
+};
+const moi: Compte = {
+  ...etudiant,
+  id: 1,
+  nom: 'Admin',
+  prenom: 'Chef',
+  email: 'admin@insta.td',
+  role: 'ADMINISTRATEUR',
+  matricule: null,
+  filiereId: null,
+  filiereNom: null,
+};
+
+describe('Comptes', () => {
+  let http: HttpTestingController;
+
+  function creer() {
+    sessionStorage.setItem(
+      'pfe.session',
+      JSON.stringify({
+        jeton: 'j',
+        expiration: new Date(Date.now() + 60_000).toISOString(),
+        utilisateur: { id: 1, nom: 'Admin', prenom: 'Chef', email: 'admin@insta.td', role: 'ADMINISTRATEUR' },
+      }),
+    );
+    TestBed.configureTestingModule({
+      imports: [Comptes],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Comptes);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function attendreRecherche(): TestRequest {
+    return http.expectOne((r) => r.url === '/api/admin/utilisateurs');
+  }
+
+  afterEach(() => {
+    http.verify();
+    sessionStorage.clear();
+  });
+
+  it('affiche les comptes avec leur rôle et leur profil', async () => {
+    const fixture = creer();
+    attendreRecherche().flush({ contenu: [moi, etudiant], total: 2, page: 0, taille: 20 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const texte = fixture.nativeElement.textContent as string;
+    expect(texte).toContain('Abdel Mahamat');
+    expect(texte).toContain('Étudiant');
+    expect(texte).toContain('GL-001 · Génie logiciel');
+  });
+
+  it("ne propose pas à l'administrateur de désactiver son propre compte", async () => {
+    const fixture = creer();
+    attendreRecherche().flush({ contenu: [moi, etudiant], total: 2, page: 0, taille: 20 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('button[aria-label="Désactiver Chef Admin"]')).toBeNull();
+    expect(el.querySelector('button[aria-label="Désactiver Abdel Mahamat"]')).not.toBeNull();
+  });
+
+  it('filtre par rôle en revenant à la première page', async () => {
+    const fixture = creer();
+    attendreRecherche().flush({ contenu: [], total: 0, page: 0, taille: 20 });
+    await fixture.whenStable();
+
+    (fixture.componentInstance as unknown as { filtrer(c: object): void }).filtrer({ role: 'ENSEIGNANT' });
+    const req = attendreRecherche();
+    expect(req.request.params.get('role')).toBe('ENSEIGNANT');
+    expect(req.request.params.get('page')).toBe('0');
+    expect(req.request.params.has('actif')).toBe(false);
+    req.flush({ contenu: [], total: 0, page: 0, taille: 20 });
+  });
+
+  it("affiche l'erreur de l'API lors d'une désactivation refusée", async () => {
+    const fixture = creer();
+    const enseignant = { ...etudiant, id: 3, prenom: 'Ousmane', nom: 'Brahim', role: 'ENSEIGNANT' as const };
+    attendreRecherche().flush({ contenu: [enseignant], total: 1, page: 0, taille: 20 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('button[aria-label="Désactiver Ousmane Brahim"]').click();
+    http.expectOne('/api/admin/utilisateurs/3/activation').flush(
+      { detail: 'Ce compte est responsable de : Génie logiciel.' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('Ce compte est responsable de : Génie logiciel.');
+  });
+});

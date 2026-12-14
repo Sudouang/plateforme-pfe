@@ -49,8 +49,8 @@ public class Utilisateur {
     }
 
     public Utilisateur(String nom, String prenom, String email, String motDePasse, Role role) {
-        this.nom = nom;
-        this.prenom = prenom;
+        this.nom = nom.trim();
+        this.prenom = prenom.trim();
         this.email = normaliserEmail(email);
         this.motDePasse = motDePasse;
         this.role = role;
@@ -79,6 +79,12 @@ public class Utilisateur {
 
     public String getMotDePasse() {
         return motDePasse;
+    }
+
+    public void modifierIdentite(String nom, String prenom, String email) {
+        this.nom = nom.trim();
+        this.prenom = prenom.trim();
+        this.email = normaliserEmail(email);
     }
 
     public void changerMotDePasse(String nouvelleEmpreinte) {

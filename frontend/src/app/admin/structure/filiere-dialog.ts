@@ -7,7 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Observable } from 'rxjs';
-import { messageErreurApi } from './messages';
+import { messageErreurApi } from '../messages';
 import { Departement, Filiere, LIBELLES_NIVEAUX, Niveau, StructureApi } from './structure.api';
 
 const FORMAT_CODE = /^[A-Za-z0-9-]{1,20}$/;

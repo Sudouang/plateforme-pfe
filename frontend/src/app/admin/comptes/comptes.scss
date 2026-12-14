@@ -1,0 +1,19 @@
+.filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .recherche {
+    flex: 1 1 280px;
+  }
+}
+
+.role {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #eef2fb;
+  color: #1f3c88;
+  white-space: nowrap;
+}
