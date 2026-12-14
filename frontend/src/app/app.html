@@ -4,6 +4,11 @@
       <span class="logo">PFE</span>
       <span>Plateforme PFE – INSTA</span>
     </a>
+    @if (utilisateur.role === 'ADMINISTRATEUR') {
+      <nav class="liens" aria-label="Administration">
+        <a mat-button routerLink="/admin/structure" routerLinkActive="actif">Départements et filières</a>
+      </nav>
+    }
     <span class="espace"></span>
     <span class="role">{{ libellesRoles[utilisateur.role] }}</span>
     <span class="nom">{{ utilisateur.prenom }} {{ utilisateur.nom }}</span>

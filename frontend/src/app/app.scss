@@ -27,6 +27,14 @@
   font-weight: 700;
 }
 
+.liens a {
+  color: #fff;
+
+  &.actif {
+    background: rgb(255 255 255 / 16%);
+  }
+}
+
 .espace {
   flex: 1;
 }

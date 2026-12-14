@@ -1,15 +1,25 @@
 import { Routes } from '@angular/router';
-import { Accueil } from './accueil/accueil';
-import { Connexion } from './connexion/connexion';
-import { connecteGuard, nonConnecteGuard } from './core/auth/guards';
+import { connecteGuard, nonConnecteGuard, roleGuard } from './core/auth/guards';
 
+// Chaque écran est chargé à la demande : le bundle initial reste léger.
 export const routes: Routes = [
   {
     path: 'connexion',
-    component: Connexion,
+    loadComponent: () => import('./connexion/connexion').then((m) => m.Connexion),
     canActivate: [nonConnecteGuard],
     title: 'Connexion – Plateforme PFE',
   },
-  { path: '', component: Accueil, canActivate: [connecteGuard], title: 'Accueil – Plateforme PFE' },
+  {
+    path: '',
+    loadComponent: () => import('./accueil/accueil').then((m) => m.Accueil),
+    canActivate: [connecteGuard],
+    title: 'Accueil – Plateforme PFE',
+  },
+  {
+    path: 'admin/structure',
+    loadComponent: () => import('./admin/structure/structure').then((m) => m.Structure),
+    canActivate: [roleGuard('ADMINISTRATEUR')],
+    title: 'Départements et filières – Plateforme PFE',
+  },
   { path: '**', redirectTo: '' },
 ];

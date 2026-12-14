@@ -1,0 +1,157 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+
+  h1 {
+    margin: 0 0 4px;
+    font-size: 28px;
+  }
+
+  p {
+    margin: 0;
+    color: #5b6270;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.alerte {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fdecec;
+  color: #8a1c1c;
+}
+
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+
+.chiffre {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid #e3e7ef;
+  border-radius: 12px;
+
+  span {
+    font-size: 13px;
+    color: #5b6270;
+  }
+
+  strong {
+    font-size: 28px;
+  }
+}
+
+.bloc {
+  background: #fff;
+  border: 1px solid #e3e7ef;
+  border-radius: 12px;
+
+  h2 {
+    margin: 0;
+    padding: 16px;
+    font-size: 18px;
+    font-weight: 500;
+  }
+}
+
+.bloc-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 16px;
+}
+
+.filtre {
+  width: 240px;
+}
+
+.defilement {
+  overflow-x: auto;
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th,
+  td {
+    padding: 10px 16px;
+    text-align: left;
+    border-top: 1px solid #edf0f5;
+  }
+
+  thead th {
+    font-size: 13px;
+    font-weight: 500;
+    color: #5b6270;
+  }
+
+  tbody th {
+    font-weight: 500;
+  }
+
+  tr.inactif {
+    color: #7a8190;
+  }
+}
+
+.boutons {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.statut {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #e6f4ea;
+  color: #1b6b3a;
+
+  &.off {
+    background: #eef0f4;
+    color: #3a4150;
+  }
+}
+
+.manquant {
+  color: #8a4b00;
+}
+
+.vide {
+  text-align: center;
+  color: #5b6270;
+  padding: 24px;
+}
+
+.invisible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
