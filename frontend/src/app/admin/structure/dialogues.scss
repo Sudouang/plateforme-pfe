@@ -1,0 +1,28 @@
+.champs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: min(440px, 80vw);
+  padding-top: 8px;
+}
+
+.ligne {
+  display: flex;
+  gap: 12px;
+
+  mat-form-field {
+    flex: 1;
+  }
+
+  .court {
+    flex: 0 0 140px;
+  }
+}
+
+.erreur {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fdecec;
+  color: #8a1c1c;
+}
