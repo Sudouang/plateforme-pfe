@@ -29,10 +29,16 @@ public class Departement {
     }
 
     public Departement(String code, String nom) {
-        modifier(code, nom);
+        appliquer(code, nom);
     }
 
-    public final void modifier(String code, String nom) {
+    // Pas de méthode « final » dans une entité : Hibernate ne pourrait pas l'intercepter
+    // sur un proxy chargé en différé (règle Sonar java:S8947).
+    public void modifier(String code, String nom) {
+        appliquer(code, nom);
+    }
+
+    private void appliquer(String code, String nom) {
         this.code = Codes.normaliser(code);
         this.nom = nom.trim();
     }

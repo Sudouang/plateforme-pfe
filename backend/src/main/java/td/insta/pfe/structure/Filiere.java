@@ -48,10 +48,17 @@ public class Filiere {
     }
 
     public Filiere(String code, String nom, Niveau niveau, Departement departement, Utilisateur responsable) {
-        modifier(code, nom, niveau, departement, responsable);
+        appliquer(code, nom, niveau, departement, responsable);
     }
 
-    public final void modifier(String code, String nom, Niveau niveau, Departement departement,
+    // Pas de méthode « final » dans une entité : Hibernate ne pourrait pas l'intercepter
+    // sur un proxy chargé en différé (règle Sonar java:S8947).
+    public void modifier(String code, String nom, Niveau niveau, Departement departement,
+            Utilisateur responsable) {
+        appliquer(code, nom, niveau, departement, responsable);
+    }
+
+    private void appliquer(String code, String nom, Niveau niveau, Departement departement,
             Utilisateur responsable) {
         this.code = Codes.normaliser(code);
         this.nom = nom.trim();
