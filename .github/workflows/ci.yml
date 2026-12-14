@@ -1,0 +1,73 @@
+# Intégration continue : compile et teste le backend et le frontend à chaque push
+# et à chaque pull request. L'analyse SonarQube (SonarCloud) ne s'exécute que si
+# le secret SONAR_TOKEN est configuré dans le dépôt GitHub.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (Spring Boot)
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # historique complet, utile à SonarQube
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Compiler, tester et mesurer la couverture
+        run: ./mvnw -B verify
+      - name: Analyse SonarQube
+        if: ${{ env.SONAR_TOKEN != '' }}
+        run: >
+          ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization=${{ vars.SONAR_ORGANIZATION }}
+          -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY }}
+      - name: Publier le rapport de couverture
+        uses: actions/upload-artifact@v4
+        with:
+          name: couverture-backend
+          path: backend/target/site/jacoco/
+
+  frontend:
+    name: Frontend (Angular)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Tests unitaires
+        run: npx ng test --watch=false
+      - name: Build de production
+        run: npx ng build --configuration production
+
+  docker:
+    name: Images Docker
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Construire les images
+        run: docker compose build

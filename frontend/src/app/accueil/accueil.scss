@@ -1,0 +1,19 @@
+.carte {
+  max-width: 720px;
+  margin: 32px auto;
+}
+
+.etat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+
+  &[data-etat='disponible'] {
+    color: #1b7f3b;
+  }
+
+  &[data-etat='indisponible'] {
+    color: #b3261e;
+  }
+}

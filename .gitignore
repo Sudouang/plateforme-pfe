@@ -1,0 +1,9 @@
+# Secrets
+.env
+
+# IDE et système
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+.DS_Store

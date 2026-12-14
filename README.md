@@ -1,0 +1,81 @@
+# Plateforme de gestion des projets de fin d'études – INSTA
+
+Plateforme web qui centralise le cycle de vie des projets de fin d'études (PFE) de
+l'Institut National Supérieur des Sciences et Techniques d'Abéché (INSTA) : proposition
+et validation des sujets, vœux et affectation, suivi des livrables, planification
+automatique des soutenances et évaluation.
+
+Projet de fin d'études – filière Génie logiciel – GONBA Daniel,
+sous l'encadrement de Dr Habib SENOUSSI.
+
+## Architecture
+
+| Dossier | Contenu | Technologies |
+| --- | --- | --- |
+| [`backend/`](backend) | API REST | Spring Boot 4.2, Java 25, Spring Security, JPA, Flyway |
+| [`frontend/`](frontend) | Application web monopage | Angular 22, Angular Material |
+| [`docker-compose.yml`](docker-compose.yml) | Déploiement complet | PostgreSQL 17, MinIO, Mailpit, Nginx |
+| [`.github/workflows/`](.github/workflows) | Intégration continue | GitHub Actions, JaCoCo, SonarQube |
+
+## Prérequis
+
+- JDK 25
+- Node.js 26 (LTS)
+- Docker et Docker Compose (pour la base de données et le déploiement)
+
+## Démarrage rapide avec Docker
+
+```bash
+cp .env.example .env        # puis modifier les mots de passe
+docker compose up -d --build
+```
+
+| Service | Adresse |
+| --- | --- |
+| Application | http://localhost |
+| API | http://localhost:8080/actuator/health |
+| Console MinIO (fichiers) | http://localhost:9001 |
+| Boîte mail de test (Mailpit) | http://localhost:8025 |
+
+## Développement local
+
+```bash
+# 1. Services d'infrastructure
+docker compose up -d postgres minio mailpit
+
+# 2. Backend (http://localhost:8080)
+cd backend
+./mvnw spring-boot:run
+
+# 3. Frontend (http://localhost:4200, les appels /api sont redirigés vers le backend)
+cd frontend
+npm install
+npm start
+```
+
+## Tests
+
+```bash
+cd backend && ./mvnw verify          # tests + rapport de couverture dans target/site/jacoco/
+cd frontend && npx ng test --watch=false
+```
+
+Les tests du backend utilisent une base H2 en mémoire : ils tournent sans Docker.
+
+## Conventions de travail
+
+- **Branches** : `main` est toujours stable. Chaque user story se développe sur une branche
+  `us-XX-description-courte` (par exemple `us-08-authentification`), fusionnée par pull request
+  une fois la CI au vert.
+- **Commits** : message à l'impératif qui cite la story, par exemple
+  `US-08 : ajouter la connexion par JWT`.
+- **Base de données** : toute modification du schéma passe par une nouvelle migration Flyway
+  (`backend/src/main/resources/db/migration/V<n>__description.sql`) ; une migration déjà
+  poussée n'est jamais modifiée.
+- **Secrets** : jamais dans le code ni dans Git ; ils passent par le fichier `.env`
+  ou les variables d'environnement.
+
+## Documentation du projet
+
+- Cahier des charges et product backlog : documents partagés du projet
+- Diagrammes UML : dossier `../uml/` (sources PlantUML et images)

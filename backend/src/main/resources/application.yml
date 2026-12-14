@@ -1,0 +1,42 @@
+# Configuration de l'API - Plateforme de gestion des PFE (INSTA)
+# Les valeurs sensibles sont lues dans des variables d'environnement
+# (voir ../.env.example) ; les valeurs après ":" sont celles du poste de développement.
+
+spring:
+  application:
+    name: plateforme-pfe
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/pfe}
+    username: ${DB_USER:pfe}
+    password: ${DB_PASSWORD:pfe}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # le schéma est géré uniquement par Flyway
+  flyway:
+    locations: classpath:db/migration
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+  servlet:
+    multipart:
+      max-file-size: 20MB    # BNF-02 : taille maximale d'un livrable
+      max-request-size: 20MB
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  stockage:
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+    access-key: ${MINIO_USER:minio}
+    secret-key: ${MINIO_PASSWORD:minio12345}
+    bucket: livrables
+  cors:
+    origines-autorisees: ${CORS_ORIGINS:http://localhost:4200}
