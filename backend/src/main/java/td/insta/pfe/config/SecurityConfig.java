@@ -27,10 +27,17 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 public class SecurityConfig {
 
+    /*
+     * CSRF désactivé volontairement (règle Sonar java:S4502 examinée) : une attaque CSRF
+     * exploite un cookie de session envoyé automatiquement par le navigateur. Cette API
+     * n'en crée aucun (STATELESS) et s'authentifie par un jeton JWT placé dans l'en-tête
+     * Authorization, que le navigateur n'ajoute jamais de lui-même.
+     */
+    @SuppressWarnings("java:S4502")
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .csrf(csrf -> csrf.disable()) // API REST sans cookie de session
+                .csrf(csrf -> csrf.disable())
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
