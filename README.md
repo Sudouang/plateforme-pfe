@@ -32,7 +32,9 @@ docker compose up -d --build
 
 Au premier démarrage, l'API crée un compte administrateur avec `ADMIN_EMAIL` et
 `ADMIN_PASSWORD` (définis dans `.env`) s'il n'en existe aucun. C'est ce compte qui crée
-ensuite les autres comptes.
+ensuite les autres comptes. Sa première tâche : ouvrir l'année universitaire en cours
+(écran « Années »), à laquelle seront rattachés les sujets, vœux et soutenances. Une seule
+année est active à la fois.
 
 Chaque compte créé reçoit un e-mail d'activation : la personne y choisit elle-même son mot
 de passe (lien valable 72 heures, à usage unique). La page « Mot de passe oublié » envoie de
