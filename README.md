@@ -34,6 +34,11 @@ Au premier démarrage, l'API crée un compte administrateur avec `ADMIN_EMAIL` e
 `ADMIN_PASSWORD` (définis dans `.env`) s'il n'en existe aucun. C'est ce compte qui crée
 ensuite les autres comptes.
 
+Chaque compte créé reçoit un e-mail d'activation : la personne y choisit elle-même son mot
+de passe (lien valable 72 heures, à usage unique). La page « Mot de passe oublié » envoie de
+la même façon un lien valable 1 heure. En local, ces e-mails arrivent dans Mailpit ; les
+liens pointent vers `APP_URL`.
+
 | Service | Adresse |
 | --- | --- |
 | Application | http://localhost |

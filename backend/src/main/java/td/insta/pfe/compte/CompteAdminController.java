@@ -58,6 +58,12 @@ public class CompteAdminController {
         return service.modifier(id, demande, Long.valueOf(jwt.getSubject()));
     }
 
+    @PostMapping("/{id}/invitation")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void renvoyerInvitation(@PathVariable Long id) {
+        service.renvoyerInvitation(id);
+    }
+
     @PatchMapping("/{id}/activation")
     public CompteVue activation(@PathVariable Long id, @RequestBody DemandeActivation demande,
             @AuthenticationPrincipal Jwt jwt) {

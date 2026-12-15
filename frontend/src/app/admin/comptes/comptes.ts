@@ -112,6 +112,13 @@ export class Comptes implements OnInit {
     });
   }
 
+  protected renvoyerInvitation(c: Compte): void {
+    this.api.renvoyerInvitation(c.id).subscribe({
+      next: () => this.informer(`Lien d'activation envoyé à ${c.email}.`),
+      error: (e: unknown) => this.informer(messageErreurApi(e)),
+    });
+  }
+
   protected detail(c: Compte): string {
     if (c.role === 'ETUDIANT') {
       return `${c.matricule} · ${c.filiereNom}`;

@@ -1,0 +1,47 @@
+<div class="page">
+  <div class="marque"><div class="logo">PFE</div><strong>INSTA · Plateforme PFE</strong></div>
+
+  <form class="carte" [formGroup]="formulaire" (ngSubmit)="envoyer()" novalidate>
+    <h1>Mot de passe oublié</h1>
+
+    @if (envoye()) {
+      <p class="message succes" role="status">
+        Si un compte actif correspond à <strong>{{ formulaire.controls.email.value }}</strong>,
+        un e-mail vient d'y être envoyé. Le lien qu'il contient est valable 1 heure.
+      </p>
+      <p class="sous-titre">
+        Rien reçu après quelques minutes ? Vérifiez le dossier « courrier indésirable », puis
+        contactez le service de scolarité.
+      </p>
+    } @else {
+      <p class="sous-titre">
+        Saisissez l'adresse de votre compte : vous recevrez un lien pour choisir un nouveau mot
+        de passe.
+      </p>
+
+      @if (erreur(); as message) {
+        <p class="message erreur" role="alert">{{ message }}</p>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>Adresse e-mail</mat-label>
+        <input matInput type="email" formControlName="email" autocomplete="username" />
+        @if (formulaire.controls.email.hasError('required')) {
+          <mat-error>Saisissez votre adresse e-mail.</mat-error>
+        } @else if (formulaire.controls.email.hasError('email')) {
+          <mat-error>Adresse e-mail invalide.</mat-error>
+        }
+      </mat-form-field>
+
+      <button mat-flat-button type="submit" class="valider" [disabled]="enCours()">
+        @if (enCours()) {
+          <mat-progress-spinner mode="indeterminate" diameter="20" />
+        } @else {
+          Recevoir le lien
+        }
+      </button>
+    }
+
+    <a class="retour" routerLink="/connexion">Retour à la connexion</a>
+  </form>
+</div>

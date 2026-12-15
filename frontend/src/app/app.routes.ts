@@ -10,6 +10,18 @@ export const routes: Routes = [
     title: 'Connexion – Plateforme PFE',
   },
   {
+    path: 'mot-de-passe/oublie',
+    loadComponent: () => import('./mot-de-passe/oublie').then((m) => m.MotDePasseOublie),
+    canActivate: [nonConnecteGuard],
+    title: 'Mot de passe oublié – Plateforme PFE',
+  },
+  {
+    // Sans garde : le lien d'activation doit s'ouvrir même si une autre session est ouverte.
+    path: 'mot-de-passe/nouveau',
+    loadComponent: () => import('./mot-de-passe/nouveau').then((m) => m.NouveauMotDePasse),
+    title: 'Choisir mon mot de passe – Plateforme PFE',
+  },
+  {
     path: '',
     loadComponent: () => import('./accueil/accueil').then((m) => m.Accueil),
     canActivate: [connecteGuard],

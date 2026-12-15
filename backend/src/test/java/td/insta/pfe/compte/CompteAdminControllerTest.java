@@ -1,5 +1,6 @@
 package td.insta.pfe.compte;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.jayway.jsonpath.JsonPath;
 
+import td.insta.pfe.auth.JetonMotDePasseRepository;
 import td.insta.pfe.structure.Departement;
 import td.insta.pfe.structure.DepartementRepository;
 import td.insta.pfe.structure.Filiere;
@@ -50,6 +52,9 @@ class CompteAdminControllerTest {
     @Autowired
     private FiliereRepository filieres;
 
+    @Autowired
+    private JetonMotDePasseRepository jetons;
+
     private Long adminId;
     private Long departementId;
     private Long filiereId;
@@ -72,6 +77,21 @@ class CompteAdminControllerTest {
                 .andExpect(jsonPath("$.filiereNom").value("Génie logiciel"))
                 .andExpect(jsonPath("$.departementId").doesNotExist())
                 .andExpect(jsonPath("$.actif").value(true));
+    }
+
+    @Test
+    void laCreationPrepareUnLienDActivation() throws Exception {
+        long avant = jetons.count();
+        creer(etudiant("Haroun", "haroun@insta.td", "M7"));
+        // L'e-mail lui-même part après validation de la transaction (voir MotDePasseControllerTest).
+        assertThat(jetons.count()).isEqualTo(avant + 1);
+    }
+
+    @Test
+    void renvoieLInvitation() throws Exception {
+        Long id = creer(etudiant("Ali", "ali@insta.td", "M8"));
+        mockMvc.perform(post("/api/admin/utilisateurs/" + id + "/invitation").with(admin()))
+                .andExpect(status().isAccepted());
     }
 
     @Test

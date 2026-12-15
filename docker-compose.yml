@@ -51,6 +51,8 @@ services:
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       CORS_ORIGINS: http://localhost
+      APP_URL: ${APP_URL:-http://localhost}
+      MAIL_FROM: ${MAIL_FROM:-plateforme-pfe@insta.td}
       JWT_SECRET: ${JWT_SECRET:?définir JWT_SECRET dans .env}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}

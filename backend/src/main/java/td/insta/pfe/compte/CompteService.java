@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import td.insta.pfe.auth.MotDePasseService;
 import td.insta.pfe.compte.CompteDtos.CompteVue;
 import td.insta.pfe.compte.CompteDtos.DemandeCompte;
 import td.insta.pfe.compte.CompteDtos.PageVue;
@@ -47,16 +48,18 @@ public class CompteService {
     private final FiliereRepository filieres;
     private final DepartementRepository departements;
     private final PasswordEncoder encodeur;
+    private final MotDePasseService motsDePasse;
 
     public CompteService(UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants,
             ProfilEnseignantRepository profilsEnseignants, FiliereRepository filieres,
-            DepartementRepository departements, PasswordEncoder encodeur) {
+            DepartementRepository departements, PasswordEncoder encodeur, MotDePasseService motsDePasse) {
         this.utilisateurs = utilisateurs;
         this.profilsEtudiants = profilsEtudiants;
         this.profilsEnseignants = profilsEnseignants;
         this.filieres = filieres;
         this.departements = departements;
         this.encodeur = encodeur;
+        this.motsDePasse = motsDePasse;
     }
 
     @Transactional(readOnly = true)
@@ -90,6 +93,7 @@ public class CompteService {
         // d'activation envoyé par e-mail (US-09).
         Utilisateur u = utilisateurs.save(new Utilisateur(demande.nom(), demande.prenom(), email,
                 encodeur.encode(UUID.randomUUID().toString()), demande.role()));
+        motsDePasse.inviter(u);
         return enregistrerProfil(u, profil);
     }
 
@@ -120,6 +124,15 @@ public class CompteService {
             u.activer();
         }
         return vue(u);
+    }
+
+    /** Renvoie le lien d'activation (e-mail perdu ou lien expiré). */
+    public void renvoyerInvitation(Long id) {
+        Utilisateur u = utilisateur(id);
+        if (!u.isActif()) {
+            throw conflit("Réactivez d'abord ce compte.");
+        }
+        motsDePasse.inviter(u);
     }
 
     @Transactional(readOnly = true)

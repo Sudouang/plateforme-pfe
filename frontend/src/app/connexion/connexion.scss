@@ -116,10 +116,22 @@ $bleu-insta: #1f3c88;
     color: #8a1c1c;
   }
 
+  &.succes {
+    background: #e7f5ec;
+    color: #14532d;
+  }
+
   &.info {
     background: #eef2fb;
     color: #1c1f26;
   }
+}
+
+.oubli {
+  align-self: flex-end;
+  margin: -4px 0 8px;
+  font-size: 14px;
+  color: $bleu-insta;
 }
 
 .valider {

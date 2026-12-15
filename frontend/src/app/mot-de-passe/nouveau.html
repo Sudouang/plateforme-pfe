@@ -1,0 +1,81 @@
+<div class="page">
+  <div class="marque"><div class="logo">PFE</div><strong>INSTA · Plateforme PFE</strong></div>
+
+  <form class="carte" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+    <h1>Choisir mon mot de passe</h1>
+
+    @if (lienAbsent) {
+      <p class="message erreur" role="alert">
+        Ce lien est incomplet. Ouvrez le lien reçu par e-mail tel quel, ou demandez-en un nouveau.
+      </p>
+      <a class="retour" routerLink="/mot-de-passe/oublie">Demander un nouveau lien</a>
+    } @else {
+      <p class="sous-titre">Ce mot de passe vous servira à vous connecter à la plateforme.</p>
+
+      @if (erreur(); as message) {
+        <p class="message erreur" role="alert">
+          {{ message }}
+          @if (message.includes('nouveau')) {
+            <br /><a routerLink="/mot-de-passe/oublie">Demander un nouveau lien</a>
+          }
+        </p>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>Nouveau mot de passe</mat-label>
+        <input
+          matInput
+          [type]="masquer() ? 'password' : 'text'"
+          formControlName="motDePasse"
+          autocomplete="new-password"
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="masquer.set(!masquer())"
+          [attr.aria-label]="masquer() ? 'Afficher le mot de passe' : 'Masquer le mot de passe'"
+        >
+          <mat-icon>{{ masquer() ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+        @if (formulaire.controls.motDePasse.hasError('required')) {
+          <mat-error>Choisissez un mot de passe.</mat-error>
+        } @else if (formulaire.controls.motDePasse.hasError('tropLong')) {
+          <mat-error>72 caractères au maximum.</mat-error>
+        } @else if (formulaire.controls.motDePasse.invalid) {
+          <mat-error>Ce mot de passe ne respecte pas les règles ci-dessous.</mat-error>
+        }
+      </mat-form-field>
+
+      <ul class="regles" aria-label="Règles du mot de passe">
+        <li [class.ok]="longueurOk()">10 caractères au moins</li>
+        <li [class.ok]="lettreEtChiffreOk()">au moins une lettre et un chiffre</li>
+      </ul>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Confirmation</mat-label>
+        <input
+          matInput
+          [type]="masquer() ? 'password' : 'text'"
+          formControlName="confirmation"
+          autocomplete="new-password"
+        />
+        @if (formulaire.controls.confirmation.hasError('required')) {
+          <mat-error>Saisissez-le une seconde fois.</mat-error>
+        }
+      </mat-form-field>
+      @if (formulaire.hasError('differents') && formulaire.controls.confirmation.touched) {
+        <p class="message erreur" role="alert">Les deux saisies ne sont pas identiques.</p>
+      }
+
+      <button mat-flat-button type="submit" class="valider" [disabled]="enCours()">
+        @if (enCours()) {
+          <mat-progress-spinner mode="indeterminate" diameter="20" />
+        } @else {
+          Enregistrer
+        }
+      </button>
+      <a class="retour" routerLink="/connexion">Retour à la connexion</a>
+    }
+  </form>
+</div>

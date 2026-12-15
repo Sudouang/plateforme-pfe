@@ -22,6 +22,11 @@
       <h2>Connexion</h2>
       <p class="sous-titre">Utilisez votre compte institutionnel.</p>
 
+      @if (motDePasseDefini && !erreur()) {
+        <p class="message succes" role="status">
+          Votre mot de passe est enregistré. Connectez-vous avec celui-ci.
+        </p>
+      }
       @if (sessionExpiree && !erreur()) {
         <p class="message info" role="status">Votre session a expiré. Reconnectez-vous.</p>
       }
@@ -61,6 +66,8 @@
         }
       </mat-form-field>
 
+      <a class="oubli" routerLink="/mot-de-passe/oublie">Mot de passe oublié ?</a>
+
       <button mat-flat-button type="submit" class="valider" [disabled]="enCours()">
         @if (enCours()) {
           <mat-progress-spinner mode="indeterminate" diameter="20" />
@@ -70,8 +77,8 @@
       </button>
 
       <p class="aide">
-        Les comptes sont créés par l'administration. Pas encore de compte ? Contactez le
-        service de scolarité.
+        Les comptes sont créés par l'administration : vous recevez un e-mail pour choisir
+        votre mot de passe. Pas encore de compte ? Contactez le service de scolarité.
       </p>
     </form>
   </section>
