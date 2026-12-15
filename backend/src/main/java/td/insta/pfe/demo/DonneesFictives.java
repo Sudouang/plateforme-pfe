@@ -1,0 +1,222 @@
+package td.insta.pfe.demo;
+
+import java.text.Normalizer;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import td.insta.pfe.annee.AnneeDtos.DemandeAnnee;
+import td.insta.pfe.annee.AnneeService;
+import td.insta.pfe.compte.ProfilEnseignant;
+import td.insta.pfe.compte.ProfilEnseignantRepository;
+import td.insta.pfe.compte.ProfilEtudiant;
+import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.structure.Departement;
+import td.insta.pfe.structure.DepartementRepository;
+import td.insta.pfe.structure.Filiere;
+import td.insta.pfe.structure.FiliereRepository;
+import td.insta.pfe.structure.Niveau;
+import td.insta.pfe.utilisateur.Role;
+import td.insta.pfe.utilisateur.Utilisateur;
+import td.insta.pfe.utilisateur.UtilisateurRepository;
+
+/**
+ * Données fictives pour le développement et les démonstrations (US-07, BNF-11) :
+ * 3 départements, 6 filières, 15 enseignants (dont 6 responsables de filière),
+ * 60 étudiants et l'année 2025-2026.
+ *
+ * <p>Ne s'exécute que si {@code DEMO_PASSWORD} est défini : tous les comptes fictifs
+ * reçoivent ce mot de passe, pour pouvoir se connecter sous chaque rôle. Rien ne doit
+ * ressembler à des données réelles : les adresses sont en {@code @insta.example} (domaine
+ * réservé, RFC 2606 : aucun e-mail ne peut y être remis) et les matricules commencent par
+ * {@code FICT-}. Aucun e-mail d'activation n'est envoyé. Les noms combinent des listes de
+ * prénoms et de noms courants, dans un ordre mélangé mais fixe : toujours les mêmes d'une
+ * exécution à l'autre, sans générateur aléatoire (inutile ici).
+ *
+ * <p>Sans effet si les comptes fictifs existent déjà ; les départements, filières et
+ * l'année déjà présents (mêmes codes) sont réutilisés.
+ */
+@Component
+public class DonneesFictives implements ApplicationRunner {
+
+    static final String DOMAINE = "@insta.example";
+    static final int ETUDIANTS_PAR_FILIERE = 10;
+    static final int ENSEIGNANTS_PAR_DEPARTEMENT = 5;
+
+    private static final Logger LOG = LoggerFactory.getLogger(DonneesFictives.class);
+
+    /** Code, nom, puis ses deux filières : code, nom, niveau. */
+    private static final List<DepartementFictif> STRUCTURE = List.of(
+            new DepartementFictif("GI", "Génie informatique", List.of(
+                    new FiliereFictive("GL", "Génie logiciel", Niveau.LICENCE),
+                    new FiliereFictive("RT", "Réseaux et télécommunications", Niveau.LICENCE))),
+            new DepartementFictif("GC", "Génie civil", List.of(
+                    new FiliereFictive("BTP", "Bâtiment et travaux publics", Niveau.LICENCE),
+                    new FiliereFictive("HYD", "Hydraulique et assainissement", Niveau.MASTER))),
+            new DepartementFictif("GE", "Génie électrique", List.of(
+                    new FiliereFictive("ER", "Énergies renouvelables", Niveau.LICENCE),
+                    new FiliereFictive("EA", "Électrotechnique et automatisme", Niveau.INGENIEUR))));
+
+    private static final List<String> PRENOMS = List.of(
+            "Abakar", "Abdel", "Achta", "Adoum", "Ahmat", "Ali", "Amina", "Brahim", "Djamila", "Fatimé",
+            "Hassane", "Hawa", "Idriss", "Issa", "Kaltouma", "Khadidja", "Mahamat", "Mariam", "Moussa",
+            "Moustapha", "Nour", "Oumar", "Ramadane", "Saleh", "Souleymane", "Zara", "Zenaba", "Youssouf");
+
+    private static final List<String> NOMS = List.of(
+            "Abakar", "Adam", "Ahmat", "Ali", "Annadif", "Bechir", "Brahim", "Djibrine", "Haggar", "Haroun",
+            "Hassan", "Hissein", "Idriss", "Mahamat", "Moussa", "Nadjib", "Oumar", "Saleh", "Taha", "Youssouf");
+
+    private static final List<String> GRADES = List.of(
+            "Professeur", "Maître de conférences", "Maître-assistant", "Maître-assistant", "Assistant");
+
+    private final DepartementRepository departements;
+    private final FiliereRepository filieres;
+    private final UtilisateurRepository utilisateurs;
+    private final ProfilEtudiantRepository profilsEtudiants;
+    private final ProfilEnseignantRepository profilsEnseignants;
+    private final AnneeService annees;
+    private final PasswordEncoder encodeur;
+    private final String motDePasse;
+
+    public DonneesFictives(DepartementRepository departements, FiliereRepository filieres,
+            UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants,
+            ProfilEnseignantRepository profilsEnseignants, AnneeService annees, PasswordEncoder encodeur,
+            @Value("${app.donnees-fictives.mot-de-passe:}") String motDePasse) {
+        this.departements = departements;
+        this.filieres = filieres;
+        this.utilisateurs = utilisateurs;
+        this.profilsEtudiants = profilsEtudiants;
+        this.profilsEnseignants = profilsEnseignants;
+        this.annees = annees;
+        this.encodeur = encodeur;
+        this.motDePasse = motDePasse;
+    }
+
+    @Override
+    @Transactional
+    public void run(ApplicationArguments args) {
+        if (motDePasse.isBlank()) {
+            return;
+        }
+        if (motDePasse.length() < 10 || motDePasse.chars().noneMatch(Character::isLetter)
+                || motDePasse.chars().noneMatch(Character::isDigit)) {
+            LOG.warn("Données fictives non créées : DEMO_PASSWORD doit contenir au moins 10 caractères, "
+                    + "dont une lettre et un chiffre.");
+            return;
+        }
+        if (utilisateurs.existsByEmailEndingWith(DOMAINE)) {
+            LOG.info("Données fictives déjà présentes : rien à faire.");
+            return;
+        }
+        generer();
+    }
+
+    private void generer() {
+        // Une seule empreinte pour tous : le mot de passe est le même et connu de l'équipe ;
+        // 75 hachages BCrypt retarderaient le démarrage de plusieurs secondes.
+        String empreinte = encodeur.encode(motDePasse);
+        Noms noms = new Noms();
+        int enseignants = 0;
+        int etudiants = 0;
+
+        int numeroDepartement = 0;
+        for (DepartementFictif d : STRUCTURE) {
+            numeroDepartement++;
+            Departement dep = departements.findByCode(d.code())
+                    .orElseGet(() -> departements.save(new Departement(d.code(), d.nom())));
+
+            List<Utilisateur> equipe = new ArrayList<>();
+            for (int i = 0; i < ENSEIGNANTS_PAR_DEPARTEMENT; i++) {
+                // Les premiers enseignants de chaque département dirigent ses filières.
+                Role role = i < d.filieres().size() ? Role.RESPONSABLE : Role.ENSEIGNANT;
+                Utilisateur u = compte(noms.suivant(), empreinte, role);
+                // Capacité d'encadrement variée, entre 3 et 8 projets.
+                int capacite = 3 + (i * 7 + numeroDepartement) % 6;
+                profilsEnseignants.save(new ProfilEnseignant(u, GRADES.get(i), dep, capacite));
+                equipe.add(u);
+                enseignants++;
+            }
+
+            for (int f = 0; f < d.filieres().size(); f++) {
+                FiliereFictive ff = d.filieres().get(f);
+                Utilisateur responsable = equipe.get(f);
+                Filiere filiere = filieres.findByCode(ff.code()).orElseGet(() -> filieres.save(
+                        new Filiere(ff.code(), ff.nom(), ff.niveau(), dep, responsable)));
+                if (filiere.getResponsable() == null) {
+                    // Filière déjà présente mais sans responsable : on lui en donne un.
+                    filiere.modifier(filiere.getCode(), filiere.getNom(), filiere.getNiveau(),
+                            filiere.getDepartement(), responsable);
+                }
+                for (int n = 1; n <= ETUDIANTS_PAR_FILIERE; n++) {
+                    Utilisateur u = compte(noms.suivant(), empreinte, Role.ETUDIANT);
+                    profilsEtudiants.save(new ProfilEtudiant(u, "FICT-%s-%03d".formatted(ff.code(), n), filiere));
+                    etudiants++;
+                }
+            }
+        }
+
+        if (annees.lister().isEmpty()) {
+            annees.creer(new DemandeAnnee("2025-2026", LocalDate.of(2025, 10, 1), LocalDate.of(2026, 7, 31)));
+        }
+        LOG.warn("DONNÉES FICTIVES créées : {} départements, {} filières, {} enseignants, {} étudiants "
+                + "(adresses {} , mot de passe DEMO_PASSWORD). Ne jamais activer en production.",
+                STRUCTURE.size(), STRUCTURE.stream().mapToInt(d -> d.filieres().size()).sum(),
+                enseignants, etudiants, DOMAINE);
+    }
+
+    private Utilisateur compte(String[] prenomNom, String empreinte, Role role) {
+        String prenom = prenomNom[0];
+        String nom = prenomNom[1];
+        String email = sansAccents(prenom + "." + nom).toLowerCase(Locale.ROOT) + DOMAINE;
+        return utilisateurs.save(new Utilisateur(nom, prenom, email, empreinte, role));
+    }
+
+    private static String sansAccents(String texte) {
+        return Normalizer.normalize(texte, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+    }
+
+    /**
+     * Couples prénom-nom tous différents. Ils sont parcourus avec un pas fixe premier avec
+     * leur nombre : chaque couple sort une fois, dans un ordre mélangé mais reproductible.
+     */
+    private static final class Noms {
+        private static final int PAS = 173;
+
+        private final List<String[]> couples = new ArrayList<>();
+        private int position;
+
+        Noms() {
+            Set<String> vus = new HashSet<>();
+            for (String p : PRENOMS) {
+                for (String n : NOMS) {
+                    if (!p.equals(n) && vus.add(p + n)) {
+                        couples.add(new String[] {p, n});
+                    }
+                }
+            }
+        }
+
+        /** Le pas est premier avec le nombre de couples (550) : aucune répétition. */
+        String[] suivant() {
+            return couples.get((position++ * PAS + 41) % couples.size());
+        }
+    }
+
+    private record DepartementFictif(String code, String nom, List<FiliereFictive> filieres) {
+    }
+
+    private record FiliereFictive(String code, String nom, Niveau niveau) {
+    }
+}

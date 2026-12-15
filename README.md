@@ -41,6 +41,14 @@ de passe (lien valable 72 heures, à usage unique). La page « Mot de passe oubl
 la même façon un lien valable 1 heure. En local, ces e-mails arrivent dans Mailpit ; les
 liens pointent vers `APP_URL`.
 
+Pour développer ou faire une démonstration sans données personnelles réelles, définissez
+`DEMO_PASSWORD` dans `.env` : au démarrage, le backend crée 3 départements, 6 filières,
+15 enseignants (dont 6 responsables de filière), 60 étudiants et l'année 2025-2026. Les
+comptes fictifs ont des adresses en `@insta.example` (un domaine qui ne reçoit jamais
+d'e-mail), des matricules `FICT-…` et tous le mot de passe `DEMO_PASSWORD`. Rien n'est
+recréé s'ils existent déjà ; pour repartir de zéro : `docker compose down -v` (efface la base).
+Ne jamais définir `DEMO_PASSWORD` en production.
+
 Les étudiants peuvent aussi être importés depuis un fichier CSV (écran Comptes, « Importer
 des étudiants ») avec les colonnes `nom ; prenom ; email ; matricule ; filiere` (code de la
 filière). Le fichier est d'abord vérifié ligne par ligne ; les comptes ne sont créés que si
