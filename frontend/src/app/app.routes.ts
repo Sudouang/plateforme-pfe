@@ -45,5 +45,23 @@ export const routes: Routes = [
     canActivate: [roleGuard('ADMINISTRATEUR')],
     title: 'Années universitaires – Plateforme PFE',
   },
+  {
+    path: 'sujets',
+    loadComponent: () => import('./sujets/mes-sujets').then((m) => m.MesSujets),
+    canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE')],
+    title: 'Mes sujets – Plateforme PFE',
+  },
+  {
+    path: 'sujets/nouveau',
+    loadComponent: () => import('./sujets/proposer-sujet').then((m) => m.ProposerSujet),
+    canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE')],
+    title: 'Proposer un sujet – Plateforme PFE',
+  },
+  {
+    path: 'sujets/:id',
+    loadComponent: () => import('./sujets/fiche-sujet').then((m) => m.FicheSujet),
+    canActivate: [connecteGuard],
+    title: 'Sujet – Plateforme PFE',
+  },
   { path: '**', redirectTo: '' },
 ];

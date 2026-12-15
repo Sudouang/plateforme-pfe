@@ -1,0 +1,180 @@
+package td.insta.pfe.sujet;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Table;
+import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.structure.Filiere;
+import td.insta.pfe.utilisateur.Utilisateur;
+
+/** Un sujet de PFE proposé par un enseignant (US-14, BF-01). */
+@Entity
+@Table(name = "sujet")
+public class Sujet {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 200)
+    private String titre;
+
+    @Column(nullable = false, length = 5000)
+    private String description;
+
+    @Column(nullable = false, length = 3000)
+    private String objectifs;
+
+    @Column(length = 2000)
+    private String prerequis;
+
+    @Column(nullable = false, length = 100)
+    private String domaine;
+
+    @Column(name = "nb_etudiants", nullable = false)
+    private int nbEtudiants;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private StatutSujet statut = StatutSujet.BROUILLON;
+
+    @Column(name = "motif_refus", length = 1000)
+    private String motifRefus;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "auteur_id", nullable = false, updatable = false)
+    private Utilisateur auteur;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "annee_id", nullable = false, updatable = false)
+    private AnneeUniversitaire annee;
+
+    @ManyToMany
+    @JoinTable(name = "sujet_filiere",
+            joinColumns = @JoinColumn(name = "sujet_id"),
+            inverseJoinColumns = @JoinColumn(name = "filiere_id"))
+    private Set<Filiere> filieres = new LinkedHashSet<>();
+
+    @ElementCollection
+    @CollectionTable(name = "sujet_technologie", joinColumns = @JoinColumn(name = "sujet_id"))
+    @OrderColumn(name = "rang")
+    @Column(name = "technologie", nullable = false, length = 40)
+    private List<String> technologies = new ArrayList<>();
+
+    @Column(name = "date_creation", nullable = false, updatable = false)
+    private Instant dateCreation = Instant.now();
+
+    @Column(name = "date_modification", nullable = false)
+    private Instant dateModification = dateCreation;
+
+    protected Sujet() {
+        // requis par JPA
+    }
+
+    /** Un nouveau sujet est toujours un brouillon de l'année donnée. */
+    public Sujet(Utilisateur auteur, AnneeUniversitaire annee, Contenu contenu) {
+        this.auteur = auteur;
+        this.annee = annee;
+        appliquer(contenu);
+    }
+
+    /** Ce que l'enseignant saisit : regroupé pour ne pas multiplier les paramètres. */
+    public record Contenu(String titre, String description, String objectifs, String prerequis,
+            String domaine, int nbEtudiants, Collection<Filiere> filieres, List<String> technologies) {
+    }
+
+    // Pas de méthode « final » dans une entité (règle Sonar java:S8947).
+    private void appliquer(Contenu c) {
+        this.titre = c.titre();
+        this.description = c.description();
+        this.objectifs = c.objectifs();
+        this.prerequis = c.prerequis();
+        this.domaine = c.domaine();
+        this.nbEtudiants = c.nbEtudiants();
+        this.filieres.clear();
+        this.filieres.addAll(c.filieres());
+        this.technologies.clear();
+        this.technologies.addAll(c.technologies());
+        this.dateModification = Instant.now();
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getTitre() {
+        return titre;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public String getObjectifs() {
+        return objectifs;
+    }
+
+    public String getPrerequis() {
+        return prerequis;
+    }
+
+    public String getDomaine() {
+        return domaine;
+    }
+
+    public int getNbEtudiants() {
+        return nbEtudiants;
+    }
+
+    public StatutSujet getStatut() {
+        return statut;
+    }
+
+    public String getMotifRefus() {
+        return motifRefus;
+    }
+
+    public Utilisateur getAuteur() {
+        return auteur;
+    }
+
+    public AnneeUniversitaire getAnnee() {
+        return annee;
+    }
+
+    public Set<Filiere> getFilieres() {
+        return Set.copyOf(filieres);
+    }
+
+    public List<String> getTechnologies() {
+        return List.copyOf(technologies);
+    }
+
+    public Instant getDateCreation() {
+        return dateCreation;
+    }
+
+    public Instant getDateModification() {
+        return dateModification;
+    }
+}

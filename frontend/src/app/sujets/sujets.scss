@@ -1,0 +1,54 @@
+.statut-sujet {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &.brouillon {
+    background: #eef0f4;
+    color: #4a5060;
+  }
+
+  &.soumis {
+    background: #fff3d6;
+    color: #7a5300;
+  }
+
+  &.valide {
+    background: #e3f4e8;
+    color: #1d6b35;
+  }
+
+  &.refuse {
+    background: #fdecec;
+    color: #8a1c1c;
+  }
+}
+
+.codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.code {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: #eef2fb;
+  color: #1f3c88;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+a.titre {
+  color: #1f3c88;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+  }
+}

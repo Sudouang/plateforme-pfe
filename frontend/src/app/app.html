@@ -11,6 +11,11 @@
         <a mat-button routerLink="/admin/annees" routerLinkActive="actif">Années</a>
       </nav>
     }
+    @if (utilisateur.role === 'ENSEIGNANT' || utilisateur.role === 'RESPONSABLE') {
+      <nav class="liens" aria-label="Sujets">
+        <a mat-button routerLink="/sujets" routerLinkActive="actif">Mes sujets</a>
+      </nav>
+    }
     <span class="espace"></span>
     @if (annee(); as a) {
       <span class="annee" title="Année universitaire active">{{ a.libelle }}</span>

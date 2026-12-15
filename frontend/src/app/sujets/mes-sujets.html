@@ -1,0 +1,68 @@
+<div class="entete">
+  <div>
+    <h1>Mes sujets</h1>
+    <p>
+      Un sujet reste un brouillon, visible de vous seul, tant que vous ne l'avez pas soumis au
+      responsable.
+    </p>
+  </div>
+  <div class="actions">
+    <a mat-flat-button routerLink="/sujets/nouveau"><mat-icon>add</mat-icon> Proposer un sujet</a>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+<section class="bloc" aria-labelledby="titre-sujets">
+  <h2 id="titre-sujets">Sujets proposés</h2>
+  <div class="defilement">
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th scope="col">Titre</th>
+          <th scope="col">Domaine</th>
+          <th scope="col">Filières</th>
+          <th scope="col">Étudiants</th>
+          <th scope="col">Année</th>
+          <th scope="col">Statut</th>
+          <th scope="col">Modifié le</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of sujets(); track s.id) {
+          <tr>
+            <th scope="row">
+              <a class="titre" [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
+            </th>
+            <td>{{ s.domaine }}</td>
+            <td>
+              <span class="codes">
+                @for (f of s.filieres; track f.id) {
+                  <span class="code" [title]="f.nom">{{ f.code }}</span>
+                }
+              </span>
+            </td>
+            <td>{{ s.nbEtudiants === 1 ? 'Seul' : 'Binôme' }}</td>
+            <td>{{ s.annee }}</td>
+            <td>
+              <span class="statut-sujet" [class]="statuts[s.statut].classe">{{
+                statuts[s.statut].libelle
+              }}</span>
+            </td>
+            <td>{{ s.dateModification | date: 'd MMM y' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="vide">
+              {{ chargement() ? 'Chargement…' : "Vous n'avez encore proposé aucun sujet." }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
