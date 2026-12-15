@@ -21,6 +21,8 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
 
     boolean existsByEmail(String email);
 
+    boolean existsByEmailEndingWith(String suffixe);
+
     /** Parmi ces adresses, celles déjà utilisées (import CSV, US-12). */
     @Query("select u.email from Utilisateur u where u.email in :emails")
     List<String> emailsExistants(@Param("emails") Collection<String> emails);

@@ -59,6 +59,10 @@ public class ProfilEnseignant {
         return id;
     }
 
+    public Utilisateur getUtilisateur() {
+        return utilisateur;
+    }
+
     public String getGrade() {
         return grade;
     }

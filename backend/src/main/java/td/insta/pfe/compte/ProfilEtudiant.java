@@ -59,6 +59,10 @@ public class ProfilEtudiant {
         return id;
     }
 
+    public Utilisateur getUtilisateur() {
+        return utilisateur;
+    }
+
     public String getMatricule() {
         return matricule;
     }

@@ -53,6 +53,8 @@ app:
   url-publique: ${APP_URL:http://localhost:4200}   # adresse du frontend, utilisée dans les e-mails
   courriel:
     expediteur: ${MAIL_FROM:plateforme-pfe@insta.td}
+  donnees-fictives:              # US-07 : générées au démarrage si défini (jamais en production)
+    mot-de-passe: ${DEMO_PASSWORD:}
   admin-initial:                 # premier administrateur, créé s'il n'en existe aucun
     email: ${ADMIN_EMAIL:}
     mot-de-passe: ${ADMIN_PASSWORD:}
