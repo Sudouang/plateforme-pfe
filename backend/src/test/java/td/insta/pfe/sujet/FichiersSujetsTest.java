@@ -353,6 +353,18 @@ class FichiersSujetsTest {
         mockMvc.perform(get("/api/sujets/export/excel")).andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void deuxFichiersSontEgauxSiLeursOctetsLeSont() {
+        ExportSujetsService.Fichier a = new ExportSujetsService.Fichier("a.pdf", new byte[] {1, 2, 3});
+        ExportSujetsService.Fichier memes = new ExportSujetsService.Fichier("a.pdf", new byte[] {1, 2, 3});
+        assertThat(a).isEqualTo(memes).hasSameHashCodeAs(memes)
+                .isNotEqualTo(new ExportSujetsService.Fichier("a.pdf", new byte[] {1, 2}))
+                .isNotEqualTo(new ExportSujetsService.Fichier("b.pdf", new byte[] {1, 2, 3}))
+                .isNotEqualTo("a.pdf");
+        assertThat(a).hasToString("Fichier[nom=a.pdf, 3 octets]");
+        assertThat(new ExportSujetsService.Fichier("vide", null)).hasToString("Fichier[nom=vide, 0 octets]");
+    }
+
     // ---------- Outils ----------
 
     private Utilisateur personne(String nom, String prenom, String email, Role role) {
