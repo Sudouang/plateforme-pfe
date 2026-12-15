@@ -6,7 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 
 /** Écran de connexion (US-08, maquette 01). */
@@ -19,6 +19,7 @@ import { AuthService } from '../core/auth/auth.service';
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    RouterLink,
   ],
   templateUrl: './connexion.html',
   styleUrl: './connexion.scss',
@@ -36,6 +37,7 @@ export class Connexion {
   protected readonly erreur = signal<string | null>(null);
   protected readonly masquerMotDePasse = signal(true);
   protected readonly sessionExpiree = this.route.snapshot.queryParamMap.has('expiree');
+  protected readonly motDePasseDefini = this.route.snapshot.queryParamMap.has('mot-de-passe-defini');
 
   protected seConnecter(): void {
     if (this.formulaire.invalid) {

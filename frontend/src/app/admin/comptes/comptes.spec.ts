@@ -112,4 +112,21 @@ describe('Comptes', () => {
     await fixture.whenStable();
     expect(document.body.textContent).toContain('Ce compte est responsable de : Génie logiciel.');
   });
+
+  it("renvoie le lien d'activation d'un compte actif", async () => {
+    const fixture = creer();
+    const inactif = { ...etudiant, id: 4, prenom: 'Zara', nom: 'Idriss', actif: false };
+    attendreRecherche().flush({ contenu: [etudiant, inactif], total: 2, page: 0, taille: 20 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+
+    expect(el.querySelector('button[aria-label^="Renvoyer le lien d\'activation à Zara"]')).toBeNull();
+    el.querySelector<HTMLButtonElement>('button[aria-label="Renvoyer le lien d\'activation à Abdel Mahamat"]')!.click();
+    const req = http.expectOne('/api/admin/utilisateurs/2/invitation');
+    expect(req.request.method).toBe('POST');
+    req.flush(null, { status: 202, statusText: 'Accepted' });
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain("Lien d'activation envoyé à a@insta.td.");
+  });
 });

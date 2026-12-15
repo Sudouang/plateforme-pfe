@@ -78,4 +78,9 @@ export class ComptesApi {
   activer(id: number, actif: boolean): Observable<Compte> {
     return this.http.patch<Compte>(`${this.base}/${id}/activation`, { actif });
   }
+
+  /** Envoie un nouveau lien d'activation (l'ancien cesse de fonctionner). */
+  renvoyerInvitation(id: number): Observable<void> {
+    return this.http.post<void>(`${this.base}/${id}/invitation`, null);
+  }
 }

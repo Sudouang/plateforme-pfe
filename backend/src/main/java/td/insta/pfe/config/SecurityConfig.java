@@ -58,7 +58,8 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/connexion").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/connexion",
+                                "/api/auth/mot-de-passe-oublie", "/api/auth/mot-de-passe").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMINISTRATEUR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
