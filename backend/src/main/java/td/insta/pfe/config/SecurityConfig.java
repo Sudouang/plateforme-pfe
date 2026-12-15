@@ -67,6 +67,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/sujets").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         .requestMatchers(HttpMethod.PUT, "/api/sujets/*").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         .requestMatchers(HttpMethod.DELETE, "/api/sujets/*").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
+                        // US-17 : catalogue des sujets validés (l'encadrant externe n'y a pas accès).
+                        .requestMatchers(HttpMethod.GET, "/api/sujets/catalogue")
+                                .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ADMINISTRATEUR")
                         // US-16 : l'auteur soumet ; le responsable de filière valide ou refuse.
                         .requestMatchers(HttpMethod.POST, "/api/sujets/*/soumission")
                                 .hasAnyRole("ENSEIGNANT", "RESPONSABLE")

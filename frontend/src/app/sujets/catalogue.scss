@@ -1,0 +1,84 @@
+.info {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #eef2fb;
+  color: #1f3c88;
+}
+
+.filtres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0 16px;
+  padding: 16px 16px 0;
+
+  .recherche {
+    grid-column: 1 / -1;
+  }
+}
+
+.resultat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+
+  p {
+    margin: 0;
+    color: #5b6270;
+  }
+}
+
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e3e7ef;
+  border-radius: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.35;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .meta {
+    font-size: 13px;
+    color: #5b6270;
+  }
+
+  .apercu {
+    flex: 1;
+    line-height: 1.5;
+  }
+}
+
+.code.techno {
+  background: #f1f3f6;
+  color: #3a4150;
+}
+
+.vide {
+  grid-column: 1 / -1;
+  padding: 32px;
+  text-align: center;
+  color: #5b6270;
+  background: #fff;
+  border: 1px solid #e3e7ef;
+  border-radius: 12px;
+}

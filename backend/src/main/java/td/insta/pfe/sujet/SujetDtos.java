@@ -89,11 +89,49 @@ public final class SujetDtos {
         }
     }
 
+    /** Filtres du catalogue (US-17) ; un champ vide ne filtre pas. */
+    public record FiltresCatalogue(Long filiere, String domaine, String technologie, Long encadrant,
+            String texte) {
+    }
+
+    /** Carte d'un sujet dans le catalogue (US-17). */
+    public record SujetCatalogue(Long id, String titre, String apercu, String domaine, int nbEtudiants,
+            List<FiliereCourte> filieres, List<String> technologies, PersonneCourte encadrant) {
+        static final int LONGUEUR_APERCU = 280;
+
+        static SujetCatalogue de(Sujet s) {
+            return new SujetCatalogue(s.getId(), s.getTitre(), apercu(s.getDescription()), s.getDomaine(),
+                    s.getNbEtudiants(), filieresDe(s), s.getTechnologies(), PersonneCourte.de(s.getAuteur()));
+        }
+
+        /** Début de la description, coupé à la fin d'un mot. */
+        static String apercu(String texte) {
+            if (texte.length() <= LONGUEUR_APERCU) {
+                return texte;
+            }
+            int fin = texte.lastIndexOf(' ', LONGUEUR_APERCU);
+            return texte.substring(0, fin > 0 ? fin : LONGUEUR_APERCU).strip() + " …";
+        }
+    }
+
+    /** Valeurs proposées dans les listes de filtres : celles des sujets visibles, avant filtrage. */
+    public record Facettes(List<FiliereCourte> filieres, List<String> domaines, List<String> technologies,
+            List<PersonneCourte> encadrants) {
+    }
+
+    /**
+     * Réponse du catalogue. {@code filiereImposee} est la filière de l'étudiant connecté (le filtre
+     * par filière ne s'applique alors pas) ; {@code totalVisible} compte les sujets avant filtrage.
+     */
+    public record Catalogue(String annee, FiliereCourte filiereImposee, int totalVisible,
+            List<SujetCatalogue> sujets, Facettes facettes) {
+    }
+
     /** Lien entre la personne qui consulte et le sujet. */
     record Droits(boolean auteur, boolean responsable) {
     }
 
-    private static List<FiliereCourte> filieresDe(Sujet s) {
+    static List<FiliereCourte> filieresDe(Sujet s) {
         return s.getFilieres().stream()
                 .sorted(Comparator.comparing(Filiere::getCode))
                 .map(FiliereCourte::de)

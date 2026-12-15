@@ -12,25 +12,30 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import td.insta.pfe.sujet.SujetDtos.Catalogue;
 import td.insta.pfe.sujet.SujetDtos.DemandeRefus;
+import td.insta.pfe.sujet.SujetDtos.FiltresCatalogue;
 import td.insta.pfe.sujet.SujetDtos.DemandeSujet;
 import td.insta.pfe.sujet.SujetDtos.SujetAValider;
 import td.insta.pfe.sujet.SujetDtos.SujetResume;
 import td.insta.pfe.sujet.SujetDtos.SujetVue;
 
-/** Sujets de PFE (US-14 à US-16). Les droits par rôle sont fixés dans SecurityConfig. */
+/** Sujets de PFE (US-14 à US-17). Les droits par rôle sont fixés dans SecurityConfig. */
 @RestController
 @RequestMapping("/api/sujets")
 public class SujetController {
 
     private final SujetService service;
+    private final CatalogueService catalogue;
 
-    public SujetController(SujetService service) {
+    public SujetController(SujetService service, CatalogueService catalogue) {
         this.service = service;
+        this.catalogue = catalogue;
     }
 
     @PostMapping
@@ -42,6 +47,16 @@ public class SujetController {
     @GetMapping("/mes-sujets")
     public List<SujetResume> mesSujets(@AuthenticationPrincipal Jwt jwt) {
         return service.mesSujets(utilisateur(jwt));
+    }
+
+    /** Catalogue des sujets validés de l'année active, filtré (US-17). */
+    @GetMapping("/catalogue")
+    public Catalogue catalogue(@RequestParam(required = false) Long filiere,
+            @RequestParam(required = false) String domaine, @RequestParam(required = false) String technologie,
+            @RequestParam(required = false) Long encadrant, @RequestParam(required = false) String texte,
+            @AuthenticationPrincipal Jwt jwt) {
+        return catalogue.consulter(new FiltresCatalogue(filiere, domaine, technologie, encadrant, texte),
+                utilisateur(jwt));
     }
 
     @GetMapping("/a-valider")
