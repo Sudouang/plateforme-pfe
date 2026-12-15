@@ -422,9 +422,11 @@ describe('FicheSujet', () => {
 
   it("ne soumet rien si l'enseignant annule", async () => {
     const el = await creer(sujet);
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
     bouton(el, 'Soumettre')!.click();
+    expect(confirmation).toHaveBeenCalledOnce();
     http.expectNone('/api/sujets/7/soumission');
+    expect(bouton(el, 'Soumettre')).toBeDefined();
   });
 
   it("ramène l'auteur à ses sujets et le responsable à la liste à valider", async () => {
