@@ -16,6 +16,16 @@
         {{ s.dateModification | date: 'd MMMM y à HH:mm' }}
       </p>
     </div>
+    @if (s.modifiable) {
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="retirer(s)">
+          <mat-icon>delete</mat-icon> Retirer
+        </button>
+        <a mat-flat-button [routerLink]="['/sujets', s.id, 'modifier']">
+          <mat-icon>edit</mat-icon> Modifier
+        </a>
+      </div>
+    }
   </div>
 
   @if (s.motifRefus) {

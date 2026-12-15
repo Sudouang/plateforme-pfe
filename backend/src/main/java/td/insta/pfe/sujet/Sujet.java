@@ -103,6 +103,23 @@ public class Sujet {
             String domaine, int nbEtudiants, Collection<Filiere> filieres, List<String> technologies) {
     }
 
+    /** Un brouillon ou un sujet refusé peut encore être modifié ou retiré par son auteur (US-15). */
+    public boolean isModifiable() {
+        return statut == StatutSujet.BROUILLON || statut == StatutSujet.REFUSE;
+    }
+
+    /**
+     * Corrige le contenu (US-15). Un sujet refusé redevient un brouillon ; le motif du refus
+     * reste visible pour guider la correction.
+     */
+    public void modifier(Contenu contenu) {
+        if (!isModifiable()) {
+            throw new IllegalStateException("Sujet non modifiable à l'état " + statut);
+        }
+        appliquer(contenu);
+        statut = StatutSujet.BROUILLON;
+    }
+
     // Pas de méthode « final » dans une entité (règle Sonar java:S8947).
     private void appliquer(Contenu c) {
         this.titre = c.titre();

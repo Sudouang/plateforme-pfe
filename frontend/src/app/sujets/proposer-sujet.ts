@@ -1,5 +1,5 @@
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,11 +13,14 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { AnneeActive } from '../core/annee/annee-active.service';
-import { FiliereOption, SujetsApi } from './sujets.api';
+import { FiliereOption, Sujet, SujetsApi } from './sujets.api';
 
 export const MAX_TECHNOLOGIES = 10;
 
-/** Formulaire « Proposer un sujet » (US-14, BF-01). Le sujet est enregistré en brouillon. */
+/**
+ * Formulaire « Proposer un sujet » (US-14, BF-01), aussi utilisé pour modifier un brouillon ou un
+ * sujet refusé (US-15, BF-02) quand l'URL porte un identifiant : /sujets/:id/modifier.
+ */
 @Component({
   selector: 'app-proposer-sujet',
   imports: [
@@ -43,6 +46,22 @@ export class ProposerSujet implements OnInit {
   protected readonly precisionAnnee = computed(() => {
     const a = this.annee();
     return a ? ` pour l'année ${a.libelle}` : '';
+  });
+
+  /** Identifiant du sujet à modifier ; absent pour une nouvelle proposition. */
+  readonly id = input<string>();
+  protected readonly enModification = computed(() => !!this.id());
+  /** Sujet chargé en modification ; null tant qu'il n'est pas arrivé. */
+  protected readonly existant = signal<Sujet | null>(null);
+  protected readonly verrouille = computed(() => this.existant()?.modifiable === false);
+  protected readonly envoiPossible = computed(() => {
+    if (this.envoi()) {
+      return false;
+    }
+    if (this.enModification()) {
+      return this.existant()?.modifiable === true;
+    }
+    return !!this.annee();
   });
 
   protected readonly separateurs = [ENTER, COMMA] as const;
@@ -87,6 +106,27 @@ export class ProposerSujet implements OnInit {
       .domaines()
       .subscribe({ next: (d) => this.domaines.set(d), error: () => this.domaines.set([]) });
     this.form.controls.domaine.valueChanges.subscribe((v) => this.domaineSaisi.set(v));
+    const id = this.id();
+    if (id) {
+      this.api.consulter(Number(id)).subscribe({
+        next: (s) => this.remplir(s),
+        error: (e: unknown) => this.erreur.set(messageErreurApi(e)),
+      });
+    }
+  }
+
+  private remplir(s: Sujet): void {
+    this.existant.set(s);
+    this.form.setValue({
+      titre: s.titre,
+      domaine: s.domaine,
+      nbEtudiants: s.nbEtudiants,
+      filiereIds: s.filieres.map((f) => f.id),
+      description: s.description,
+      objectifs: s.objectifs,
+      prerequis: s.prerequis ?? '',
+    });
+    this.technologies.set(s.technologies);
   }
 
   protected ajouterTechnologie(e: MatChipInputEvent): void {
@@ -114,9 +154,13 @@ export class ProposerSujet implements OnInit {
     }
     this.envoi.set(true);
     this.erreur.set(null);
-    this.api.proposer({ ...this.form.getRawValue(), technologies: this.technologies() }).subscribe({
+    const demande = { ...this.form.getRawValue(), technologies: this.technologies() };
+    const existant = this.existant();
+    const envoi = existant ? this.api.modifier(existant.id, demande) : this.api.proposer(demande);
+    envoi.subscribe({
       next: (s) => {
-        this.notification.open('Sujet enregistré en brouillon.', 'Fermer', { duration: 5000 });
+        const message = existant ? 'Sujet modifié.' : 'Sujet enregistré en brouillon.';
+        this.notification.open(message, 'Fermer', { duration: 5000 });
         void this.router.navigate(['/sujets', s.id]);
       },
       error: (e: unknown) => {
