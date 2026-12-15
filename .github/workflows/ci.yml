@@ -78,7 +78,12 @@ jobs:
       - name: Compiler le backend et rassembler ses dépendances (analyse Java)
         if: ${{ env.SONAR_TOKEN != '' }}
         working-directory: backend
-        run: ./mvnw -B -q -DskipTests test-compile dependency:copy-dependencies -DoutputDirectory=target/dependances
+        # Plugin nommé en entier (version gérée par Spring Boot) : le préfixe « dependency: »
+        # oblige Maven à télécharger l'index des plugins, ce qui a échoué sur la PR #15.
+        run: >-
+          ./mvnw -B -q -DskipTests test-compile
+          org.apache.maven.plugins:maven-dependency-plugin:3.11.0:copy-dependencies
+          -DoutputDirectory=target/dependances
       - name: Récupérer la couverture du backend
         if: ${{ env.SONAR_TOKEN != '' }}
         uses: actions/download-artifact@v8
