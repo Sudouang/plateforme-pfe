@@ -1,0 +1,62 @@
+<div class="entete">
+  <div>
+    <h1>Sujets à valider</h1>
+    <p>
+      Sujets soumis pour les filières dont vous êtes responsable, les plus anciens d'abord. Votre
+      décision vaut pour toutes les filières visées par le sujet.
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+<section class="bloc" aria-labelledby="titre-a-valider">
+  <h2 id="titre-a-valider">En attente de décision</h2>
+  <div class="defilement">
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th scope="col">Titre</th>
+          <th scope="col">Proposé par</th>
+          <th scope="col">Domaine</th>
+          <th scope="col">Filières</th>
+          <th scope="col">Étudiants</th>
+          <th scope="col">Soumis le</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of sujets(); track s.id) {
+          <tr>
+            <th scope="row">
+              <a class="titre" [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
+              @if (s.dejaRefuse) {
+                <span class="statut-sujet refuse">Corrigé après refus</span>
+              }
+            </th>
+            <td>{{ s.auteur.prenom }} {{ s.auteur.nom }}</td>
+            <td>{{ s.domaine }}</td>
+            <td>
+              <span class="codes">
+                @for (f of s.filieres; track f.id) {
+                  <span class="code" [title]="f.nom">{{ f.code }}</span>
+                }
+              </span>
+            </td>
+            <td>{{ s.nbEtudiants === 1 ? 'Seul' : 'Binôme' }}</td>
+            <td>{{ s.dateSoumission | date: 'd MMM y' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="vide">
+              {{ chargement() ? 'Chargement…' : "Aucun sujet n'attend votre décision." }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

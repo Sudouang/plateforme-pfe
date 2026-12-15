@@ -5,6 +5,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -23,6 +24,13 @@ public class GestionnaireErreurs {
     ProblemDetail integrite(DataIntegrityViolationException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "Cette opération entre en conflit avec des données existantes.");
+    }
+
+    /** Deux personnes ont agi en même temps sur le même enregistrement (US-16 : deux responsables). */
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    ProblemDetail modificationConcurrente(ObjectOptimisticLockingFailureException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+                "Quelqu'un d'autre vient de traiter cet élément. Rechargez la page pour voir son état actuel.");
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

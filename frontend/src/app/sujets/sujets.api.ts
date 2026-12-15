@@ -38,17 +38,47 @@ export interface SujetResume {
   dateModification: string;
 }
 
+export interface Personne {
+  id: number;
+  nom: string;
+  prenom: string;
+}
+
 export interface Sujet extends SujetResume {
   description: string;
   objectifs: string;
   prerequis: string | null;
   technologies: string[];
   motifRefus: string | null;
+  auteur: Personne;
+  dateCreation: string;
+  dateSoumission: string | null;
+  /** Responsable qui a validé ou refusé le sujet en dernier (US-16). */
+  decideur: Personne | null;
+  dateDecision: string | null;
   /** Brouillon ou sujet refusé : l'auteur peut encore le modifier ou le retirer (US-15). */
   modifiable: boolean;
-  auteur: { id: number; nom: string; prenom: string };
-  dateCreation: string;
+  /** Brouillon : l'auteur peut le soumettre au responsable de filière (US-16). */
+  soumettable: boolean;
+  /** Sujet soumis, et la personne connectée est responsable d'une filière visée (US-16). */
+  decidable: boolean;
 }
+
+/** Ligne de la liste « Sujets à valider » (US-16). */
+export interface SujetAValider {
+  id: number;
+  titre: string;
+  domaine: string;
+  nbEtudiants: number;
+  filieres: FiliereCourte[];
+  auteur: Personne;
+  dateSoumission: string;
+  /** Le sujet a déjà été refusé une fois, puis corrigé. */
+  dejaRefuse: boolean;
+}
+
+/** Longueur maximale du motif de refus, comme côté serveur. */
+export const MAX_MOTIF = 1000;
 
 /** Libellé et style de chaque statut (diagramme d'états du sujet). */
 export const STATUTS: Record<StatutSujet, { libelle: string; classe: string }> = {
@@ -61,7 +91,7 @@ export const STATUTS: Record<StatutSujet, { libelle: string; classe: string }> =
   ARCHIVE: { libelle: 'Archivé', classe: 'brouillon' },
 };
 
-/** Appels de l'API des sujets (US-14, US-15). */
+/** Appels de l'API des sujets (US-14 à US-16). */
 @Injectable({ providedIn: 'root' })
 export class SujetsApi {
   private readonly http = inject(HttpClient);
@@ -84,6 +114,22 @@ export class SujetsApi {
 
   consulter(id: number): Observable<Sujet> {
     return this.http.get<Sujet>(`/api/sujets/${id}`);
+  }
+
+  soumettre(id: number): Observable<Sujet> {
+    return this.http.post<Sujet>(`/api/sujets/${id}/soumission`, null);
+  }
+
+  aValider(): Observable<SujetAValider[]> {
+    return this.http.get<SujetAValider[]>('/api/sujets/a-valider');
+  }
+
+  valider(id: number): Observable<Sujet> {
+    return this.http.post<Sujet>(`/api/sujets/${id}/validation`, null);
+  }
+
+  refuser(id: number, motif: string): Observable<Sujet> {
+    return this.http.post<Sujet>(`/api/sujets/${id}/refus`, { motif });
   }
 
   domaines(): Observable<string[]> {

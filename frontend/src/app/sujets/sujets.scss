@@ -52,3 +52,7 @@ a.titre {
     text-decoration: underline;
   }
 }
+
+a.titre + .statut-sujet {
+  margin-left: 8px;
+}

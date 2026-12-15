@@ -13,7 +13,12 @@
     }
     @if (utilisateur.role === 'ENSEIGNANT' || utilisateur.role === 'RESPONSABLE') {
       <nav class="liens" aria-label="Sujets">
-        <a mat-button routerLink="/sujets" routerLinkActive="actif">Mes sujets</a>
+        <a mat-button routerLink="/sujets" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"
+          >Mes sujets</a
+        >
+        @if (utilisateur.role === 'RESPONSABLE') {
+          <a mat-button routerLink="/sujets/a-valider" routerLinkActive="actif">Sujets à valider</a>
+        }
       </nav>
     }
     <span class="espace"></span>

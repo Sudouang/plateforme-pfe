@@ -16,11 +16,13 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import td.insta.pfe.sujet.SujetDtos.DemandeRefus;
 import td.insta.pfe.sujet.SujetDtos.DemandeSujet;
+import td.insta.pfe.sujet.SujetDtos.SujetAValider;
 import td.insta.pfe.sujet.SujetDtos.SujetResume;
 import td.insta.pfe.sujet.SujetDtos.SujetVue;
 
-/** Sujets de PFE (US-14, US-15). Les droits par rôle sont fixés dans SecurityConfig. */
+/** Sujets de PFE (US-14 à US-16). Les droits par rôle sont fixés dans SecurityConfig. */
 @RestController
 @RequestMapping("/api/sujets")
 public class SujetController {
@@ -40,6 +42,11 @@ public class SujetController {
     @GetMapping("/mes-sujets")
     public List<SujetResume> mesSujets(@AuthenticationPrincipal Jwt jwt) {
         return service.mesSujets(utilisateur(jwt));
+    }
+
+    @GetMapping("/a-valider")
+    public List<SujetAValider> aValider(@AuthenticationPrincipal Jwt jwt) {
+        return service.aValider(utilisateur(jwt));
     }
 
     @GetMapping("/domaines")
@@ -62,6 +69,22 @@ public class SujetController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void retirer(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         service.retirer(id, utilisateur(jwt));
+    }
+
+    @PostMapping("/{id}/soumission")
+    public SujetVue soumettre(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return service.soumettre(id, utilisateur(jwt));
+    }
+
+    @PostMapping("/{id}/validation")
+    public SujetVue valider(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return service.valider(id, utilisateur(jwt));
+    }
+
+    @PostMapping("/{id}/refus")
+    public SujetVue refuser(@PathVariable Long id, @Valid @RequestBody DemandeRefus demande,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.refuser(id, demande.motif(), utilisateur(jwt));
     }
 
     private static Long utilisateur(Jwt jwt) {

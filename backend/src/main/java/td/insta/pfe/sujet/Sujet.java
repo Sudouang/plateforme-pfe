@@ -23,11 +23,15 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
-/** Un sujet de PFE proposé par un enseignant (US-14, BF-01). */
+/**
+ * Un sujet de PFE proposé par un enseignant (US-14, BF-01), puis soumis au responsable de
+ * filière qui le valide ou le refuse (US-16, BF-03).
+ */
 @Entity
 @Table(name = "sujet")
 public class Sujet {
@@ -87,6 +91,21 @@ public class Sujet {
     @Column(name = "date_modification", nullable = false)
     private Instant dateModification = dateCreation;
 
+    @Column(name = "date_soumission")
+    private Instant dateSoumission;
+
+    /** Responsable qui a validé ou refusé le sujet en dernier. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "decideur_id")
+    private Utilisateur decideur;
+
+    @Column(name = "date_decision")
+    private Instant dateDecision;
+
+    /** Verrouillage optimiste : deux décisions simultanées ne peuvent pas aboutir toutes les deux. */
+    @Version
+    private long version;
+
     protected Sujet() {
         // requis par JPA
     }
@@ -118,6 +137,43 @@ public class Sujet {
         }
         appliquer(contenu);
         statut = StatutSujet.BROUILLON;
+    }
+
+    /** Envoie le brouillon au responsable de filière (US-16). */
+    public void soumettre() {
+        exiger(StatutSujet.BROUILLON);
+        statut = StatutSujet.SOUMIS;
+        dateSoumission = Instant.now();
+    }
+
+    /** Le sujet entre au catalogue ; un ancien motif de refus n'a plus lieu d'être. */
+    public void valider(Utilisateur responsable) {
+        exiger(StatutSujet.SOUMIS);
+        statut = StatutSujet.VALIDE;
+        motifRefus = null;
+        decider(responsable);
+    }
+
+    /** Le sujet retourne à son auteur avec le motif, pour correction (US-15). */
+    public void refuser(Utilisateur responsable, String motif) {
+        exiger(StatutSujet.SOUMIS);
+        if (motif == null || motif.isBlank()) {
+            throw new IllegalArgumentException("Le motif du refus est obligatoire");
+        }
+        statut = StatutSujet.REFUSE;
+        motifRefus = motif;
+        decider(responsable);
+    }
+
+    private void decider(Utilisateur responsable) {
+        this.decideur = responsable;
+        this.dateDecision = Instant.now();
+    }
+
+    private void exiger(StatutSujet attendu) {
+        if (statut != attendu) {
+            throw new IllegalStateException("Sujet à l'état " + statut + " au lieu de " + attendu);
+        }
     }
 
     // Pas de méthode « final » dans une entité (règle Sonar java:S8947).
@@ -193,5 +249,17 @@ public class Sujet {
 
     public Instant getDateModification() {
         return dateModification;
+    }
+
+    public Instant getDateSoumission() {
+        return dateSoumission;
+    }
+
+    public Utilisateur getDecideur() {
+        return decideur;
+    }
+
+    public Instant getDateDecision() {
+        return dateDecision;
     }
 }
