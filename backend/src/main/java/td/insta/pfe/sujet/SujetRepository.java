@@ -1,5 +1,6 @@
 package td.insta.pfe.sujet;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -39,6 +40,21 @@ public interface SujetRepository extends JpaRepository<Sujet, Long> {
             where s.annee.id = :anneeId and s.statut = td.insta.pfe.sujet.StatutSujet.VALIDE
               and (:filiereId is null or f.id = :filiereId)""")
     List<Sujet> catalogue(@Param("anneeId") Long anneeId, @Param("filiereId") Long filiereId);
+
+    /**
+     * Sujets non brouillons d'une année qui visent au moins une de ces filières : l'export Excel
+     * du responsable (US-18).
+     */
+    @EntityGraph(attributePaths = {"auteur", "decideur", "filieres", "technologies"})
+    @Query("""
+            select distinct s from Sujet s join s.filieres f
+            where s.annee.id = :anneeId and s.statut <> td.insta.pfe.sujet.StatutSujet.BROUILLON
+              and f.id in :filiereIds""")
+    List<Sujet> deFilieres(@Param("anneeId") Long anneeId, @Param("filiereIds") Collection<Long> filiereIds);
+
+    /** Titres déjà employés par cet enseignant cette année, pour repérer les doublons à l'import. */
+    @Query("select lower(s.titre) from Sujet s where s.annee.id = :anneeId and s.auteur.id = :auteurId")
+    List<String> titresDe(@Param("anneeId") Long anneeId, @Param("auteurId") Long auteurId);
 
     /** Domaines déjà employés, pour l'aide à la saisie. */
     @Query("select distinct s.domaine from Sujet s order by s.domaine")

@@ -1,6 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams, HttpResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { catchError, from, map, Observable, switchMap, throwError } from 'rxjs';
+import { ErreurLigne } from '../admin/comptes/comptes.api';
 
 export type StatutSujet =
   'BROUILLON' | 'SOUMIS' | 'VALIDE' | 'REFUSE' | 'AFFECTE' | 'NON_RETENU' | 'ARCHIVE';
@@ -113,6 +114,89 @@ export interface Catalogue {
   };
 }
 
+/** Sujet lu dans le classeur, prêt à être importé (US-18). */
+export interface SujetLu {
+  ligne: number;
+  titre: string;
+  /** Prénom et nom de l'encadrant désigné par son e-mail. */
+  encadrant: string;
+  domaine: string;
+  nbEtudiants: number;
+  filieres: string[];
+  technologies: string[];
+}
+
+/** Rapport d'import Excel (US-18) ; « importe » n'est vrai que si les sujets ont été créés. */
+export interface RapportImportSujets {
+  lignes: number;
+  importe: boolean;
+  sujets: SujetLu[];
+  erreurs: ErreurLigne[];
+}
+
+/** Fichiers que le responsable peut télécharger (US-18). */
+export type FichierSujets = 'excel' | 'pdf' | 'modele';
+
+const CHEMINS_FICHIERS: Record<FichierSujets, { url: string; nom: string }> = {
+  excel: { url: '/api/sujets/export/excel', nom: 'sujets.xlsx' },
+  pdf: { url: '/api/sujets/export/pdf', nom: 'catalogue-sujets.pdf' },
+  modele: { url: '/api/sujets/import/modele', nom: 'modele-import-sujets.xlsx' },
+};
+
+export interface FichierTelecharge {
+  nom: string;
+  contenu: Blob;
+}
+
+/** Nom proposé par le serveur dans « Content-Disposition », sinon celui par défaut. */
+export function nomDuFichier(reponse: HttpResponse<Blob>, parDefaut: string): string {
+  const entete = reponse.headers.get('Content-Disposition') ?? '';
+  const debut = entete.indexOf('filename="');
+  if (debut < 0) {
+    return parDefaut;
+  }
+  const nom = entete.slice(
+    debut + 'filename="'.length,
+    entete.indexOf('"', debut + 'filename="'.length),
+  );
+  return nom || parDefaut;
+}
+
+/** Fait enregistrer le fichier par le navigateur. */
+export function enregistrer(f: FichierTelecharge): void {
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(f.contenu);
+  lien.download = f.nom;
+  lien.click();
+  URL.revokeObjectURL(lien.href);
+}
+
+/** En téléchargement, le corps d'une erreur est un Blob : on le relit en JSON pour son « detail ». */
+function erreurLisible(e: unknown): Observable<never> {
+  if (!(e instanceof HttpErrorResponse) || !(e.error instanceof Blob)) {
+    return throwError(() => e);
+  }
+  return from(e.error.text()).pipe(
+    switchMap((texte) => {
+      let corps: unknown = null;
+      try {
+        corps = JSON.parse(texte);
+      } catch {
+        corps = null;
+      }
+      return throwError(
+        () =>
+          new HttpErrorResponse({
+            error: corps,
+            status: e.status,
+            statusText: e.statusText,
+            url: e.url ?? undefined,
+          }),
+      );
+    }),
+  );
+}
+
 /** Longueur maximale du motif de refus, comme côté serveur. */
 export const MAX_MOTIF = 1000;
 
@@ -127,7 +211,7 @@ export const STATUTS: Record<StatutSujet, { libelle: string; classe: string }> =
   ARCHIVE: { libelle: 'Archivé', classe: 'brouillon' },
 };
 
-/** Appels de l'API des sujets (US-14 à US-17). */
+/** Appels de l'API des sujets (US-14 à US-18). */
 @Injectable({ providedIn: 'root' })
 export class SujetsApi {
   private readonly http = inject(HttpClient);
@@ -177,6 +261,24 @@ export class SujetsApi {
       }
     }
     return this.http.get<Catalogue>('/api/sujets/catalogue', { params });
+  }
+
+  /** Export Excel, catalogue PDF ou modèle d'import, avec le nom donné par le serveur. */
+  telecharger(quoi: FichierSujets): Observable<FichierTelecharge> {
+    const { url, nom } = CHEMINS_FICHIERS[quoi];
+    return this.http.get(url, { responseType: 'blob', observe: 'response' }).pipe(
+      map((r) => ({ nom: nomDuFichier(r, nom), contenu: r.body ?? new Blob() })),
+      catchError((e: unknown) => erreurLisible(e)),
+    );
+  }
+
+  /** Analyse (simulation) ou importe un classeur Excel de sujets. */
+  importer(fichier: File, simulation: boolean): Observable<RapportImportSujets> {
+    const donnees = new FormData();
+    donnees.append('fichier', fichier);
+    return this.http.post<RapportImportSujets>('/api/sujets/import', donnees, {
+      params: new HttpParams().set('simulation', simulation),
+    });
   }
 
   domaines(): Observable<string[]> {

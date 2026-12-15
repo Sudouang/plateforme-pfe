@@ -1,0 +1,114 @@
+<h2 mat-dialog-title>Importer des sujets</h2>
+<mat-dialog-content class="contenu">
+  <p class="consignes">
+    Classeur Excel (.xlsx) dont la première ligne porte les colonnes
+    @for (c of colonnes; track c; let dernier = $last) {
+      <code>{{ c }}</code>{{ dernier ? '' : ', ' }}
+    }
+    et, si besoin, <code>Technologies</code> et <code>Prérequis</code>. L'encadrant est désigné par
+    l'e-mail de son compte ; <code>Filières</code> contient les codes de vos filières, séparés par
+    des virgules. Les sujets importés sont validés en votre nom et chaque encadrant en est prévenu
+    par e-mail. Un export Excel corrigé peut être réimporté tel quel.
+    <button mat-button type="button" class="modele" (click)="telechargerModele()">
+      <mat-icon>download</mat-icon> Télécharger le modèle
+    </button>
+  </p>
+
+  <div class="choix">
+    <label for="fichier-sujets" class="invisible">Classeur Excel des sujets</label>
+    <input
+      #champ
+      id="fichier-sujets"
+      type="file"
+      accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+      hidden
+      (change)="choisir($event)"
+    />
+    <button mat-stroked-button type="button" (click)="champ.click()" [disabled]="enCours()">
+      <mat-icon>upload_file</mat-icon>
+      {{ fichier() ? 'Choisir un autre fichier' : 'Choisir le fichier Excel' }}
+    </button>
+    @if (fichier(); as f) {
+      <span class="nom-fichier">{{ f.name }}</span>
+    }
+  </div>
+
+  @if (enCours()) {
+    <mat-progress-bar mode="indeterminate" />
+  }
+  @if (erreur(); as message) {
+    <p class="erreur" role="alert">{{ message }}</p>
+  }
+
+  @if (rapport(); as r) {
+    <div class="bilan" role="status">
+      <span>{{ r.lignes }} sujet{{ r.lignes > 1 ? 's' : '' }} lu{{ r.lignes > 1 ? 's' : '' }}</span>
+      <span class="ok">{{ r.sujets.length }} valide{{ r.sujets.length > 1 ? 's' : '' }}</span>
+      @if (r.erreurs.length) {
+        <span class="ko">{{ r.erreurs.length }} en erreur</span>
+      }
+    </div>
+
+    @if (r.erreurs.length) {
+      <p class="erreur">
+        Aucun sujet n'a été créé. Corrigez ces lignes dans votre fichier, enregistrez-le puis
+        choisissez-le à nouveau.
+      </p>
+      <table class="rapport" aria-label="Lignes en erreur">
+        <thead>
+          <tr>
+            <th scope="col">Ligne</th>
+            <th scope="col">Sujet</th>
+            <th scope="col">Problème</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of r.erreurs; track e.ligne) {
+            <tr>
+              <td class="num">{{ e.ligne }}</td>
+              <td>{{ e.identite }}</td>
+              <td>
+                @for (m of e.messages; track $index) {
+                  <div>{{ m }}</div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else {
+      <table class="rapport" aria-label="Sujets à importer">
+        <thead>
+          <tr>
+            <th scope="col">Ligne</th>
+            <th scope="col">Titre</th>
+            <th scope="col">Encadrant</th>
+            <th scope="col">Filières</th>
+            <th scope="col">Étudiants</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of r.sujets; track s.ligne) {
+            <tr>
+              <td class="num">{{ s.ligne }}</td>
+              <td>{{ s.titre }}</td>
+              <td>{{ s.encadrant }}</td>
+              <td>{{ s.filieres.join(', ') }}</td>
+              <td>{{ s.nbEtudiants === 1 ? 'Seul' : 'Binôme' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" mat-dialog-close>Annuler</button>
+  @if (rapport(); as r) {
+    @if (!r.erreurs.length) {
+      <button mat-flat-button type="button" (click)="importer()" [disabled]="enCours()">
+        Importer et valider {{ r.sujets.length }} sujet{{ r.sujets.length > 1 ? 's' : '' }}
+      </button>
+    }
+  }
+</mat-dialog-actions>
