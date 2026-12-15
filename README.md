@@ -15,7 +15,7 @@ sous l'encadrement de Dr Habib SENOUSSI.
 | [`backend/`](backend) | API REST | Spring Boot 4.2, Java 25, Spring Security, JPA, Flyway |
 | [`frontend/`](frontend) | Application web monopage | Angular 22, Angular Material |
 | [`docker-compose.yml`](docker-compose.yml) | Déploiement complet | PostgreSQL 17, SeaweedFS (stockage S3), Mailpit, Nginx |
-| [`.github/workflows/`](.github/workflows) | Intégration continue | GitHub Actions, JaCoCo, SonarQube |
+| [`.github/workflows/`](.github/workflows) | Intégration continue | GitHub Actions, JaCoCo, Vitest, SonarQube Cloud ([`sonar-project.properties`](sonar-project.properties)) |
 
 ## Prérequis
 
@@ -82,7 +82,7 @@ npm start
 
 ```bash
 cd backend && ./mvnw verify          # tests + rapport de couverture dans target/site/jacoco/
-cd frontend && npm test -- --watch=false
+cd frontend && npm test -- --watch=false --coverage   # couverture dans coverage/frontend/
 ```
 
 Les tests du backend utilisent une base H2 en mémoire : ils tournent sans Docker.
