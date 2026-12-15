@@ -1,6 +1,6 @@
 # Intégration continue : compile et teste le backend et le frontend à chaque push
-# et à chaque pull request. L'analyse SonarQube (SonarCloud) ne s'exécute que si
-# le secret SONAR_TOKEN est configuré dans le dépôt GitHub.
+# et à chaque pull request, puis analyse le dépôt entier avec SonarQube Cloud
+# (job « sonar », seulement si le secret SONAR_TOKEN est configuré dans le dépôt).
 name: CI
 
 on:
@@ -15,15 +15,11 @@ jobs:
   backend:
     name: Backend (Spring Boot)
     runs-on: ubuntu-latest
-    env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     defaults:
       run:
         working-directory: backend
     steps:
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0   # historique complet, utile à SonarQube
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -31,12 +27,8 @@ jobs:
           cache: maven
       - name: Compiler, tester et mesurer la couverture
         run: ./mvnw -B verify
-      - name: Analyse SonarQube
-        if: ${{ env.SONAR_TOKEN != '' }}
-        # Organisation et clé du projet : voir les propriétés sonar.* de backend/pom.xml
-        run: ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
       - name: Publier le rapport de couverture
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: couverture-backend
           path: backend/target/site/jacoco/
@@ -56,10 +48,56 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       # --ignore-scripts : aucun script d'installation tiers n'est exécuté (sécurité)
       - run: npm ci --ignore-scripts
-      - name: Tests unitaires
-        run: npm test -- --watch=false
+      - name: Tests unitaires et couverture
+        run: npm test -- --watch=false --coverage --coverage-reporters=lcov --coverage-reporters=text-summary
+      - name: Publier le rapport de couverture
+        uses: actions/upload-artifact@v7
+        with:
+          name: couverture-frontend
+          path: frontend/coverage/frontend/lcov.info
       - name: Build de production
         run: npm run build -- --configuration production
+
+  sonar:
+    name: Analyse SonarQube Cloud
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        if: ${{ env.SONAR_TOKEN != '' }}
+        with:
+          fetch-depth: 0   # historique complet : SonarQube repère ainsi le code nouveau
+      - uses: actions/setup-java@v5
+        if: ${{ env.SONAR_TOKEN != '' }}
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Compiler le backend et rassembler ses dépendances (analyse Java)
+        if: ${{ env.SONAR_TOKEN != '' }}
+        working-directory: backend
+        run: ./mvnw -B -q -DskipTests test-compile dependency:copy-dependencies -DoutputDirectory=target/dependances
+      - name: Récupérer la couverture du backend
+        if: ${{ env.SONAR_TOKEN != '' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: couverture-backend
+          path: backend/target/site/jacoco
+      - name: Récupérer la couverture du frontend
+        if: ${{ env.SONAR_TOKEN != '' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: couverture-frontend
+          path: frontend/coverage/frontend
+      - name: Chemins de la couverture frontend relatifs à la racine du dépôt
+        if: ${{ env.SONAR_TOKEN != '' }}
+        run: sed -i 's#^SF:src/#SF:frontend/src/#' frontend/coverage/frontend/lcov.info
+      - name: Analyse (configuration dans sonar-project.properties)
+        if: ${{ env.SONAR_TOKEN != '' }}
+        # Épinglée sur le commit de la version 8.5.1 : une étiquette peut être déplacée.
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16
 
   docker:
     name: Images Docker
