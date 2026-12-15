@@ -1,0 +1,64 @@
+<a mat-button routerLink="/sujets" class="retour"><mat-icon>arrow_back</mat-icon> Mes sujets</a>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">{{ message }}</p>
+}
+
+@if (sujet(); as s) {
+  <div class="entete">
+    <div>
+      <span class="statut-sujet" [class]="statuts[s.statut].classe">{{
+        statuts[s.statut].libelle
+      }}</span>
+      <h1>{{ s.titre }}</h1>
+      <p>
+        Proposé par {{ s.auteur.prenom }} {{ s.auteur.nom }} · année {{ s.annee }} · modifié le
+        {{ s.dateModification | date: 'd MMMM y à HH:mm' }}
+      </p>
+    </div>
+  </div>
+
+  @if (s.motifRefus) {
+    <p class="alerte" role="status"><strong>Motif du refus :</strong> {{ s.motifRefus }}</p>
+  }
+
+  <section class="bloc fiche" aria-label="Détails du sujet">
+    <dl class="resume">
+      <div>
+        <dt>Domaine</dt>
+        <dd>{{ s.domaine }}</dd>
+      </div>
+      <div>
+        <dt>Étudiants</dt>
+        <dd>{{ s.nbEtudiants === 1 ? 'Un étudiant seul' : 'Un binôme' }}</dd>
+      </div>
+      <div>
+        <dt>Filières visées</dt>
+        <dd class="codes">
+          @for (f of s.filieres; track f.id) {
+            <span class="code" [title]="f.nom">{{ f.code }}</span>
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>Technologies</dt>
+        <dd class="codes">
+          @for (t of s.technologies; track t) {
+            <span class="code">{{ t }}</span>
+          } @empty {
+            Non précisées
+          }
+        </dd>
+      </div>
+    </dl>
+
+    <h2>Description</h2>
+    <p class="texte">{{ s.description }}</p>
+    <h2>Objectifs</h2>
+    <p class="texte">{{ s.objectifs }}</p>
+    @if (s.prerequis) {
+      <h2>Prérequis</h2>
+      <p class="texte">{{ s.prerequis }}</p>
+    }
+  </section>
+}

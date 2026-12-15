@@ -1,0 +1,39 @@
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 24px 24px;
+
+  h2 {
+    padding: 16px 0 8px;
+  }
+}
+
+.large {
+  width: 100%;
+}
+
+.ligne {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.radios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 4px 0 16px;
+
+  > span {
+    color: #5b6270;
+  }
+}
+
+.boutons-formulaire {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}

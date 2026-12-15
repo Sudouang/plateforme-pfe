@@ -1,0 +1,135 @@
+<div class="entete">
+  <div>
+    <h1>Proposer un sujet</h1>
+    <p>
+      Le sujet est enregistré en brouillon{{ precisionAnnee() }}. Vous pourrez le relire avant de le
+      soumettre au responsable de filière.
+    </p>
+  </div>
+</div>
+
+@if (!annee()) {
+  <p class="alerte" role="status">
+    Aucune année universitaire n'est active : un sujet ne peut pas encore être proposé.
+  </p>
+}
+
+<form class="bloc formulaire" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+  <h2>Présentation</h2>
+
+  <mat-form-field class="large">
+    <mat-label>Titre du sujet</mat-label>
+    <input matInput formControlName="titre" maxlength="200" />
+    <mat-hint align="end">{{ form.controls.titre.value.length }} / 200</mat-hint>
+    @if (form.controls.titre.hasError('required')) {
+      <mat-error>Le titre est obligatoire.</mat-error>
+    }
+  </mat-form-field>
+
+  <div class="ligne">
+    <mat-form-field>
+      <mat-label>Domaine</mat-label>
+      <input matInput formControlName="domaine" maxlength="100" [matAutocomplete]="listeDomaines" />
+      <mat-autocomplete #listeDomaines="matAutocomplete">
+        @for (d of suggestions(); track d) {
+          <mat-option [value]="d">{{ d }}</mat-option>
+        }
+      </mat-autocomplete>
+      <mat-hint>Par exemple : génie logiciel, réseaux, énergie solaire.</mat-hint>
+      @if (form.controls.domaine.hasError('required')) {
+        <mat-error>Le domaine est obligatoire.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Filières visées</mat-label>
+      <mat-select formControlName="filiereIds" multiple>
+        @for (g of groupes(); track g.departement) {
+          <mat-optgroup [label]="g.departement">
+            @for (f of g.filieres; track f.id) {
+              <mat-option [value]="f.id">{{ f.code }} – {{ f.nom }}</mat-option>
+            }
+          </mat-optgroup>
+        }
+      </mat-select>
+      <mat-hint>Seuls les étudiants de ces filières verront le sujet.</mat-hint>
+      @if (form.controls.filiereIds.hasError('required')) {
+        <mat-error>Choisissez au moins une filière.</mat-error>
+      }
+    </mat-form-field>
+  </div>
+
+  <div class="radios" role="group" aria-labelledby="libelle-nb">
+    <span id="libelle-nb">Nombre d'étudiants</span>
+    <mat-radio-group formControlName="nbEtudiants" aria-labelledby="libelle-nb">
+      <mat-radio-button [value]="1">Un étudiant seul</mat-radio-button>
+      <mat-radio-button [value]="2">Un binôme</mat-radio-button>
+    </mat-radio-group>
+  </div>
+
+  <label for="saisie-technologie" class="invisible">Ajouter une technologie</label>
+  <mat-form-field class="large">
+    <mat-label>Technologies</mat-label>
+    <mat-chip-grid #grille aria-label="Technologies du sujet">
+      @for (t of technologies(); track t) {
+        <mat-chip-row (removed)="retirerTechnologie(t)">
+          {{ t }}
+          <button matChipRemove type="button" [attr.aria-label]="'Retirer ' + t">
+            <mat-icon>cancel</mat-icon>
+          </button>
+        </mat-chip-row>
+      }
+      <input
+        id="saisie-technologie"
+        placeholder="Ajouter une technologie"
+        maxlength="40"
+        [disabled]="technologies().length >= maxTechnologies"
+        [matChipInputFor]="grille"
+        [matChipInputSeparatorKeyCodes]="separateurs"
+        (matChipInputTokenEnd)="ajouterTechnologie($event)"
+      />
+    </mat-chip-grid>
+    <mat-hint
+      >Validez chaque technologie avec Entrée ou une virgule ({{ maxTechnologies }} au
+      plus).</mat-hint
+    >
+  </mat-form-field>
+
+  <h2>Contenu</h2>
+
+  <mat-form-field class="large">
+    <mat-label>Description</mat-label>
+    <textarea matInput formControlName="description" rows="6" maxlength="5000"></textarea>
+    <mat-hint>Contexte et travail attendu.</mat-hint>
+    <mat-hint align="end">{{ form.controls.description.value.length }} / 5000</mat-hint>
+    @if (form.controls.description.hasError('required')) {
+      <mat-error>La description est obligatoire.</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field class="large">
+    <mat-label>Objectifs</mat-label>
+    <textarea matInput formControlName="objectifs" rows="4" maxlength="3000"></textarea>
+    <mat-hint align="end">{{ form.controls.objectifs.value.length }} / 3000</mat-hint>
+    @if (form.controls.objectifs.hasError('required')) {
+      <mat-error>Les objectifs sont obligatoires.</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field class="large">
+    <mat-label>Prérequis (facultatif)</mat-label>
+    <textarea matInput formControlName="prerequis" rows="3" maxlength="2000"></textarea>
+    <mat-hint>Connaissances attendues de l'étudiant.</mat-hint>
+  </mat-form-field>
+
+  @if (erreur(); as message) {
+    <p class="alerte" role="alert">{{ message }}</p>
+  }
+
+  <div class="boutons-formulaire">
+    <a mat-button routerLink="/sujets">Annuler</a>
+    <button mat-flat-button type="submit" [disabled]="envoi() || !annee()">
+      Enregistrer le brouillon
+    </button>
+  </div>
+</form>

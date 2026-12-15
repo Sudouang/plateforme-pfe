@@ -21,6 +21,9 @@ public interface FiliereRepository extends JpaRepository<Filiere, Long> {
     @EntityGraph(attributePaths = {"departement", "responsable"})
     List<Filiere> findByDepartementIdOrderByNomAsc(Long departementId);
 
+    @EntityGraph(attributePaths = "departement")
+    List<Filiere> findByActifTrueOrderByDepartementNomAscNomAsc();
+
     List<Filiere> findByDepartementIdAndActifTrue(Long departementId);
 
     List<Filiere> findByResponsableIdAndActifTrue(Long responsableId);

@@ -1,0 +1,304 @@
+import { registerLocaleData } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import localeFr from '@angular/common/locales/fr';
+import { LOCALE_ID } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MatChipInputEvent } from '@angular/material/chips';
+import { provideRouter, Router } from '@angular/router';
+import { AnneeActive } from '../core/annee/annee-active.service';
+import { FicheSujet } from './fiche-sujet';
+import { MesSujets } from './mes-sujets';
+import { MAX_TECHNOLOGIES, ProposerSujet } from './proposer-sujet';
+import { FiliereOption, Sujet, SujetResume } from './sujets.api';
+
+registerLocaleData(localeFr);
+
+const filieres: FiliereOption[] = [
+  {
+    id: 1,
+    code: 'GL',
+    nom: 'Génie logiciel',
+    niveau: 'LICENCE',
+    departementNom: 'Génie informatique',
+  },
+  {
+    id: 2,
+    code: 'RT',
+    nom: 'Réseaux et télécommunications',
+    niveau: 'LICENCE',
+    departementNom: 'Génie informatique',
+  },
+  {
+    id: 3,
+    code: 'ER',
+    nom: 'Énergies renouvelables',
+    niveau: 'LICENCE',
+    departementNom: 'Génie électrique',
+  },
+];
+
+const resume: SujetResume = {
+  id: 7,
+  titre: 'Plateforme de gestion des PFE',
+  domaine: 'Génie logiciel',
+  nbEtudiants: 2,
+  statut: 'BROUILLON',
+  annee: '2025-2026',
+  filieres: [{ id: 1, code: 'GL', nom: 'Génie logiciel' }],
+  dateModification: '2026-01-15T10:00:00Z',
+};
+
+const sujet: Sujet = {
+  ...resume,
+  description: 'Une description',
+  objectifs: 'Des objectifs',
+  prerequis: null,
+  technologies: ['Angular', 'Spring Boot'],
+  motifRefus: null,
+  auteur: { id: 3, nom: 'Brahim', prenom: 'Ousmane' },
+  dateCreation: '2026-01-15T10:00:00Z',
+};
+
+function configurer() {
+  TestBed.configureTestingModule({
+    providers: [
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideRouter([]),
+      { provide: LOCALE_ID, useValue: 'fr' },
+    ],
+  });
+  return TestBed.inject(HttpTestingController);
+}
+
+function saisir(el: HTMLElement, selecteur: string, valeur: string) {
+  const champ = el.querySelector<HTMLInputElement | HTMLTextAreaElement>(selecteur)!;
+  champ.value = valeur;
+  champ.dispatchEvent(new Event('input'));
+}
+
+function jeton(valeur: string): MatChipInputEvent {
+  return { value: valeur, chipInput: { clear: vi.fn() } } as unknown as MatChipInputEvent;
+}
+
+describe('MesSujets', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => (http = configurer()));
+  afterEach(() => http.verify());
+
+  it('liste les sujets avec leur statut et un lien vers leur fiche', async () => {
+    const fixture = TestBed.createComponent(MesSujets);
+    fixture.detectChanges();
+    http.expectOne('/api/sujets/mes-sujets').flush([resume]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const ligne = el.querySelector('tbody tr')!;
+    expect(ligne.textContent).toContain('Brouillon');
+    expect(ligne.textContent).toContain('Binôme');
+    expect(ligne.textContent).toContain('GL');
+    expect(ligne.querySelector('a')!.getAttribute('href')).toBe('/sujets/7');
+  });
+
+  it('invite à proposer un premier sujet quand la liste est vide', async () => {
+    const fixture = TestBed.createComponent(MesSujets);
+    fixture.detectChanges();
+    http.expectOne('/api/sujets/mes-sujets').flush([]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      "Vous n'avez encore proposé aucun sujet.",
+    );
+  });
+});
+
+describe('ProposerSujet', () => {
+  let http: HttpTestingController;
+
+  async function creer(anneeActive = true) {
+    http = configurer();
+    TestBed.inject(AnneeActive).charger();
+    http.expectOne('/api/annees/active').flush(
+      anneeActive
+        ? {
+            id: 1,
+            libelle: '2025-2026',
+            dateDebut: '2025-10-01',
+            dateFin: '2026-07-31',
+            active: true,
+          }
+        : null,
+    );
+    const fixture = TestBed.createComponent(ProposerSujet);
+    fixture.detectChanges();
+    http.expectOne('/api/filieres').flush(filieres);
+    http.expectOne('/api/sujets/domaines').flush(['Génie logiciel', 'Réseaux']);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const composant = fixture.componentInstance as unknown as {
+      groupes: () => { departement: string; filieres: FiliereOption[] }[];
+      technologies: () => string[];
+      suggestions: () => string[];
+      ajouterTechnologie(e: MatChipInputEvent): void;
+      retirerTechnologie(t: string): void;
+      form: ProposerSujet['form'];
+    };
+    return { fixture, el: fixture.nativeElement as HTMLElement, composant };
+  }
+
+  afterEach(() => http.verify());
+
+  it('regroupe les filières par département', async () => {
+    const { el, composant } = await creer();
+    expect(el.querySelector('.entete p')!.textContent).toContain(
+      "Le sujet est enregistré en brouillon pour l'année 2025-2026. Vous",
+    );
+    expect(composant.groupes().map((g) => g.departement)).toEqual([
+      'Génie informatique',
+      'Génie électrique',
+    ]);
+    expect(composant.groupes()[0].filieres).toHaveLength(2);
+  });
+
+  it("n'envoie rien tant que le formulaire est incomplet", async () => {
+    const { fixture, el } = await creer();
+    el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Le titre est obligatoire.');
+    http.expectNone('/api/sujets');
+  });
+
+  it('ajoute les technologies sans doublon et dans la limite autorisée', async () => {
+    const { composant } = await creer();
+    composant.ajouterTechnologie(jeton(' Angular '));
+    composant.ajouterTechnologie(jeton('angular'));
+    composant.ajouterTechnologie(jeton(''));
+    expect(composant.technologies()).toEqual(['Angular']);
+    for (let i = 0; i < MAX_TECHNOLOGIES + 2; i++) {
+      composant.ajouterTechnologie(jeton('Outil ' + i));
+    }
+    expect(composant.technologies()).toHaveLength(MAX_TECHNOLOGIES);
+    composant.retirerTechnologie('Angular');
+    expect(composant.technologies()).not.toContain('Angular');
+  });
+
+  it('associe un libellé au champ de saisie des technologies', async () => {
+    const { el } = await creer();
+    expect(el.querySelector('label[for=saisie-technologie]')!.textContent).toBe(
+      'Ajouter une technologie',
+    );
+    expect(el.querySelector('input#saisie-technologie')).not.toBeNull();
+  });
+
+  it('propose les domaines déjà employés', async () => {
+    const { composant } = await creer();
+    composant.form.controls.domaine.setValue('rés');
+    expect(composant.suggestions()).toEqual(['Réseaux']);
+  });
+
+  it('enregistre le brouillon puis ouvre sa fiche', async () => {
+    const { fixture, el, composant } = await creer();
+    const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    saisir(el, 'input[formcontrolname=titre]', 'Plateforme de gestion des PFE');
+    saisir(el, 'input[formcontrolname=domaine]', 'Génie logiciel');
+    saisir(el, 'textarea[formcontrolname=description]', 'Une description');
+    saisir(el, 'textarea[formcontrolname=objectifs]', 'Des objectifs');
+    composant.form.controls.filiereIds.setValue([1, 2]);
+    composant.ajouterTechnologie(jeton('Angular'));
+    el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+
+    const requete = http.expectOne({ method: 'POST', url: '/api/sujets' });
+    expect(requete.request.body).toEqual({
+      titre: 'Plateforme de gestion des PFE',
+      domaine: 'Génie logiciel',
+      nbEtudiants: 2,
+      filiereIds: [1, 2],
+      description: 'Une description',
+      objectifs: 'Des objectifs',
+      prerequis: '',
+      technologies: ['Angular'],
+    });
+    requete.flush(sujet);
+    await fixture.whenStable();
+    expect(navigation).toHaveBeenCalledWith(['/sujets', 7]);
+  });
+
+  it("affiche le refus du serveur et bloque l'envoi sans année active", async () => {
+    const { fixture, el, composant } = await creer(false);
+    expect(el.querySelector('[role=status]')?.textContent).toContain(
+      "Aucune année universitaire n'est active",
+    );
+    expect(el.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
+
+    composant.form.setValue({
+      titre: 'Sujet',
+      domaine: 'Réseaux',
+      nbEtudiants: 1,
+      filiereIds: [2],
+      description: 'D',
+      objectifs: 'O',
+      prerequis: '',
+    });
+    (fixture.componentInstance as unknown as { enregistrer(): void }).enregistrer();
+    http
+      .expectOne('/api/sujets')
+      .flush(
+        { detail: 'Aucune année universitaire active.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    fixture.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(
+      'Aucune année universitaire active.',
+    );
+  });
+});
+
+describe('FicheSujet', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => (http = configurer()));
+  afterEach(() => http.verify());
+
+  async function creer(s: Sujet) {
+    const fixture = TestBed.createComponent(FicheSujet);
+    fixture.componentRef.setInput('id', '7');
+    fixture.detectChanges();
+    http.expectOne('/api/sujets/7').flush(s);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('affiche le contenu complet du sujet', async () => {
+    const el = await creer(sujet);
+    expect(el.querySelector('h1')!.textContent).toContain('Plateforme de gestion des PFE');
+    expect(el.textContent).toContain('Proposé par Ousmane Brahim');
+    expect(el.textContent).toContain('Un binôme');
+    expect(el.textContent).toContain('Spring Boot');
+    expect(el.textContent).not.toContain('Prérequis');
+  });
+
+  it("montre le motif d'un refus", async () => {
+    const el = await creer({
+      ...sujet,
+      statut: 'REFUSE',
+      motifRefus: 'Trop proche du sujet 2024.',
+    });
+    expect(el.querySelector('[role=status]')!.textContent).toContain('Trop proche du sujet 2024.');
+  });
+
+  it('signale un sujet introuvable', async () => {
+    const fixture = TestBed.createComponent(FicheSujet);
+    fixture.componentRef.setInput('id', '99');
+    fixture.detectChanges();
+    http
+      .expectOne('/api/sujets/99')
+      .flush({ detail: 'Sujet introuvable.' }, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[role=alert]')!.textContent,
+    ).toContain('Sujet introuvable.');
+  });
+});

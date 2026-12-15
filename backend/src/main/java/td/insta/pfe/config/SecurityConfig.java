@@ -63,6 +63,10 @@ public class SecurityConfig {
                         // L'année active s'affiche sur la page de connexion (US-13).
                         .requestMatchers(HttpMethod.GET, "/api/annees/active").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMINISTRATEUR")
+                        // Proposer un sujet et suivre les siens : enseignants et responsables (US-14).
+                        .requestMatchers(HttpMethod.POST, "/api/sujets").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
+                        .requestMatchers("/api/sujets/mes-sujets", "/api/sujets/domaines")
+                                .hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))
