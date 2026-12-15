@@ -15,7 +15,8 @@
   </p>
 
   <div class="choix">
-    <input #champ type="file" accept=".csv,text/csv" hidden (change)="choisir($event)" />
+    <label for="fichier-csv" class="invisible">Fichier CSV des étudiants</label>
+    <input #champ id="fichier-csv" type="file" accept=".csv,text/csv" hidden (change)="choisir($event)" />
     <button mat-stroked-button type="button" (click)="champ.click()" [disabled]="enCours()">
       <mat-icon>upload_file</mat-icon> {{ fichier() ? 'Choisir un autre fichier' : 'Choisir le fichier CSV' }}
     </button>
