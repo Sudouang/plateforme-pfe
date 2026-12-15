@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,30 +17,44 @@ import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.FiliereRepository;
 import td.insta.pfe.sujet.SujetDtos.DemandeSujet;
+import td.insta.pfe.sujet.SujetDtos.Droits;
+import td.insta.pfe.sujet.SujetDtos.SujetAValider;
 import td.insta.pfe.sujet.SujetDtos.SujetResume;
 import td.insta.pfe.sujet.SujetDtos.SujetVue;
+import td.insta.pfe.utilisateur.Role;
 import td.insta.pfe.utilisateur.Utilisateur;
 import td.insta.pfe.utilisateur.UtilisateurRepository;
 
 /**
- * Proposition des sujets par les enseignants (US-14, BF-01). Un sujet est rattaché à l'année
- * universitaire active et naît à l'état brouillon : seul son auteur le voit.
+ * Cycle de vie d'un sujet. Proposé par un enseignant (US-14), il est rattaché à l'année active et
+ * naît à l'état brouillon : seul son auteur le voit et le corrige (US-15). Une fois soumis, le
+ * responsable d'une des filières visées le valide ou le refuse ; l'auteur est prévenu par e-mail
+ * (US-16). Un seul responsable suffit, et il peut décider de ses propres sujets.
  */
 @Service
 @Transactional
 public class SujetService {
 
+    private static final Droits AUTEUR = new Droits(true, false);
+
     private final SujetRepository sujets;
     private final FiliereRepository filieres;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
+    private final ApplicationEventPublisher evenements;
 
     public SujetService(SujetRepository sujets, FiliereRepository filieres, AnneeUniversitaireRepository annees,
-            UtilisateurRepository utilisateurs) {
+            UtilisateurRepository utilisateurs, ApplicationEventPublisher evenements) {
         this.sujets = sujets;
         this.filieres = filieres;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
+        this.evenements = evenements;
+    }
+
+    /** Décision prise sur un sujet : l'e-mail à l'auteur part après la validation de la transaction. */
+    public record SujetDecide(Long sujetId, String titre, String email, String prenom, boolean valide,
+            String motif) {
     }
 
     public SujetVue proposer(DemandeSujet d, Long auteurId) {
@@ -49,14 +64,14 @@ public class SujetService {
         Utilisateur auteur = utilisateurs.findById(auteurId).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         Sujet sujet = sujets.save(new Sujet(auteur, annee, contenu(d)));
-        return SujetVue.de(sujet);
+        return SujetVue.de(sujet, AUTEUR);
     }
 
     /** Corrige un brouillon ou un sujet refusé (US-15, BF-02). */
     public SujetVue modifier(Long id, DemandeSujet d, Long auteurId) {
         Sujet sujet = modifiablePar(id, auteurId);
         sujet.modifier(contenu(d));
-        return SujetVue.de(sujet);
+        return vue(sujet, auteurId);
     }
 
     /** Retire définitivement un brouillon ou un sujet refusé (US-15, BF-02). */
@@ -64,12 +79,82 @@ public class SujetService {
         sujets.delete(modifiablePar(id, auteurId));
     }
 
-    private Sujet modifiablePar(Long id, Long auteurId) {
+    /**
+     * Envoie un brouillon au responsable de filière (US-16). Il faut qu'au moins une des filières
+     * visées ait un responsable en mesure de décider, sinon le sujet resterait bloqué.
+     */
+    public SujetVue soumettre(Long id, Long auteurId) {
+        Sujet sujet = deLAuteur(id, auteurId);
+        if (sujet.getStatut() != StatutSujet.BROUILLON) {
+            throw conflit(switch (sujet.getStatut()) {
+                case SOUMIS -> "Ce sujet est déjà soumis : il attend la décision du responsable.";
+                case REFUSE -> "Corrigez d'abord ce sujet refusé : l'enregistrer le remet en brouillon.";
+                default -> "Ce sujet a déjà été validé.";
+            });
+        }
+        sujet.getFilieres().stream().filter(f -> !f.isActif()).findFirst().ifPresent(f -> {
+            throw conflit("La filière " + f.getCode() + " n'est plus active : retirez-la du sujet avant de le soumettre.");
+        });
+        if (sujet.getFilieres().stream().noneMatch(f -> peutDecider(f.getResponsable()))) {
+            throw conflit("Aucune des filières visées n'a de responsable pour valider ce sujet : "
+                    + "contactez l'administrateur.");
+        }
+        sujet.soumettre();
+        return vue(sujet, auteurId);
+    }
+
+    /** Sujets qui attendent la décision de ce responsable (US-16). */
+    @Transactional(readOnly = true)
+    public List<SujetAValider> aValider(Long responsableId) {
+        return sujets.aValider(responsableId).stream().map(SujetAValider::de).toList();
+    }
+
+    public SujetVue valider(Long id, Long responsableId) {
+        Sujet sujet = aDecider(id, responsableId);
+        sujet.valider(responsable(sujet, responsableId));
+        annoncer(sujet);
+        return vue(sujet, responsableId);
+    }
+
+    public SujetVue refuser(Long id, String motif, Long responsableId) {
+        Sujet sujet = aDecider(id, responsableId);
+        sujet.refuser(responsable(sujet, responsableId), motif.strip());
+        annoncer(sujet);
+        return vue(sujet, responsableId);
+    }
+
+    /** Un sujet que ce responsable peut voir, et qui attend encore une décision. */
+    private Sujet aDecider(Long id, Long responsableId) {
         Sujet sujet = sujets.findWithDetailsById(id)
+                .filter(s -> droits(s, responsableId).responsable())
+                .orElseThrow(SujetService::introuvable);
+        if (sujet.getStatut() != StatutSujet.SOUMIS) {
+            throw conflit("Ce sujet n'attend plus de décision : il a déjà été traité ou retiré de la validation.");
+        }
+        return sujet;
+    }
+
+    private static Utilisateur responsable(Sujet sujet, Long id) {
+        return sujet.getFilieres().stream().map(Filiere::getResponsable)
+                .filter(r -> r != null && r.getId().equals(id)).findFirst().orElseThrow();
+    }
+
+    private void annoncer(Sujet s) {
+        Utilisateur a = s.getAuteur();
+        evenements.publishEvent(new SujetDecide(s.getId(), s.getTitre(), a.getEmail(), a.getPrenom(),
+                s.getStatut() == StatutSujet.VALIDE, s.getMotifRefus()));
+    }
+
+    private Sujet deLAuteur(Long id, Long auteurId) {
+        return sujets.findWithDetailsById(id)
                 .filter(s -> s.getAuteur().getId().equals(auteurId))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sujet introuvable."));
+                .orElseThrow(SujetService::introuvable);
+    }
+
+    private Sujet modifiablePar(Long id, Long auteurId) {
+        Sujet sujet = deLAuteur(id, auteurId);
         if (!sujet.isModifiable()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, raisonVerrou(sujet.getStatut()));
+            throw conflit(raisonVerrou(sujet.getStatut()));
         }
         return sujet;
     }
@@ -86,13 +171,36 @@ public class SujetService {
         return sujets.findByAuteurIdOrderByDateModificationDesc(auteurId).stream().map(SujetResume::de).toList();
     }
 
-    /** Pour l'instant, seul l'auteur consulte son sujet ; les autres reçoivent 404 (rien n'est révélé). */
+    /**
+     * L'auteur voit toujours son sujet ; le responsable d'une filière visée le voit dès qu'il est
+     * soumis. Les autres reçoivent 404 : l'existence du sujet n'est pas révélée.
+     */
     @Transactional(readOnly = true)
     public SujetVue consulter(Long id, Long utilisateurId) {
         return sujets.findWithDetailsById(id)
-                .filter(s -> s.getAuteur().getId().equals(utilisateurId))
-                .map(SujetVue::de)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sujet introuvable."));
+                .map(s -> {
+                    Droits d = droits(s, utilisateurId);
+                    return d.auteur() || d.responsable() ? SujetVue.de(s, d) : null;
+                })
+                .orElseThrow(SujetService::introuvable);
+    }
+
+    private static SujetVue vue(Sujet s, Long utilisateurId) {
+        return SujetVue.de(s, droits(s, utilisateurId));
+    }
+
+    /** Le responsable ne voit pas les brouillons des autres : ils restent privés à leur auteur. */
+    private static Droits droits(Sujet s, Long utilisateurId) {
+        boolean auteur = s.getAuteur().getId().equals(utilisateurId);
+        boolean responsable = (auteur || s.getStatut() != StatutSujet.BROUILLON)
+                && s.getFilieres().stream().map(Filiere::getResponsable)
+                        .anyMatch(r -> peutDecider(r) && r.getId().equals(utilisateurId));
+        return new Droits(auteur, responsable);
+    }
+
+    /** Seul un compte actif au rôle de responsable décide pour sa filière. */
+    private static boolean peutDecider(Utilisateur responsable) {
+        return responsable != null && responsable.isActif() && responsable.getRole() == Role.RESPONSABLE;
     }
 
     @Transactional(readOnly = true)
@@ -155,6 +263,14 @@ public class SujetService {
             }
         }
         return sb.toString();
+    }
+
+    private static ResponseStatusException introuvable() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Sujet introuvable.");
+    }
+
+    private static ResponseStatusException conflit(String message) {
+        return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 
     private static ResponseStatusException invalide(String message) {

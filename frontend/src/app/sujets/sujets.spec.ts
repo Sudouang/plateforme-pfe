@@ -10,7 +10,8 @@ import { AnneeActive } from '../core/annee/annee-active.service';
 import { FicheSujet } from './fiche-sujet';
 import { MesSujets } from './mes-sujets';
 import { MAX_TECHNOLOGIES, ProposerSujet } from './proposer-sujet';
-import { FiliereOption, Sujet, SujetResume } from './sujets.api';
+import { SujetsAValider } from './sujets-a-valider';
+import { FiliereOption, Sujet, SujetAValider, SujetResume } from './sujets.api';
 
 registerLocaleData(localeFr);
 
@@ -56,10 +57,41 @@ const sujet: Sujet = {
   prerequis: null,
   technologies: ['Angular', 'Spring Boot'],
   motifRefus: null,
-  modifiable: true,
   auteur: { id: 3, nom: 'Brahim', prenom: 'Ousmane' },
   dateCreation: '2026-01-15T10:00:00Z',
+  dateSoumission: null,
+  decideur: null,
+  dateDecision: null,
+  modifiable: true,
+  soumettable: true,
+  decidable: false,
 };
+
+/** Le même sujet, soumis, vu par le responsable de la filière GL (US-16). */
+const soumis: Sujet = {
+  ...sujet,
+  statut: 'SOUMIS',
+  dateSoumission: '2026-01-16T09:00:00Z',
+  modifiable: false,
+  soumettable: false,
+  decidable: true,
+};
+
+/** Ouvre une session dans le navigateur avant que le service d'authentification la lise. */
+function connecter(id: number, role: 'ENSEIGNANT' | 'RESPONSABLE') {
+  sessionStorage.setItem(
+    'pfe.session',
+    JSON.stringify({
+      jeton: 'j',
+      expiration: '2999-01-01T00:00:00Z',
+      utilisateur: { id, nom: 'N', prenom: 'P', email: 'p@insta.td', role },
+    }),
+  );
+}
+
+function bouton(el: HTMLElement, libelle: string): HTMLButtonElement | undefined {
+  return [...el.querySelectorAll('button')].find((b) => b.textContent!.includes(libelle));
+}
 
 function configurer() {
   TestBed.configureTestingModule({
@@ -329,6 +361,7 @@ describe('FicheSujet', () => {
   afterEach(() => {
     http.verify();
     vi.restoreAllMocks();
+    sessionStorage.clear();
   });
 
   async function creer(s: Sujet) {
@@ -356,10 +389,112 @@ describe('FicheSujet', () => {
     expect(el.textContent).toContain('Retirer');
   });
 
-  it('ne propose aucune action sur un sujet validé', async () => {
-    const el = await creer({ ...sujet, statut: 'VALIDE', modifiable: false });
+  it('ne propose aucune action sur un sujet validé, et dit qui l’a validé', async () => {
+    const el = await creer({
+      ...sujet,
+      statut: 'VALIDE',
+      modifiable: false,
+      soumettable: false,
+      decideur: { id: 5, nom: 'Mahamat', prenom: 'Zara' },
+      dateDecision: '2026-01-20T08:30:00Z',
+    });
     expect(el.querySelector('a[href="/sujets/7/modifier"]')).toBeNull();
     expect(el.querySelector('.actions')).toBeNull();
+    expect(el.querySelector('.info')!.textContent).toContain(
+      'Validé par Zara Mahamat le 20 janvier 2026',
+    );
+  });
+
+  it('soumet le brouillon après confirmation, puis le montre en attente', async () => {
+    const el = await creer(sujet);
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    bouton(el, 'Soumettre')!.click();
+    expect(confirmation.mock.calls[0][0]).toContain('Vous ne pourrez plus le modifier');
+    http
+      .expectOne({ method: 'POST', url: '/api/sujets/7/soumission' })
+      .flush({ ...soumis, decidable: false });
+    await Promise.resolve();
+    TestBed.tick();
+    expect(el.textContent).toContain('en attente de la décision du responsable de filière');
+    expect(bouton(el, 'Soumettre')).toBeUndefined();
+    expect(bouton(el, 'Retirer')).toBeUndefined();
+  });
+
+  it("ne soumet rien si l'enseignant annule", async () => {
+    const el = await creer(sujet);
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    bouton(el, 'Soumettre')!.click();
+    http.expectNone('/api/sujets/7/soumission');
+  });
+
+  it("ramène l'auteur à ses sujets et le responsable à la liste à valider", async () => {
+    connecter(3, 'ENSEIGNANT');
+    let el = await creer(sujet);
+    expect(el.querySelector('a.retour')!.getAttribute('href')).toBe('/sujets');
+    TestBed.resetTestingModule();
+    http = configurer();
+    connecter(5, 'RESPONSABLE');
+    el = await creer(soumis);
+    expect(el.querySelector('a.retour')!.getAttribute('href')).toBe('/sujets/a-valider');
+    expect(el.querySelector('a.retour')!.textContent).toContain('Sujets à valider');
+  });
+
+  it('ne montre la décision qu’au responsable qui peut la prendre', async () => {
+    const el = await creer({ ...soumis, decidable: false });
+    expect(el.querySelector('.decision')).toBeNull();
+    expect(el.textContent).toContain('Soumis le 16 janvier 2026');
+  });
+
+  it('valide le sujet soumis', async () => {
+    const el = await creer(soumis);
+    bouton(el, 'Valider')!.click();
+    http
+      .expectOne({ method: 'POST', url: '/api/sujets/7/validation' })
+      .flush({ ...soumis, statut: 'VALIDE', decidable: false });
+    await Promise.resolve();
+    TestBed.tick();
+    expect(el.querySelector('.decision')).toBeNull();
+  });
+
+  it('exige un motif pour refuser, puis envoie le motif nettoyé', async () => {
+    const el = await creer(soumis);
+    saisir(el, 'textarea', '   ');
+    bouton(el, 'Refuser')!.click();
+    http.expectNone('/api/sujets/7/refus');
+    TestBed.tick();
+    expect(el.querySelector('mat-error')!.textContent).toContain('Indiquez le motif du refus.');
+
+    saisir(el, 'textarea', '  Objectifs trop vagues.  ');
+    bouton(el, 'Refuser')!.click();
+    const requete = http.expectOne({ method: 'POST', url: '/api/sujets/7/refus' });
+    expect(requete.request.body).toEqual({ motif: 'Objectifs trop vagues.' });
+    requete.flush({
+      ...soumis,
+      statut: 'REFUSE',
+      decidable: false,
+      motifRefus: 'Objectifs trop vagues.',
+    });
+  });
+
+  it('affiche le refus du serveur quand un autre responsable a déjà décidé', async () => {
+    const el = await creer(soumis);
+    bouton(el, 'Valider')!.click();
+    http
+      .expectOne('/api/sujets/7/validation')
+      .flush(
+        { detail: "Ce sujet n'attend plus de décision : il a déjà été traité." },
+        { status: 409, statusText: 'Conflict' },
+      );
+    TestBed.tick();
+    expect(el.querySelector('[role=alert]')!.textContent).toContain("n'attend plus de décision");
+    expect(bouton(el, 'Valider')!.disabled).toBe(false);
+  });
+
+  it('rappelle au responsable le motif d’un premier refus', async () => {
+    const el = await creer({ ...soumis, motifRefus: 'Trop vague.' });
+    expect(el.querySelector('.alerte')!.textContent).toContain(
+      'Refusé une première fois pour ce motif',
+    );
   });
 
   it('retire le sujet après confirmation puis revient à la liste', async () => {
@@ -400,5 +535,47 @@ describe('FicheSujet', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[role=alert]')!.textContent,
     ).toContain('Sujet introuvable.');
+  });
+});
+
+describe('SujetsAValider', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => (http = configurer()));
+  afterEach(() => http.verify());
+
+  const ligne: SujetAValider = {
+    id: 7,
+    titre: 'Plateforme de gestion des PFE',
+    domaine: 'Génie logiciel',
+    nbEtudiants: 1,
+    filieres: [{ id: 1, code: 'GL', nom: 'Génie logiciel' }],
+    auteur: { id: 3, nom: 'Brahim', prenom: 'Ousmane' },
+    dateSoumission: '2026-01-16T09:00:00Z',
+    dejaRefuse: true,
+  };
+
+  it('liste les sujets soumis avec leur auteur et un lien vers leur fiche', async () => {
+    const fixture = TestBed.createComponent(SujetsAValider);
+    fixture.detectChanges();
+    http.expectOne('/api/sujets/a-valider').flush([ligne]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('a.titre')!.getAttribute('href')).toBe('/sujets/7');
+    expect(el.textContent).toContain('Ousmane Brahim');
+    expect(el.textContent).toContain('Corrigé après refus');
+    expect(el.textContent).toContain('16 janv. 2026');
+  });
+
+  it('dit quand rien n’attend de décision', async () => {
+    const fixture = TestBed.createComponent(SujetsAValider);
+    fixture.detectChanges();
+    http.expectOne('/api/sujets/a-valider').flush([]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      "Aucun sujet n'attend votre décision.",
+    );
   });
 });

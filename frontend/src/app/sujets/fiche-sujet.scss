@@ -34,3 +34,38 @@
   white-space: pre-line;
   line-height: 1.6;
 }
+
+.info {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #eef2fb;
+  color: #1f3c88;
+
+  &.attente {
+    background: #fff3d6;
+    color: #7a5300;
+  }
+
+  &.succes {
+    background: #e3f4e8;
+    color: #1d6b35;
+  }
+}
+
+.decision {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 16px;
+
+  > p,
+  > mat-form-field,
+  > .actions {
+    margin: 0 16px;
+  }
+
+  > .actions {
+    justify-content: flex-end;
+  }
+}

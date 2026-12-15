@@ -1,28 +1,62 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
-import { STATUTS, Sujet, SujetsApi } from './sujets.api';
+import { AuthService } from '../core/auth/auth.service';
+import { MAX_MOTIF, STATUTS, Sujet, SujetsApi } from './sujets.api';
 
-/** Fiche d'un sujet (US-14), avec modification et retrait tant qu'il est modifiable (US-15). L'identifiant vient de l'URL /sujets/:id. */
+/**
+ * Fiche d'un sujet (US-14). Son auteur le modifie ou le retire (US-15) et le soumet ; le
+ * responsable d'une filière visée le valide ou le refuse avec un motif (US-16).
+ * L'identifiant vient de l'URL /sujets/:id.
+ */
 @Component({
   selector: 'app-fiche-sujet',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+  ],
   templateUrl: './fiche-sujet.html',
   styleUrls: ['../admin/structure/structure.scss', './sujets.scss', './fiche-sujet.scss'],
 })
 export class FicheSujet implements OnInit {
   private readonly api = inject(SujetsApi);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notification = inject(MatSnackBar);
 
   readonly id = input.required<string>();
   protected readonly sujet = signal<Sujet | null>(null);
   protected readonly erreur = signal<string | null>(null);
+  protected readonly envoi = signal(false);
   protected readonly statuts = STATUTS;
+  protected readonly maxMotif = MAX_MOTIF;
+
+  /** L'auteur revient à ses sujets ; le responsable, à la liste des sujets à valider. */
+  protected readonly retour = computed(() => {
+    const s = this.sujet();
+    return !s || s.auteur.id === this.auth.utilisateur()?.id
+      ? { lien: '/sujets', libelle: 'Mes sujets' }
+      : { lien: '/sujets/a-valider', libelle: 'Sujets à valider' };
+  });
+
+  protected readonly motif = inject(NonNullableFormBuilder).control('', [
+    Validators.required,
+    Validators.maxLength(MAX_MOTIF),
+    // Des espaces seuls ne font pas un motif.
+    Validators.pattern(/\S/),
+  ]);
 
   ngOnInit(): void {
     this.api.consulter(Number(this.id())).subscribe({
@@ -44,6 +78,51 @@ export class FicheSujet implements OnInit {
         void this.router.navigate(['/sujets']);
       },
       error: (e: unknown) => this.erreur.set(messageErreurApi(e)),
+    });
+  }
+
+  /** Envoie le brouillon au responsable de filière ; il n'est plus modifiable ensuite (US-16). */
+  protected soumettre(s: Sujet): void {
+    if (
+      !confirm(
+        `Soumettre le sujet « ${s.titre} » au responsable de filière ? ` +
+          'Vous ne pourrez plus le modifier tant qu’il n’aura pas été traité.',
+      )
+    ) {
+      return;
+    }
+    this.agir(this.api.soumettre(s.id), 'Sujet soumis au responsable de filière.');
+  }
+
+  protected valider(s: Sujet): void {
+    this.agir(this.api.valider(s.id), 'Sujet validé. Son auteur est prévenu par e-mail.');
+  }
+
+  protected refuser(s: Sujet): void {
+    this.motif.markAsTouched();
+    if (this.motif.invalid) {
+      return;
+    }
+    this.agir(
+      this.api.refuser(s.id, this.motif.value.trim()),
+      'Sujet refusé. Son auteur reçoit le motif par e-mail.',
+    );
+  }
+
+  private agir(appel: ReturnType<SujetsApi['consulter']>, message: string): void {
+    this.envoi.set(true);
+    this.erreur.set(null);
+    appel.subscribe({
+      next: (s) => {
+        this.envoi.set(false);
+        this.sujet.set(s);
+        this.motif.reset();
+        this.notification.open(message, 'Fermer', { duration: 5000 });
+      },
+      error: (e: unknown) => {
+        this.envoi.set(false);
+        this.erreur.set(messageErreurApi(e));
+      },
     });
   }
 }

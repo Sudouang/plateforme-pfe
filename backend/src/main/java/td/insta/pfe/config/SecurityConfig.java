@@ -67,6 +67,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/sujets").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         .requestMatchers(HttpMethod.PUT, "/api/sujets/*").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         .requestMatchers(HttpMethod.DELETE, "/api/sujets/*").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
+                        // US-16 : l'auteur soumet ; le responsable de filière valide ou refuse.
+                        .requestMatchers(HttpMethod.POST, "/api/sujets/*/soumission")
+                                .hasAnyRole("ENSEIGNANT", "RESPONSABLE")
+                        .requestMatchers("/api/sujets/a-valider", "/api/sujets/*/validation", "/api/sujets/*/refus")
+                                .hasRole("RESPONSABLE")
                         .requestMatchers("/api/sujets/mes-sujets", "/api/sujets/domaines")
                                 .hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         .anyRequest().authenticated())

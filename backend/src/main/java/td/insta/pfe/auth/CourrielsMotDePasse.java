@@ -21,7 +21,7 @@ public class CourrielsMotDePasse {
     }
 
     /** « http://pfe.insta.td/ » → « http://pfe.insta.td » (sans expression régulière). */
-    static String sansBarresFinales(String url) {
+    public static String sansBarresFinales(String url) {
         int fin = url.length();
         while (fin > 0 && url.charAt(fin - 1) == '/') {
             fin--;

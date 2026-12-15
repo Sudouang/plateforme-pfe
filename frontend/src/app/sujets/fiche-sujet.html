@@ -1,4 +1,6 @@
-<a mat-button routerLink="/sujets" class="retour"><mat-icon>arrow_back</mat-icon> Mes sujets</a>
+<a mat-button [routerLink]="retour().lien" class="retour"
+  ><mat-icon>arrow_back</mat-icon> {{ retour().libelle }}</a
+>
 
 @if (erreur(); as message) {
   <p class="alerte" role="alert">{{ message }}</p>
@@ -18,18 +20,94 @@
     </div>
     @if (s.modifiable) {
       <div class="actions">
-        <button mat-stroked-button type="button" (click)="retirer(s)">
+        <button mat-stroked-button type="button" (click)="retirer(s)" [disabled]="envoi()">
           <mat-icon>delete</mat-icon> Retirer
         </button>
-        <a mat-flat-button [routerLink]="['/sujets', s.id, 'modifier']">
+        <a mat-stroked-button [routerLink]="['/sujets', s.id, 'modifier']">
           <mat-icon>edit</mat-icon> Modifier
         </a>
+        @if (s.soumettable) {
+          <button mat-flat-button type="button" (click)="soumettre(s)" [disabled]="envoi()">
+            <mat-icon>send</mat-icon> Soumettre
+          </button>
+        }
       </div>
     }
   </div>
 
+  @switch (s.statut) {
+    @case ('BROUILLON') {
+      @if (s.soumettable) {
+        <p class="info" role="status">
+          Ce sujet n'est visible que de vous. Soumettez-le quand il est prêt : le responsable de
+          l'une des filières visées le validera ou le refusera.
+        </p>
+      }
+    }
+    @case ('SOUMIS') {
+      <p class="info attente" role="status">
+        Soumis le {{ s.dateSoumission | date: 'd MMMM y à HH:mm' }}, en attente de la décision du
+        responsable de filière.
+      </p>
+    }
+    @case ('VALIDE') {
+      @if (s.decideur) {
+        <p class="info succes" role="status">
+          Validé par {{ s.decideur.prenom }} {{ s.decideur.nom }} le
+          {{ s.dateDecision | date: 'd MMMM y à HH:mm' }}.
+        </p>
+      }
+    }
+  }
+
   @if (s.motifRefus) {
-    <p class="alerte" role="status"><strong>Motif du refus :</strong> {{ s.motifRefus }}</p>
+    <p class="alerte" role="status">
+      @if (s.statut === 'SOUMIS') {
+        <strong>Refusé une première fois pour ce motif :</strong>
+      } @else {
+        <strong
+          >Motif du refus
+          @if (s.decideur) {
+            ({{ s.decideur.prenom }} {{ s.decideur.nom }}, {{ s.dateDecision | date: 'd MMMM y' }})
+          }
+          :</strong
+        >
+      }
+      {{ s.motifRefus }}
+    </p>
+  }
+
+  @if (s.decidable) {
+    <section class="bloc decision" aria-labelledby="titre-decision">
+      <h2 id="titre-decision">Votre décision</h2>
+      <p>
+        Elle vaut pour toutes les filières visées. L'auteur est prévenu par e-mail ; en cas de
+        refus, il reçoit le motif pour corriger son sujet.
+      </p>
+      <mat-form-field class="large" hideRequiredMarker>
+        <mat-label>Motif du refus</mat-label>
+        <textarea
+          matInput
+          [formControl]="motif"
+          rows="3"
+          [maxlength]="maxMotif"
+          placeholder="Expliquez ce qu'il faut corriger"
+        ></textarea>
+        <mat-hint>Obligatoire seulement pour refuser.</mat-hint>
+        <mat-hint align="end">{{ motif.value.length }} / {{ maxMotif }}</mat-hint>
+        @if (motif.hasError('required') || motif.hasError('pattern')) {
+          <mat-error>Indiquez le motif du refus.</mat-error>
+        }
+      </mat-form-field>
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="refuser(s)" [disabled]="envoi()">
+          <mat-icon>block</mat-icon> Refuser
+        </button>
+        <button mat-flat-button type="button" (click)="valider(s)" [disabled]="envoi()">
+          <mat-icon>check</mat-icon> Valider
+        </button>
+      </div>
+    </section>
   }
 
   <section class="bloc fiche" aria-label="Détails du sujet">

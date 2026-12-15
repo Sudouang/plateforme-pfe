@@ -12,8 +12,9 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import td.insta.pfe.structure.Filiere;
+import td.insta.pfe.utilisateur.Utilisateur;
 
-/** Objets échangés pour les sujets (US-14). */
+/** Objets échangés pour les sujets (US-14 à US-16). */
 public final class SujetDtos {
 
     static final int MAX_TECHNOLOGIES = 10;
@@ -32,6 +33,10 @@ public final class SujetDtos {
             @Size(max = MAX_TECHNOLOGIES) List<@NotBlank @Size(max = 40) String> technologies) {
     }
 
+    /** Refus d'un sujet par le responsable de filière (US-16) : le motif est obligatoire. */
+    public record DemandeRefus(@NotBlank @Size(max = 1000) String motif) {
+    }
+
     public record FiliereCourte(Long id, String code, String nom) {
         static FiliereCourte de(Filiere f) {
             return new FiliereCourte(f.getId(), f.getCode(), f.getNom());
@@ -47,20 +52,45 @@ public final class SujetDtos {
         }
     }
 
-    public record AuteurVue(Long id, String nom, String prenom) {
+    /** Ligne de la liste « Sujets à valider » du responsable de filière (US-16). */
+    public record SujetAValider(Long id, String titre, String domaine, int nbEtudiants,
+            List<FiliereCourte> filieres, PersonneCourte auteur, Instant dateSoumission, boolean dejaRefuse) {
+        static SujetAValider de(Sujet s) {
+            return new SujetAValider(s.getId(), s.getTitre(), s.getDomaine(), s.getNbEtudiants(), filieresDe(s),
+                    PersonneCourte.de(s.getAuteur()), s.getDateSoumission(), s.getMotifRefus() != null);
+        }
     }
 
+    public record PersonneCourte(Long id, String nom, String prenom) {
+        static PersonneCourte de(Utilisateur u) {
+            return u == null ? null : new PersonneCourte(u.getId(), u.getNom(), u.getPrenom());
+        }
+    }
+
+    /**
+     * Fiche d'un sujet. Les drapeaux disent ce que la personne qui consulte peut faire :
+     * modifier ou soumettre (son auteur), valider ou refuser (un responsable concerné).
+     */
     public record SujetVue(Long id, String titre, String description, String objectifs, String prerequis,
             String domaine, int nbEtudiants, List<String> technologies, List<FiliereCourte> filieres,
-            StatutSujet statut, String motifRefus, boolean modifiable, String annee, AuteurVue auteur,
-            Instant dateCreation, Instant dateModification) {
-        static SujetVue de(Sujet s) {
+            StatutSujet statut, String motifRefus, String annee, PersonneCourte auteur,
+            Instant dateCreation, Instant dateModification, Instant dateSoumission,
+            PersonneCourte decideur, Instant dateDecision,
+            boolean modifiable, boolean soumettable, boolean decidable) {
+        static SujetVue de(Sujet s, Droits d) {
             return new SujetVue(s.getId(), s.getTitre(), s.getDescription(), s.getObjectifs(), s.getPrerequis(),
                     s.getDomaine(), s.getNbEtudiants(), s.getTechnologies(), filieresDe(s), s.getStatut(),
-                    s.getMotifRefus(), s.isModifiable(), s.getAnnee().getLibelle(),
-                    new AuteurVue(s.getAuteur().getId(), s.getAuteur().getNom(), s.getAuteur().getPrenom()),
-                    s.getDateCreation(), s.getDateModification());
+                    s.getMotifRefus(), s.getAnnee().getLibelle(), PersonneCourte.de(s.getAuteur()),
+                    s.getDateCreation(), s.getDateModification(), s.getDateSoumission(),
+                    PersonneCourte.de(s.getDecideur()), s.getDateDecision(),
+                    d.auteur() && s.isModifiable(),
+                    d.auteur() && s.getStatut() == StatutSujet.BROUILLON,
+                    d.responsable() && s.getStatut() == StatutSujet.SOUMIS);
         }
+    }
+
+    /** Lien entre la personne qui consulte et le sujet. */
+    record Droits(boolean auteur, boolean responsable) {
     }
 
     private static List<FiliereCourte> filieresDe(Sujet s) {
