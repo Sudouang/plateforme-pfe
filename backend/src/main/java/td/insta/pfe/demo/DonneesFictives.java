@@ -3,11 +3,9 @@ package td.insta.pfe.demo;
 import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Random;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -43,8 +41,9 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
  * reçoivent ce mot de passe, pour pouvoir se connecter sous chaque rôle. Rien ne doit
  * ressembler à des données réelles : les adresses sont en {@code @insta.example} (domaine
  * réservé, RFC 2606 : aucun e-mail ne peut y être remis) et les matricules commencent par
- * {@code FICT-}. Aucun e-mail d'activation n'est envoyé. Les noms sont tirés au hasard
- * (graine fixe, donc toujours les mêmes) dans des listes de prénoms et de noms courants.
+ * {@code FICT-}. Aucun e-mail d'activation n'est envoyé. Les noms combinent des listes de
+ * prénoms et de noms courants, dans un ordre mélangé mais fixe : toujours les mêmes d'une
+ * exécution à l'autre, sans générateur aléatoire (inutile ici).
  *
  * <p>Sans effet si les comptes fictifs existent déjà ; les départements, filières et
  * l'année déjà présents (mêmes codes) sont réutilisés.
@@ -128,12 +127,13 @@ public class DonneesFictives implements ApplicationRunner {
         // Une seule empreinte pour tous : le mot de passe est le même et connu de l'équipe ;
         // 75 hachages BCrypt retarderaient le démarrage de plusieurs secondes.
         String empreinte = encodeur.encode(motDePasse);
-        Random hasard = new Random(2026);
-        Noms noms = new Noms(hasard);
+        Noms noms = new Noms();
         int enseignants = 0;
         int etudiants = 0;
 
+        int numeroDepartement = 0;
         for (DepartementFictif d : STRUCTURE) {
+            numeroDepartement++;
             Departement dep = departements.findByCode(d.code())
                     .orElseGet(() -> departements.save(new Departement(d.code(), d.nom())));
 
@@ -142,7 +142,9 @@ public class DonneesFictives implements ApplicationRunner {
                 // Les premiers enseignants de chaque département dirigent ses filières.
                 Role role = i < d.filieres().size() ? Role.RESPONSABLE : Role.ENSEIGNANT;
                 Utilisateur u = compte(noms.suivant(), empreinte, role);
-                profilsEnseignants.save(new ProfilEnseignant(u, GRADES.get(i), dep, 3 + hasard.nextInt(6)));
+                // Capacité d'encadrement variée, entre 3 et 8 projets.
+                int capacite = 3 + (i * 7 + numeroDepartement) % 6;
+                profilsEnseignants.save(new ProfilEnseignant(u, GRADES.get(i), dep, capacite));
                 equipe.add(u);
                 enseignants++;
             }
@@ -185,12 +187,17 @@ public class DonneesFictives implements ApplicationRunner {
         return Normalizer.normalize(texte, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
 
-    /** Couples prénom-nom tous différents, dans un ordre fixé par la graine. */
+    /**
+     * Couples prénom-nom tous différents. Ils sont parcourus avec un pas fixe premier avec
+     * leur nombre : chaque couple sort une fois, dans un ordre mélangé mais reproductible.
+     */
     private static final class Noms {
+        private static final int PAS = 173;
+
         private final List<String[]> couples = new ArrayList<>();
         private int position;
 
-        Noms(Random hasard) {
+        Noms() {
             Set<String> vus = new HashSet<>();
             for (String p : PRENOMS) {
                 for (String n : NOMS) {
@@ -199,11 +206,11 @@ public class DonneesFictives implements ApplicationRunner {
                     }
                 }
             }
-            Collections.shuffle(couples, hasard);
         }
 
+        /** Le pas est premier avec le nombre de couples (550) : aucune répétition. */
         String[] suivant() {
-            return couples.get(position++);
+            return couples.get((position++ * PAS + 41) % couples.size());
         }
     }
 
