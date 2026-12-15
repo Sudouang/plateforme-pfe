@@ -184,6 +184,14 @@ describe('ProposerSujet', () => {
     expect(composant.technologies()).not.toContain('Angular');
   });
 
+  it('associe un libellé au champ de saisie des technologies', async () => {
+    const { el } = await creer();
+    expect(el.querySelector('label[for=saisie-technologie]')!.textContent).toBe(
+      'Ajouter une technologie',
+    );
+    expect(el.querySelector('input#saisie-technologie')).not.toBeNull();
+  });
+
   it('propose les domaines déjà employés', async () => {
     const { composant } = await creer();
     composant.form.controls.domaine.setValue('rés');

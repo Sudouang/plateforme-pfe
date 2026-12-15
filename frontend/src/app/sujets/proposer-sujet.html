@@ -67,6 +67,7 @@
     </mat-radio-group>
   </div>
 
+  <label for="saisie-technologie" class="invisible">Ajouter une technologie</label>
   <mat-form-field class="large">
     <mat-label>Technologies</mat-label>
     <mat-chip-grid #grille aria-label="Technologies du sujet">
@@ -79,6 +80,7 @@
         </mat-chip-row>
       }
       <input
+        id="saisie-technologie"
         placeholder="Ajouter une technologie"
         maxlength="40"
         [disabled]="technologies().length >= maxTechnologies"
