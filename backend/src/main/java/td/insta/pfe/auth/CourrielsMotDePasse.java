@@ -1,6 +1,7 @@
 package td.insta.pfe.auth;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -19,7 +20,11 @@ public class CourrielsMotDePasse {
         this.urlPublique = urlPublique.replaceAll("/+$", "");
     }
 
-    /** L'e-mail part seulement si la transaction est validée (pas de lien vers un jeton annulé). */
+    /**
+     * L'e-mail part seulement si la transaction est validée (pas de lien vers un jeton annulé),
+     * et en arrière-plan : la requête HTTP n'attend pas le serveur SMTP.
+     */
+    @Async
     @TransactionalEventListener
     public void envoyerApresValidation(CourrielJeton c) {
         String lien = urlPublique + "/mot-de-passe/nouveau?jeton=" + c.jeton();

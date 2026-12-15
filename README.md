@@ -39,6 +39,11 @@ de passe (lien valable 72 heures, à usage unique). La page « Mot de passe oubl
 la même façon un lien valable 1 heure. En local, ces e-mails arrivent dans Mailpit ; les
 liens pointent vers `APP_URL`.
 
+Les étudiants peuvent aussi être importés depuis un fichier CSV (écran Comptes, « Importer
+des étudiants ») avec les colonnes `nom ; prenom ; email ; matricule ; filiere` (code de la
+filière). Le fichier est d'abord vérifié ligne par ligne ; les comptes ne sont créés que si
+aucune ligne n'est en erreur.
+
 | Service | Adresse |
 | --- | --- |
 | Application | http://localhost |

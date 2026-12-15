@@ -8,6 +8,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> {
 
@@ -19,6 +20,10 @@ public interface UtilisateurRepository extends JpaRepository<Utilisateur, Long> 
     List<Utilisateur> findByRoleInAndActifTrueOrderByNomAscPrenomAsc(Collection<Role> roles);
 
     boolean existsByEmail(String email);
+
+    /** Parmi ces adresses, celles déjà utilisées (import CSV, US-12). */
+    @Query("select u.email from Utilisateur u where u.email in :emails")
+    List<String> emailsExistants(@Param("emails") Collection<String> emails);
 
     boolean existsByEmailAndIdNot(String email, Long id);
 

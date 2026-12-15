@@ -1,0 +1,87 @@
+.contenu {
+  width: min(760px, 85vw);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.consignes {
+  margin: 0;
+  line-height: 1.6;
+  color: #3a4150;
+
+  code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #eef2fb;
+    font-size: 13px;
+  }
+}
+
+.modele {
+  margin-left: -8px;
+}
+
+.choix {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.nom-fichier {
+  font-size: 14px;
+  color: #5b6270;
+  overflow-wrap: anywhere;
+}
+
+.bilan {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  span {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 500;
+    background: #eef2fb;
+    color: #1f3c88;
+  }
+
+  .ok {
+    background: #e7f5ec;
+    color: #14532d;
+  }
+
+  .ko {
+    background: #fdecec;
+    color: #8a1c1c;
+  }
+}
+
+.rapport {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+
+  th,
+  td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e3e6ee;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: 600;
+    color: #3a4150;
+    position: sticky;
+    top: 0;
+    background: #fff;
+  }
+
+  .num {
+    width: 48px;
+    color: #5b6270;
+  }
+}

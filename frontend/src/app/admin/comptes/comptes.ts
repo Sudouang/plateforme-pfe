@@ -14,8 +14,9 @@ import { AuthService, LIBELLES_ROLES, Role } from '../../core/auth/auth.service'
 import { messageErreurApi } from '../messages';
 import { CompteDialog } from './compte-dialog';
 import { Compte, ComptesApi, CriteresComptes } from './comptes.api';
+import { ImportDialog } from './import-dialog';
 
-/** Écran « Comptes utilisateurs » de l'administrateur (US-11). */
+/** Écran « Comptes utilisateurs » de l'administrateur (US-11, import CSV : US-12). */
 @Component({
   selector: 'app-comptes',
   imports: [
@@ -97,6 +98,21 @@ export class Comptes implements OnInit {
       .subscribe((resultat) => {
         if (resultat) {
           this.informer(compte ? 'Compte modifié.' : 'Compte créé.');
+          this.charger();
+        }
+      });
+  }
+
+  protected importer(): void {
+    this.dialogue
+      .open(ImportDialog, { maxWidth: '95vw' })
+      .afterClosed()
+      .subscribe((nombre) => {
+        if (nombre) {
+          this.informer(
+            `${nombre} étudiant${nombre > 1 ? 's' : ''} importé${nombre > 1 ? 's' : ''}. ` +
+              "Les e-mails d'activation partent en arrière-plan.",
+          );
           this.charger();
         }
       });
