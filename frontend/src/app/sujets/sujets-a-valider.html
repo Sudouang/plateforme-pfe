@@ -6,6 +6,27 @@
       décision vaut pour toutes les filières visées par le sujet.
     </p>
   </div>
+  <div class="actions">
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="telecharger('excel')"
+      [disabled]="telechargement() === 'excel'"
+    >
+      <mat-icon>table_view</mat-icon> Exporter le suivi (Excel)
+    </button>
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="telecharger('pdf')"
+      [disabled]="telechargement() === 'pdf'"
+    >
+      <mat-icon>picture_as_pdf</mat-icon> Catalogue PDF
+    </button>
+    <button mat-flat-button type="button" (click)="importer()">
+      <mat-icon>upload_file</mat-icon> Importer des sujets
+    </button>
+  </div>
 </div>
 
 @if (erreur(); as message) {

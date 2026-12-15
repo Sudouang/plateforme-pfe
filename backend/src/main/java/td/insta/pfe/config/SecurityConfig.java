@@ -67,6 +67,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/sujets").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         .requestMatchers(HttpMethod.PUT, "/api/sujets/*").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         .requestMatchers(HttpMethod.DELETE, "/api/sujets/*").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
+                        // US-18 : import et export des sujets par le responsable de filière.
+                        .requestMatchers("/api/sujets/export/**", "/api/sujets/import", "/api/sujets/import/**")
+                                .hasRole("RESPONSABLE")
                         // US-17 : catalogue des sujets validés (l'encadrant externe n'y a pas accès).
                         .requestMatchers(HttpMethod.GET, "/api/sujets/catalogue")
                                 .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ADMINISTRATEUR")

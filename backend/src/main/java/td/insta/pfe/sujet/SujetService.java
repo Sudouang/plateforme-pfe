@@ -220,7 +220,7 @@ public class SujetService {
     }
 
     /** Réutilise l'écriture d'un domaine existant : « génie logiciel » rejoint « Génie logiciel ». */
-    private String domaine(String saisi) {
+    String domaine(String saisi) {
         String propre = espaces(saisi);
         return sujets.domaines().stream().filter(propre::equalsIgnoreCase).findFirst().orElse(propre);
     }
