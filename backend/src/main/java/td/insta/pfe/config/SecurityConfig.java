@@ -60,6 +60,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/info", "/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/connexion",
                                 "/api/auth/mot-de-passe-oublie", "/api/auth/mot-de-passe").permitAll()
+                        // L'année active s'affiche sur la page de connexion (US-13).
+                        .requestMatchers(HttpMethod.GET, "/api/annees/active").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMINISTRATEUR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs

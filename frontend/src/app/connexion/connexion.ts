@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AnneeActive } from '../core/annee/annee-active.service';
 import { AuthService } from '../core/auth/auth.service';
 
 /** Écran de connexion (US-08, maquette 01). */
@@ -36,6 +37,7 @@ export class Connexion {
   protected readonly enCours = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly masquerMotDePasse = signal(true);
+  protected readonly annee = inject(AnneeActive).annee;
   protected readonly sessionExpiree = this.route.snapshot.queryParamMap.has('expiree');
   protected readonly motDePasseDefini = this.route.snapshot.queryParamMap.has('mot-de-passe-defini');
 

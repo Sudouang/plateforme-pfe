@@ -1,0 +1,70 @@
+<div class="entete">
+  <div>
+    <h1>Années universitaires</h1>
+    <p>Les sujets, vœux, soutenances et notes sont rattachés à l'année active. Une seule année est active à la fois.</p>
+  </div>
+  <div class="actions">
+    <button mat-flat-button type="button" (click)="editer()">
+      <mat-icon>add</mat-icon> Ouvrir une année
+    </button>
+  </div>
+</div>
+
+@if (erreurChargement(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (!chargement() && !active() && !erreurChargement()) {
+  <p class="alerte" role="status">Aucune année n'est active. Ouvrez l'année en cours pour commencer.</p>
+}
+
+<section class="bloc" aria-labelledby="titre-annees">
+  <h2 id="titre-annees">Années</h2>
+  <div class="defilement">
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th scope="col">Année</th>
+          <th scope="col">Début</th>
+          <th scope="col">Fin</th>
+          <th scope="col">Statut</th>
+          <th scope="col"><span class="invisible">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of annees(); track a.id) {
+          <tr [class.courante]="a.active">
+            <th scope="row">{{ a.libelle }}</th>
+            <td>{{ a.dateDebut | date: 'd MMMM y' }}</td>
+            <td>{{ a.dateFin | date: 'd MMMM y' }}</td>
+            <td>
+              @if (a.active) {
+                <span class="statut">Active</span>
+              } @else {
+                <span class="statut off">Inactive</span>
+              }
+            </td>
+            <td class="boutons">
+              <button mat-icon-button type="button" (click)="editer(a)"
+                      [attr.aria-label]="'Modifier ' + a.libelle" matTooltip="Modifier">
+                <mat-icon>edit</mat-icon>
+              </button>
+              @if (!a.active) {
+                <button mat-stroked-button type="button" (click)="activer(a)"
+                        [attr.aria-label]="'Rendre ' + a.libelle + ' active'">
+                  Rendre active
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="vide">{{ chargement() ? 'Chargement…' : 'Aucune année pour le moment.' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

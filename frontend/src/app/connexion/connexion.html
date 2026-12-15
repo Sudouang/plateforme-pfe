@@ -14,7 +14,9 @@
         planification automatique des soutenances et notation, en un seul endroit.
       </p>
     </div>
-    <span class="annee">Année académique 2025-2026</span>
+    @if (annee(); as a) {
+      <span class="annee">Année universitaire {{ a.libelle }}</span>
+    }
   </section>
 
   <section class="zone-formulaire">

@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
@@ -34,5 +34,21 @@ describe('App', () => {
     expect(texte).toContain('Plateforme PFE – INSTA');
     expect(texte).toContain('Étudiant');
     expect(texte).toContain('Abdel Mahamat');
+  });
+
+  it("affiche l'année universitaire active dans la barre", async () => {
+    sessionStorage.setItem('pfe.session', JSON.stringify(session));
+    TestBed.configureTestingModule({
+      imports: [App],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/annees/active')
+      .flush({ id: 1, libelle: '2025-2026', dateDebut: '2025-10-01', dateFin: '2026-07-31', active: true });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.annee')?.textContent).toContain('2025-2026');
   });
 });

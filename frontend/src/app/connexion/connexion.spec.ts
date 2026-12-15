@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { AnneeActive } from '../core/annee/annee-active.service';
 import { Connexion } from './connexion';
 
 describe('Connexion', () => {
@@ -85,5 +86,18 @@ describe('Connexion', () => {
       utilisateur: { id: 1, nom: 'M', prenom: 'A', email: 'a@insta.td', role: 'ETUDIANT' },
     });
     expect(naviguer).toHaveBeenCalledWith('/');
+  });
+
+  it("affiche l'année universitaire active, ou rien s'il n'y en a pas", async () => {
+    const fixture = creer();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.annee')).toBeNull();
+    TestBed.inject(AnneeActive).charger();
+    http
+      .expectOne('/api/annees/active')
+      .flush({ id: 1, libelle: '2025-2026', dateDebut: '2025-10-01', dateFin: '2026-07-31', active: true });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('.annee')?.textContent).toContain('Année universitaire 2025-2026');
   });
 });

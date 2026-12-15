@@ -8,9 +8,13 @@
       <nav class="liens" aria-label="Administration">
         <a mat-button routerLink="/admin/structure" routerLinkActive="actif">Départements et filières</a>
         <a mat-button routerLink="/admin/comptes" routerLinkActive="actif">Comptes</a>
+        <a mat-button routerLink="/admin/annees" routerLinkActive="actif">Années</a>
       </nav>
     }
     <span class="espace"></span>
+    @if (annee(); as a) {
+      <span class="annee" title="Année universitaire active">{{ a.libelle }}</span>
+    }
     <span class="role">{{ libellesRoles[utilisateur.role] }}</span>
     <span class="nom">{{ utilisateur.prenom }} {{ utilisateur.nom }}</span>
     <button mat-icon-button type="button" (click)="seDeconnecter()" aria-label="Se déconnecter">
