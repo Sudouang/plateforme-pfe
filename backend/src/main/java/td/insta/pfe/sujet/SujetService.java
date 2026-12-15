@@ -52,6 +52,35 @@ public class SujetService {
         return SujetVue.de(sujet);
     }
 
+    /** Corrige un brouillon ou un sujet refusé (US-15, BF-02). */
+    public SujetVue modifier(Long id, DemandeSujet d, Long auteurId) {
+        Sujet sujet = modifiablePar(id, auteurId);
+        sujet.modifier(contenu(d));
+        return SujetVue.de(sujet);
+    }
+
+    /** Retire définitivement un brouillon ou un sujet refusé (US-15, BF-02). */
+    public void retirer(Long id, Long auteurId) {
+        sujets.delete(modifiablePar(id, auteurId));
+    }
+
+    private Sujet modifiablePar(Long id, Long auteurId) {
+        Sujet sujet = sujets.findWithDetailsById(id)
+                .filter(s -> s.getAuteur().getId().equals(auteurId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sujet introuvable."));
+        if (!sujet.isModifiable()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, raisonVerrou(sujet.getStatut()));
+        }
+        return sujet;
+    }
+
+    private static String raisonVerrou(StatutSujet statut) {
+        return statut == StatutSujet.SOUMIS
+                ? "Ce sujet attend la décision du responsable de filière : "
+                        + "il ne peut pas être modifié pour l'instant."
+                : "Ce sujet a été validé : il ne peut plus être modifié ni retiré.";
+    }
+
     @Transactional(readOnly = true)
     public List<SujetResume> mesSujets(Long auteurId) {
         return sujets.findByAuteurIdOrderByDateModificationDesc(auteurId).stream().map(SujetResume::de).toList();

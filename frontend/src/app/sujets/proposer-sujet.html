@@ -1,17 +1,40 @@
-<div class="entete">
-  <div>
-    <h1>Proposer un sujet</h1>
-    <p>
-      Le sujet est enregistré en brouillon{{ precisionAnnee() }}. Vous pourrez le relire avant de le
-      soumettre au responsable de filière.
-    </p>
+@if (enModification()) {
+  <div class="entete">
+    <div>
+      <h1>Modifier le sujet</h1>
+      <p>
+        Tant qu'il n'est pas soumis ou validé, vous pouvez corriger votre sujet autant que
+        nécessaire.
+      </p>
+    </div>
   </div>
-</div>
 
-@if (!annee()) {
-  <p class="alerte" role="status">
-    Aucune année universitaire n'est active : un sujet ne peut pas encore être proposé.
-  </p>
+  @if (existant()?.motifRefus; as motif) {
+    <p class="alerte" role="status">
+      <strong>Motif du refus :</strong> {{ motif }} Une fois corrigé, le sujet redevient un
+      brouillon.
+    </p>
+  }
+
+  @if (verrouille()) {
+    <p class="alerte" role="status">Ce sujet n'est plus modifiable : il a été soumis ou validé.</p>
+  }
+} @else {
+  <div class="entete">
+    <div>
+      <h1>Proposer un sujet</h1>
+      <p>
+        Le sujet est enregistré en brouillon{{ precisionAnnee() }}. Vous pourrez le relire avant de
+        le soumettre au responsable de filière.
+      </p>
+    </div>
+  </div>
+
+  @if (!annee()) {
+    <p class="alerte" role="status">
+      Aucune année universitaire n'est active : un sujet ne peut pas encore être proposé.
+    </p>
+  }
 }
 
 <form class="bloc formulaire" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
@@ -127,9 +150,9 @@
   }
 
   <div class="boutons-formulaire">
-    <a mat-button routerLink="/sujets">Annuler</a>
-    <button mat-flat-button type="submit" [disabled]="envoi() || !annee()">
-      Enregistrer le brouillon
+    <a mat-button [routerLink]="enModification() ? ['/sujets', id()] : ['/sujets']">Annuler</a>
+    <button mat-flat-button type="submit" [disabled]="!envoiPossible()">
+      {{ enModification() ? 'Enregistrer les modifications' : 'Enregistrer le brouillon' }}
     </button>
   </div>
 </form>

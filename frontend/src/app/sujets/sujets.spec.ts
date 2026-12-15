@@ -56,6 +56,7 @@ const sujet: Sujet = {
   prerequis: null,
   technologies: ['Angular', 'Spring Boot'],
   motifRefus: null,
+  modifiable: true,
   auteur: { id: 3, nom: 'Brahim', prenom: 'Ousmane' },
   dateCreation: '2026-01-15T10:00:00Z',
 };
@@ -255,11 +256,80 @@ describe('ProposerSujet', () => {
   });
 });
 
+describe('ProposerSujet en modification', () => {
+  let http: HttpTestingController;
+
+  async function creer(existant: Sujet) {
+    http = configurer();
+    TestBed.inject(AnneeActive).charger();
+    http.expectOne('/api/annees/active').flush(null);
+    const fixture = TestBed.createComponent(ProposerSujet);
+    fixture.componentRef.setInput('id', String(existant.id));
+    fixture.detectChanges();
+    http.expectOne('/api/filieres').flush(filieres);
+    http.expectOne('/api/sujets/domaines').flush([]);
+    http.expectOne(`/api/sujets/${existant.id}`).flush(existant);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  afterEach(() => http.verify());
+
+  it('reprend le contenu du sujet et enregistre les modifications', async () => {
+    const { fixture, el } = await creer(sujet);
+    expect(el.querySelector('h1')!.textContent).toContain('Modifier le sujet');
+    expect(el.querySelector<HTMLInputElement>('input[formcontrolname=titre]')!.value).toBe(
+      'Plateforme de gestion des PFE',
+    );
+    expect(el.textContent).toContain('Spring Boot');
+    const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    saisir(el, 'input[formcontrolname=titre]', 'Titre corrigé');
+    fixture.detectChanges();
+    const bouton = el.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    expect(bouton.textContent).toContain('Enregistrer les modifications');
+    expect(bouton.disabled).toBe(false);
+    bouton.click();
+
+    const requete = http.expectOne({ method: 'PUT', url: '/api/sujets/7' });
+    expect(requete.request.body).toMatchObject({
+      titre: 'Titre corrigé',
+      filiereIds: [1],
+      technologies: ['Angular', 'Spring Boot'],
+      prerequis: '',
+    });
+    requete.flush({ ...sujet, titre: 'Titre corrigé' });
+    await fixture.whenStable();
+    expect(navigation).toHaveBeenCalledWith(['/sujets', 7]);
+    expect(el.querySelector('a[href="/sujets/7"]')!.textContent).toContain('Annuler');
+  });
+
+  it('rappelle le motif du refus', async () => {
+    const { el } = await creer({
+      ...sujet,
+      statut: 'REFUSE',
+      motifRefus: 'Objectifs trop vagues.',
+    });
+    expect(el.querySelector('[role=status]')!.textContent).toContain('Objectifs trop vagues.');
+  });
+
+  it("bloque l'envoi d'un sujet qui n'est plus modifiable", async () => {
+    const { el } = await creer({ ...sujet, statut: 'VALIDE', modifiable: false });
+    expect(el.querySelector('[role=status]')!.textContent).toContain(
+      "Ce sujet n'est plus modifiable",
+    );
+    expect(el.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
+  });
+});
+
 describe('FicheSujet', () => {
   let http: HttpTestingController;
 
   beforeEach(() => (http = configurer()));
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    vi.restoreAllMocks();
+  });
 
   async function creer(s: Sujet) {
     const fixture = TestBed.createComponent(FicheSujet);
@@ -278,6 +348,36 @@ describe('FicheSujet', () => {
     expect(el.textContent).toContain('Un binôme');
     expect(el.textContent).toContain('Spring Boot');
     expect(el.textContent).not.toContain('Prérequis');
+  });
+
+  it('propose de modifier ou retirer un sujet modifiable, et seulement lui', async () => {
+    const el = await creer(sujet);
+    expect(el.querySelector('a[href="/sujets/7/modifier"]')).not.toBeNull();
+    expect(el.textContent).toContain('Retirer');
+  });
+
+  it('ne propose aucune action sur un sujet validé', async () => {
+    const el = await creer({ ...sujet, statut: 'VALIDE', modifiable: false });
+    expect(el.querySelector('a[href="/sujets/7/modifier"]')).toBeNull();
+    expect(el.querySelector('.actions')).toBeNull();
+  });
+
+  it('retire le sujet après confirmation puis revient à la liste', async () => {
+    const el = await creer(sujet);
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Retirer'))!.click();
+    expect(confirmation.mock.calls[0][0]).toContain('Plateforme de gestion des PFE');
+    http.expectOne({ method: 'DELETE', url: '/api/sujets/7' }).flush(null);
+    expect(navigation).toHaveBeenCalledWith(['/sujets']);
+  });
+
+  it("ne retire rien si l'enseignant annule", async () => {
+    const el = await creer(sujet);
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Retirer'))!.click();
+    expect(confirmation).toHaveBeenCalledOnce();
+    http.expectNone({ method: 'DELETE', url: '/api/sujets/7' });
   });
 
   it("montre le motif d'un refus", async () => {

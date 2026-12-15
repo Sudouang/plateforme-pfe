@@ -44,6 +44,8 @@ export interface Sujet extends SujetResume {
   prerequis: string | null;
   technologies: string[];
   motifRefus: string | null;
+  /** Brouillon ou sujet refusé : l'auteur peut encore le modifier ou le retirer (US-15). */
+  modifiable: boolean;
   auteur: { id: number; nom: string; prenom: string };
   dateCreation: string;
 }
@@ -59,13 +61,21 @@ export const STATUTS: Record<StatutSujet, { libelle: string; classe: string }> =
   ARCHIVE: { libelle: 'Archivé', classe: 'brouillon' },
 };
 
-/** Appels de l'API des sujets (US-14). */
+/** Appels de l'API des sujets (US-14, US-15). */
 @Injectable({ providedIn: 'root' })
 export class SujetsApi {
   private readonly http = inject(HttpClient);
 
   proposer(d: DemandeSujet): Observable<Sujet> {
     return this.http.post<Sujet>('/api/sujets', d);
+  }
+
+  modifier(id: number, d: DemandeSujet): Observable<Sujet> {
+    return this.http.put<Sujet>(`/api/sujets/${id}`, d);
+  }
+
+  retirer(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/sujets/${id}`);
   }
 
   mesSujets(): Observable<SujetResume[]> {

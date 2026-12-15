@@ -52,12 +52,12 @@ public final class SujetDtos {
 
     public record SujetVue(Long id, String titre, String description, String objectifs, String prerequis,
             String domaine, int nbEtudiants, List<String> technologies, List<FiliereCourte> filieres,
-            StatutSujet statut, String motifRefus, String annee, AuteurVue auteur,
+            StatutSujet statut, String motifRefus, boolean modifiable, String annee, AuteurVue auteur,
             Instant dateCreation, Instant dateModification) {
         static SujetVue de(Sujet s) {
             return new SujetVue(s.getId(), s.getTitre(), s.getDescription(), s.getObjectifs(), s.getPrerequis(),
                     s.getDomaine(), s.getNbEtudiants(), s.getTechnologies(), filieresDe(s), s.getStatut(),
-                    s.getMotifRefus(), s.getAnnee().getLibelle(),
+                    s.getMotifRefus(), s.isModifiable(), s.getAnnee().getLibelle(),
                     new AuteurVue(s.getAuteur().getId(), s.getAuteur().getNom(), s.getAuteur().getPrenom()),
                     s.getDateCreation(), s.getDateModification());
         }
