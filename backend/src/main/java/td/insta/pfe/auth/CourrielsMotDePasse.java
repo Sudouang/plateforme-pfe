@@ -17,7 +17,16 @@ public class CourrielsMotDePasse {
 
     public CourrielsMotDePasse(CourrielService courriels, @Value("${app.url-publique}") String urlPublique) {
         this.courriels = courriels;
-        this.urlPublique = urlPublique.replaceAll("/+$", "");
+        this.urlPublique = sansBarresFinales(urlPublique);
+    }
+
+    /** « http://pfe.insta.td/ » → « http://pfe.insta.td » (sans expression régulière). */
+    static String sansBarresFinales(String url) {
+        int fin = url.length();
+        while (fin > 0 && url.charAt(fin - 1) == '/') {
+            fin--;
+        }
+        return url.substring(0, fin);
     }
 
     /**

@@ -72,8 +72,9 @@ describe('Annees', () => {
 
   it("n'active rien si l'administrateur annule", async () => {
     const { el } = await creer([a2026, a2025]);
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
     el.querySelector<HTMLButtonElement>('button[aria-label="Rendre 2026-2027 active"]')!.click();
+    expect(confirmation).toHaveBeenCalledOnce();
     http.expectNone('/api/admin/annees/2/activation');
   });
 });
