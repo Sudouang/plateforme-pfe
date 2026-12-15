@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,23 +43,29 @@ public class CompteService {
     static final int CAPACITE_PAR_DEFAUT = 5;
     static final int TAILLE_MAX_PAGE = 100;
 
+    /**
+     * Pour l'empreinte du mot de passe provisoire : un secret aléatoire de 122 bits, jeté
+     * aussitôt, ne peut pas être retrouvé par force brute ; le coût BCrypt minimal suffit et
+     * évite ~90 ms par compte (60 s pour un import de 700 étudiants). Le mot de passe choisi
+     * ensuite par la personne est haché au coût normal.
+     */
+    private static final PasswordEncoder ENCODEUR_PROVISOIRE = new BCryptPasswordEncoder(4);
+
     private final UtilisateurRepository utilisateurs;
     private final ProfilEtudiantRepository profilsEtudiants;
     private final ProfilEnseignantRepository profilsEnseignants;
     private final FiliereRepository filieres;
     private final DepartementRepository departements;
-    private final PasswordEncoder encodeur;
     private final MotDePasseService motsDePasse;
 
     public CompteService(UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants,
             ProfilEnseignantRepository profilsEnseignants, FiliereRepository filieres,
-            DepartementRepository departements, PasswordEncoder encodeur, MotDePasseService motsDePasse) {
+            DepartementRepository departements, MotDePasseService motsDePasse) {
         this.utilisateurs = utilisateurs;
         this.profilsEtudiants = profilsEtudiants;
         this.profilsEnseignants = profilsEnseignants;
         this.filieres = filieres;
         this.departements = departements;
-        this.encodeur = encodeur;
         this.motsDePasse = motsDePasse;
     }
 
@@ -92,7 +99,7 @@ public class CompteService {
         // Mot de passe aléatoire jamais communiqué : la personne définit le sien par le lien
         // d'activation envoyé par e-mail (US-09).
         Utilisateur u = utilisateurs.save(new Utilisateur(demande.nom(), demande.prenom(), email,
-                encodeur.encode(UUID.randomUUID().toString()), demande.role()));
+                ENCODEUR_PROVISOIRE.encode(UUID.randomUUID().toString()), demande.role()));
         motsDePasse.inviter(u);
         return enregistrerProfil(u, profil);
     }

@@ -2,10 +2,10 @@ package td.insta.pfe.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -36,6 +36,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
 import td.insta.pfe.utilisateur.UtilisateurRepository;
 
 /**
+ * Les e-mails partent en arrière-plan : les vérifications attendent (timeout / after).
  * Pas de @Transactional ici : les e-mails ne partent qu'après la validation de la
  * transaction, ce qu'un test annulé à la fin ne ferait jamais. La base est vidée après
  * chaque test.
@@ -79,7 +80,7 @@ class MotDePasseControllerTest {
     @Test
     void unEmailInconnuRecoitLaMemeReponseSansEnvoi() throws Exception {
         demander("personne@insta.td").andExpect(status().isAccepted());
-        verify(expediteur, never()).send(any(SimpleMailMessage.class));
+        verify(expediteur, after(500).never()).send(any(SimpleMailMessage.class));
     }
 
     @Test
@@ -143,13 +144,13 @@ class MotDePasseControllerTest {
         etudiant.desactiver();
         utilisateurs.save(etudiant);
         demander("abdel@insta.td").andExpect(status().isAccepted());
-        verify(expediteur, never()).send(any(SimpleMailMessage.class));
+        verify(expediteur, after(500).never()).send(any(SimpleMailMessage.class));
     }
 
     @Test
     void lesRoutesSontAccessiblesSansConnexion() throws Exception {
         demander("abdel@insta.td").andExpect(status().isAccepted());
-        verify(expediteur, times(1)).send(any(SimpleMailMessage.class));
+        verify(expediteur, timeout(5000).times(1)).send(any(SimpleMailMessage.class));
     }
 
     // ---------- Outils ----------
@@ -166,7 +167,7 @@ class MotDePasseControllerTest {
 
     private SimpleMailMessage dernierMessage() {
         ArgumentCaptor<SimpleMailMessage> capteur = ArgumentCaptor.forClass(SimpleMailMessage.class);
-        verify(expediteur, atLeastOnce()).send(capteur.capture());
+        verify(expediteur, timeout(5000).atLeastOnce()).send(capteur.capture());
         List<SimpleMailMessage> tous = capteur.getAllValues();
         return tous.get(tous.size() - 1);
     }

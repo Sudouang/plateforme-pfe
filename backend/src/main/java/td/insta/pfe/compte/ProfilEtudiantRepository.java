@@ -5,12 +5,18 @@ import java.util.List;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ProfilEtudiantRepository extends JpaRepository<ProfilEtudiant, Long> {
 
     boolean existsByMatricule(String matricule);
 
     boolean existsByMatriculeAndIdNot(String matricule, Long id);
+
+    /** Parmi ces matricules, ceux déjà attribués (import CSV, US-12). */
+    @Query("select p.matricule from ProfilEtudiant p where p.matricule in :matricules")
+    List<String> matriculesExistants(@Param("matricules") Collection<String> matricules);
 
     @EntityGraph(attributePaths = "filiere")
     List<ProfilEtudiant> findByIdIn(Collection<Long> ids);

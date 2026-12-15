@@ -47,7 +47,32 @@ export interface CriteresComptes {
   taille: number;
 }
 
-/** Appels de l'API de gestion des comptes (US-11). */
+export interface EtudiantLu {
+  ligne: number;
+  nom: string;
+  prenom: string;
+  email: string;
+  matricule: string;
+  filiereId: number;
+  filiereCode: string;
+  filiereNom: string;
+}
+
+export interface ErreurLigne {
+  ligne: number;
+  identite: string;
+  messages: string[];
+}
+
+/** Rapport d'import CSV (US-12) ; « importe » n'est vrai que si les comptes ont été créés. */
+export interface RapportImport {
+  lignes: number;
+  importe: boolean;
+  etudiants: EtudiantLu[];
+  erreurs: ErreurLigne[];
+}
+
+/** Appels de l'API de gestion des comptes (US-11, US-12). */
 @Injectable({ providedIn: 'root' })
 export class ComptesApi {
   private readonly http = inject(HttpClient);
@@ -77,6 +102,15 @@ export class ComptesApi {
 
   activer(id: number, actif: boolean): Observable<Compte> {
     return this.http.patch<Compte>(`${this.base}/${id}/activation`, { actif });
+  }
+
+  /** Analyse (simulation) ou importe un fichier CSV d'étudiants. */
+  importer(fichier: File, simulation: boolean): Observable<RapportImport> {
+    const donnees = new FormData();
+    donnees.append('fichier', fichier);
+    return this.http.post<RapportImport>(`${this.base}/import`, donnees, {
+      params: new HttpParams().set('simulation', simulation),
+    });
   }
 
   /** Envoie un nouveau lien d'activation (l'ancien cesse de fonctionner). */

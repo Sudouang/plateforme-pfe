@@ -1,6 +1,9 @@
 package td.insta.pfe.compte;
 
+import java.io.IOException;
+
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,12 +16,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.validation.Valid;
 import td.insta.pfe.compte.CompteDtos.CompteVue;
 import td.insta.pfe.compte.CompteDtos.DemandeActivation;
 import td.insta.pfe.compte.CompteDtos.DemandeCompte;
 import td.insta.pfe.compte.CompteDtos.PageVue;
+import td.insta.pfe.compte.ImportDtos.RapportImport;
 import td.insta.pfe.utilisateur.Role;
 
 /** Gestion des comptes et des rôles (US-11) ; réservé au rôle ADMINISTRATEUR. */
@@ -27,9 +32,21 @@ import td.insta.pfe.utilisateur.Role;
 public class CompteAdminController {
 
     private final CompteService service;
+    private final ImportEtudiantsService imports;
 
-    public CompteAdminController(CompteService service) {
+    public CompteAdminController(CompteService service, ImportEtudiantsService imports) {
         this.service = service;
+        this.imports = imports;
+    }
+
+    /**
+     * Import d'étudiants depuis un CSV (US-12). Avec {@code simulation=true}, rien n'est créé :
+     * le rapport sert d'aperçu. Sinon les comptes ne sont créés que si aucune ligne n'est en erreur.
+     */
+    @PostMapping(path = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public RapportImport importer(@RequestParam MultipartFile fichier,
+            @RequestParam(defaultValue = "false") boolean simulation) throws IOException {
+        return imports.importer(fichier.getBytes(), simulation);
     }
 
     @GetMapping
