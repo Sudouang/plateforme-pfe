@@ -7,11 +7,19 @@ import { TestBed } from '@angular/core/testing';
 import { MatChipInputEvent } from '@angular/material/chips';
 import { provideRouter, Router } from '@angular/router';
 import { AnneeActive } from '../core/annee/annee-active.service';
+import { FormGroup } from '@angular/forms';
+import { Catalogue, DELAI_RECHERCHE_MS } from './catalogue';
 import { FicheSujet } from './fiche-sujet';
 import { MesSujets } from './mes-sujets';
 import { MAX_TECHNOLOGIES, ProposerSujet } from './proposer-sujet';
 import { SujetsAValider } from './sujets-a-valider';
-import { FiliereOption, Sujet, SujetAValider, SujetResume } from './sujets.api';
+import {
+  Catalogue as ReponseCatalogue,
+  FiliereOption,
+  Sujet,
+  SujetAValider,
+  SujetResume,
+} from './sujets.api';
 
 registerLocaleData(localeFr);
 
@@ -492,6 +500,12 @@ describe('FicheSujet', () => {
     expect(bouton(el, 'Valider')!.disabled).toBe(false);
   });
 
+  it('ramène au catalogue celui qui consulte un sujet validé', async () => {
+    connecter(9, 'ENSEIGNANT');
+    const el = await creer({ ...sujet, statut: 'VALIDE', modifiable: false, soumettable: false });
+    expect(el.querySelector('a.retour')!.getAttribute('href')).toBe('/catalogue');
+  });
+
   it('rappelle au responsable le motif d’un premier refus', async () => {
     const el = await creer({ ...soumis, motifRefus: 'Trop vague.' });
     expect(el.querySelector('.alerte')!.textContent).toContain(
@@ -579,5 +593,148 @@ describe('SujetsAValider', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain(
       "Aucun sujet n'attend votre décision.",
     );
+  });
+});
+
+describe('Catalogue', () => {
+  let http: HttpTestingController;
+
+  beforeEach(() => (http = configurer()));
+  afterEach(() => {
+    http.verify();
+    vi.useRealTimers();
+  });
+
+  const gl = { id: 1, code: 'GL', nom: 'Génie logiciel' };
+  const carte = {
+    id: 7,
+    titre: 'Plateforme de gestion des PFE',
+    apercu: 'Une description',
+    domaine: 'Génie logiciel',
+    nbEtudiants: 2,
+    filieres: [gl],
+    technologies: ['Angular', 'Spring Boot'],
+    encadrant: { id: 3, nom: 'Brahim', prenom: 'Ousmane' },
+  };
+  const reponse: ReponseCatalogue = {
+    annee: '2025-2026',
+    filiereImposee: null,
+    totalVisible: 3,
+    sujets: [carte, { ...carte, id: 8, titre: 'Supervision solaire', domaine: 'Énergie' }],
+    facettes: {
+      filieres: [gl, { id: 2, code: 'RT', nom: 'Réseaux' }],
+      domaines: ['Énergie', 'Génie logiciel'],
+      technologies: ['Angular', 'Spring Boot'],
+      encadrants: [{ id: 3, nom: 'Brahim', prenom: 'Ousmane' }],
+    },
+  };
+
+  function creer() {
+    const fixture = TestBed.createComponent(Catalogue);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function filtres(fixture: { componentInstance: Catalogue }): FormGroup {
+    return (fixture.componentInstance as unknown as { filtres: FormGroup }).filtres;
+  }
+
+  function charger(
+    fixture: ReturnType<typeof creer>,
+    r: ReponseCatalogue,
+    url = '/api/sujets/catalogue',
+  ) {
+    http.expectOne(url).flush(r);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it("montre à l'étudiant les sujets de sa filière, sans filtre de filière", () => {
+    const fixture = creer();
+    const el = charger(fixture, { ...reponse, filiereImposee: gl, totalVisible: 2 });
+    expect(el.textContent).toContain('ouverts à votre filière, GL – Génie logiciel');
+    expect(el.textContent).not.toContain('Filière');
+    expect(el.querySelectorAll('li.carte').length).toBe(2);
+    expect(el.querySelector('li.carte a.titre')!.getAttribute('href')).toBe('/sujets/7');
+    expect(el.querySelector('li.carte')!.textContent).toContain('Ousmane Brahim');
+    expect(el.querySelector('[role=status]')!.textContent).toContain('2 sujets');
+  });
+
+  it('relance la recherche à chaque filtre et permet de tout effacer', () => {
+    const fixture = creer();
+    let el = charger(fixture, reponse);
+    expect(el.textContent).toContain('Filière');
+    expect(el.textContent).not.toContain('Effacer les filtres');
+
+    filtres(fixture).patchValue({ domaine: 'Énergie', encadrant: 3 });
+    // Chaque champ modifié relance une requête ; la précédente, devenue inutile, est annulée.
+    expect(http.expectOne('/api/sujets/catalogue?domaine=%C3%89nergie').cancelled).toBe(true);
+    el = charger(
+      fixture,
+      { ...reponse, sujets: [reponse.sujets[1]] },
+      '/api/sujets/catalogue?domaine=%C3%89nergie&encadrant=3',
+    );
+    expect(el.querySelector('[role=status]')!.textContent).toContain('1 sujet sur 3');
+
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Effacer'))!.click();
+    el = charger(fixture, reponse);
+    expect(filtres(fixture).getRawValue()).toEqual({
+      texte: '',
+      filiere: 0,
+      domaine: '',
+      technologie: '',
+      encadrant: 0,
+    });
+    expect(el.textContent).not.toContain('Effacer les filtres');
+  });
+
+  it('attend la fin de la frappe avant de chercher un mot-clé', () => {
+    vi.useFakeTimers();
+    const fixture = creer();
+    charger(fixture, reponse);
+    filtres(fixture).controls['texte'].setValue('  pharma');
+    vi.advanceTimersByTime(DELAI_RECHERCHE_MS - 50);
+    http.expectNone((r) => r.url === '/api/sujets/catalogue');
+    vi.advanceTimersByTime(50);
+    const requete = http.expectOne((r) => r.url === '/api/sujets/catalogue');
+    expect(requete.request.params.get('texte')).toBe('pharma');
+    requete.flush(reponse);
+  });
+
+  it('distingue un catalogue vide, des filtres sans résultat et une année fermée', () => {
+    let fixture = creer();
+    let el = charger(fixture, { ...reponse, filiereImposee: gl, totalVisible: 0, sujets: [] });
+    expect(el.querySelector('.vide')!.textContent).toContain(
+      "Aucun sujet n'a encore été validé pour votre filière.",
+    );
+
+    fixture = creer();
+    el = charger(fixture, { ...reponse, sujets: [] });
+    expect(el.querySelector('.vide')!.textContent).toContain(
+      'Aucun sujet ne correspond à ces filtres.',
+    );
+
+    fixture = creer();
+    el = charger(fixture, { ...reponse, annee: null, totalVisible: 0, sujets: [] });
+    expect(el.querySelector('.info')!.textContent).toContain(
+      "Aucune année universitaire n'est ouverte",
+    );
+    expect(el.querySelector('form')).toBeNull();
+  });
+
+  it('affiche une erreur puis réessaie', () => {
+    const fixture = creer();
+    http
+      .expectOne('/api/sujets/catalogue')
+      .flush(
+        { detail: "Votre compte n'est rattaché à aucune filière : contactez la scolarité." },
+        { status: 409, statusText: 'Conflict' },
+      );
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[role=alert]')!.textContent).toContain('contactez la scolarité');
+    [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Réessayer'))!.click();
+    charger(fixture, reponse);
+    expect(el.querySelector('[role=alert]')).toBeNull();
   });
 });

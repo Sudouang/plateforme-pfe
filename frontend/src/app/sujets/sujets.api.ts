@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
@@ -77,6 +77,42 @@ export interface SujetAValider {
   dejaRefuse: boolean;
 }
 
+/** Carte d'un sujet du catalogue (US-17). */
+export interface SujetCatalogue {
+  id: number;
+  titre: string;
+  apercu: string;
+  domaine: string;
+  nbEtudiants: number;
+  filieres: FiliereCourte[];
+  technologies: string[];
+  encadrant: Personne;
+}
+
+/** Filtres du catalogue ; un champ vide ou null ne filtre pas. */
+export interface FiltresCatalogue {
+  texte: string;
+  filiere: number | null;
+  domaine: string;
+  technologie: string;
+  encadrant: number | null;
+}
+
+export interface Catalogue {
+  /** Année active, ou null quand aucune n'est ouverte. */
+  annee: string | null;
+  /** Filière de l'étudiant connecté : seuls ses sujets apparaissent. */
+  filiereImposee: FiliereCourte | null;
+  totalVisible: number;
+  sujets: SujetCatalogue[];
+  facettes: {
+    filieres: FiliereCourte[];
+    domaines: string[];
+    technologies: string[];
+    encadrants: Personne[];
+  };
+}
+
 /** Longueur maximale du motif de refus, comme côté serveur. */
 export const MAX_MOTIF = 1000;
 
@@ -91,7 +127,7 @@ export const STATUTS: Record<StatutSujet, { libelle: string; classe: string }> =
   ARCHIVE: { libelle: 'Archivé', classe: 'brouillon' },
 };
 
-/** Appels de l'API des sujets (US-14 à US-16). */
+/** Appels de l'API des sujets (US-14 à US-17). */
 @Injectable({ providedIn: 'root' })
 export class SujetsApi {
   private readonly http = inject(HttpClient);
@@ -130,6 +166,17 @@ export class SujetsApi {
 
   refuser(id: number, motif: string): Observable<Sujet> {
     return this.http.post<Sujet>(`/api/sujets/${id}/refus`, { motif });
+  }
+
+  catalogue(f: FiltresCatalogue): Observable<Catalogue> {
+    let params = new HttpParams();
+    for (const [cle, valeur] of Object.entries(f)) {
+      const texte = valeur === null ? '' : String(valeur).trim();
+      if (texte !== '') {
+        params = params.set(cle, texte);
+      }
+    }
+    return this.http.get<Catalogue>('/api/sujets/catalogue', { params });
   }
 
   domaines(): Observable<string[]> {

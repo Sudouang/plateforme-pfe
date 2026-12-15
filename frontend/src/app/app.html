@@ -9,10 +9,17 @@
         <a mat-button routerLink="/admin/structure" routerLinkActive="actif">Départements et filières</a>
         <a mat-button routerLink="/admin/comptes" routerLinkActive="actif">Comptes</a>
         <a mat-button routerLink="/admin/annees" routerLinkActive="actif">Années</a>
+        <a mat-button routerLink="/catalogue" routerLinkActive="actif">Catalogue des sujets</a>
+      </nav>
+    }
+    @if (utilisateur.role === 'ETUDIANT') {
+      <nav class="liens" aria-label="Sujets">
+        <a mat-button routerLink="/catalogue" routerLinkActive="actif">Catalogue des sujets</a>
       </nav>
     }
     @if (utilisateur.role === 'ENSEIGNANT' || utilisateur.role === 'RESPONSABLE') {
       <nav class="liens" aria-label="Sujets">
+        <a mat-button routerLink="/catalogue" routerLinkActive="actif">Catalogue</a>
         <a mat-button routerLink="/sujets" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"
           >Mes sujets</a
         >

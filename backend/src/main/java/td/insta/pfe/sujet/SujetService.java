@@ -42,14 +42,16 @@ public class SujetService {
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
     private final ApplicationEventPublisher evenements;
+    private final CatalogueService catalogue;
 
     public SujetService(SujetRepository sujets, FiliereRepository filieres, AnneeUniversitaireRepository annees,
-            UtilisateurRepository utilisateurs, ApplicationEventPublisher evenements) {
+            UtilisateurRepository utilisateurs, ApplicationEventPublisher evenements, CatalogueService catalogue) {
         this.sujets = sujets;
         this.filieres = filieres;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
         this.evenements = evenements;
+        this.catalogue = catalogue;
     }
 
     /** Décision prise sur un sujet : l'e-mail à l'auteur part après la validation de la transaction. */
@@ -173,14 +175,16 @@ public class SujetService {
 
     /**
      * L'auteur voit toujours son sujet ; le responsable d'une filière visée le voit dès qu'il est
-     * soumis. Les autres reçoivent 404 : l'existence du sujet n'est pas révélée.
+     * soumis ; une fois validé, il est lisible depuis le catalogue (US-17). Les autres reçoivent
+     * 404 : l'existence du sujet n'est pas révélée.
      */
     @Transactional(readOnly = true)
     public SujetVue consulter(Long id, Long utilisateurId) {
         return sujets.findWithDetailsById(id)
                 .map(s -> {
                     Droits d = droits(s, utilisateurId);
-                    return d.auteur() || d.responsable() ? SujetVue.de(s, d) : null;
+                    boolean lisible = d.auteur() || d.responsable() || catalogue.lisibleAuCatalogue(s, utilisateurId);
+                    return lisible ? SujetVue.de(s, d) : null;
                 })
                 .orElseThrow(SujetService::introuvable);
     }

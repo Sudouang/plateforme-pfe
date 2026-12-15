@@ -43,11 +43,17 @@ export class FicheSujet implements OnInit {
   protected readonly statuts = STATUTS;
   protected readonly maxMotif = MAX_MOTIF;
 
-  /** L'auteur revient à ses sujets ; le responsable, à la liste des sujets à valider. */
+  /**
+   * L'auteur revient à ses sujets ; un sujet validé ramène au catalogue (US-17) ; sinon, c'est le
+   * responsable qui consulte, et il revient à la liste des sujets à valider.
+   */
   protected readonly retour = computed(() => {
     const s = this.sujet();
-    return !s || s.auteur.id === this.auth.utilisateur()?.id
-      ? { lien: '/sujets', libelle: 'Mes sujets' }
+    if (!s || s.auteur.id === this.auth.utilisateur()?.id) {
+      return { lien: '/sujets', libelle: 'Mes sujets' };
+    }
+    return s.statut === 'VALIDE'
+      ? { lien: '/catalogue', libelle: 'Catalogue des sujets' }
       : { lien: '/sujets/a-valider', libelle: 'Sujets à valider' };
   });
 

@@ -58,6 +58,12 @@ export const routes: Routes = [
     title: 'Proposer un sujet – Plateforme PFE',
   },
   {
+    path: 'catalogue',
+    loadComponent: () => import('./sujets/catalogue').then((m) => m.Catalogue),
+    canActivate: [roleGuard('ETUDIANT', 'ENSEIGNANT', 'RESPONSABLE', 'ADMINISTRATEUR')],
+    title: 'Catalogue des sujets – Plateforme PFE',
+  },
+  {
     path: 'sujets/a-valider',
     loadComponent: () => import('./sujets/sujets-a-valider').then((m) => m.SujetsAValider),
     canActivate: [roleGuard('RESPONSABLE')],
