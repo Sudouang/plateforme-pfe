@@ -77,6 +77,20 @@
       </div>
     }
 
+    @if (estExterne()) {
+      <div class="ligne">
+        <mat-form-field appearance="outline">
+          <mat-label>Entreprise</mat-label>
+          <input matInput formControlName="entreprise" maxlength="150" />
+          <mat-hint>Affichée sur chacun de ses sujets.</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Fonction (facultatif)</mat-label>
+          <input matInput formControlName="fonction" maxlength="100" />
+        </mat-form-field>
+      </div>
+    }
+
     @if (!existant) {
       <p class="note">
         La personne recevra un e-mail pour choisir son mot de passe et activer son compte.

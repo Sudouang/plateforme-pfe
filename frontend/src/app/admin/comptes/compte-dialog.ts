@@ -55,12 +55,15 @@ export class CompteDialog {
     grade: [this.existant?.grade ?? '', Validators.maxLength(60)],
     departementId: [this.existant?.departementId ?? 0],
     capaciteEncadrement: [this.existant?.capaciteEncadrement ?? 5, [Validators.min(0), Validators.max(30)]],
+    entreprise: [this.existant?.entreprise ?? '', Validators.maxLength(150)],
+    fonction: [this.existant?.fonction ?? '', Validators.maxLength(100)],
   });
   protected readonly role = toSignal(this.formulaire.controls.role.valueChanges, {
     initialValue: this.formulaire.controls.role.value,
   });
   protected readonly estEtudiant = computed(() => this.role() === 'ETUDIANT');
   protected readonly estEnseignant = computed(() => ROLES_ENSEIGNANT.includes(this.role()));
+  protected readonly estExterne = computed(() => this.role() === 'ENCADRANT_EXTERNE');
 
   protected readonly enCours = signal(false);
   protected readonly erreur = signal<string | null>(null);
@@ -69,7 +72,8 @@ export class CompteDialog {
     const v = this.formulaire.getRawValue();
     const manque =
       (this.estEtudiant() && (!v.matricule.trim() || !v.filiereId)) ||
-      (this.estEnseignant() && !v.departementId);
+      (this.estEnseignant() && !v.departementId) ||
+      (this.estExterne() && !v.entreprise.trim());
     if (this.formulaire.invalid || manque) {
       this.formulaire.markAllAsTouched();
       this.erreur.set(manque ? 'Complétez les informations propres au rôle choisi.' : null);
@@ -85,6 +89,8 @@ export class CompteDialog {
       grade: this.estEnseignant() ? v.grade : null,
       departementId: this.estEnseignant() ? v.departementId : null,
       capaciteEncadrement: this.estEnseignant() ? v.capaciteEncadrement : null,
+      entreprise: this.estExterne() ? v.entreprise : null,
+      fonction: this.estExterne() ? v.fonction : null,
     };
     const appel: Observable<Compte> = this.existant
       ? this.api.modifier(this.existant.id, demande)

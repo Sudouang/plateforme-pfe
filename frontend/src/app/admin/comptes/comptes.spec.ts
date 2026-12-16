@@ -19,6 +19,8 @@ const etudiant: Compte = {
   departementId: null,
   departementNom: null,
   capaciteEncadrement: null,
+  entreprise: null,
+  fonction: null,
 };
 const moi: Compte = {
   ...etudiant,
@@ -65,13 +67,21 @@ describe('Comptes', () => {
 
   it('affiche les comptes avec leur rôle et leur profil', async () => {
     const fixture = creer();
-    attendreRecherche().flush({ contenu: [moi, etudiant], total: 2, page: 0, taille: 20 });
+    const externe: Compte = {
+      ...moi,
+      id: 3,
+      role: 'ENCADRANT_EXTERNE',
+      entreprise: 'Exemple Télécom SA',
+      fonction: 'Chef de projet',
+    };
+    attendreRecherche().flush({ contenu: [moi, etudiant, externe], total: 3, page: 0, taille: 20 });
     await fixture.whenStable();
     fixture.detectChanges();
     const texte = fixture.nativeElement.textContent as string;
     expect(texte).toContain('Abdel Mahamat');
     expect(texte).toContain('Étudiant');
     expect(texte).toContain('GL-001 · Génie logiciel');
+    expect(texte).toContain('Chef de projet · Exemple Télécom SA');
   });
 
   it("ne propose pas à l'administrateur de désactiver son propre compte", async () => {

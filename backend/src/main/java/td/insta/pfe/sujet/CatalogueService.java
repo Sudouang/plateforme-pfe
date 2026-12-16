@@ -144,6 +144,7 @@ public class CatalogueService {
     private static boolean contient(Sujet s, String texte) {
         return normaliser(s.getTitre()).contains(texte) || normaliser(s.getDescription()).contains(texte)
                 || normaliser(s.getObjectifs()).contains(texte) || normaliser(s.getDomaine()).contains(texte)
+                || normaliser(s.getEntreprise()).contains(texte)
                 || s.getTechnologies().stream().anyMatch(t -> normaliser(t).contains(texte));
     }
 

@@ -65,6 +65,10 @@ public class Sujet {
     @Column(name = "motif_refus", length = 1000)
     private String motifRefus;
 
+    /** Entreprise qui propose le sujet (US-19) ; null pour un sujet de l'INSTA. */
+    @Column(length = 150)
+    private String entreprise;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "auteur_id", nullable = false, updatable = false)
     private Utilisateur auteur;
@@ -120,6 +124,14 @@ public class Sujet {
     /** Ce que l'enseignant saisit : regroupé pour ne pas multiplier les paramètres. */
     public record Contenu(String titre, String description, String objectifs, String prerequis,
             String domaine, int nbEtudiants, Collection<Filiere> filieres, List<String> technologies) {
+    }
+
+    /**
+     * Rattache le sujet à l'entreprise de son auteur externe (US-19), relue à chaque
+     * enregistrement par l'auteur : une correction du nom par l'administrateur s'y reporte.
+     */
+    public void rattacherEntreprise(String entreprise) {
+        this.entreprise = entreprise;
     }
 
     /** Un brouillon ou un sujet refusé peut encore être modifié ou retiré par son auteur (US-15). */
@@ -213,6 +225,10 @@ public class Sujet {
 
     public String getDomaine() {
         return domaine;
+    }
+
+    public String getEntreprise() {
+        return entreprise;
     }
 
     public int getNbEtudiants() {

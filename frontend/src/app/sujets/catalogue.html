@@ -93,6 +93,11 @@
             {{ s.encadrant.prenom }} {{ s.encadrant.nom }} · {{ s.domaine }} ·
             {{ s.nbEtudiants === 1 ? 'Un étudiant seul' : 'Un binôme' }}
           </p>
+          @if (s.entreprise) {
+            <p>
+              <span class="entreprise">Sujet d'entreprise · {{ s.entreprise }}</span>
+            </p>
+          }
           <p class="apercu">{{ s.apercu }}</p>
           <div class="codes">
             @for (f of s.filieres; track f.id) {

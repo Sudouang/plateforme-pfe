@@ -66,6 +66,7 @@ const sujet: Sujet = {
   technologies: ['Angular', 'Spring Boot'],
   motifRefus: null,
   auteur: { id: 3, nom: 'Brahim', prenom: 'Ousmane' },
+  entreprise: null,
   dateCreation: '2026-01-15T10:00:00Z',
   dateSoumission: null,
   decideur: null,
@@ -389,6 +390,14 @@ describe('FicheSujet', () => {
     expect(el.textContent).toContain('Un binôme');
     expect(el.textContent).toContain('Spring Boot');
     expect(el.textContent).not.toContain('Prérequis');
+    expect(el.querySelector('.entreprise')).toBeNull();
+  });
+
+  it("signale un sujet d'entreprise et son entreprise", async () => {
+    const el = await creer({ ...sujet, entreprise: 'Exemple Télécom SA' });
+    expect(el.querySelector('.entreprise')!.textContent).toContain(
+      "Sujet d'entreprise · Exemple Télécom SA",
+    );
   });
 
   it('propose de modifier ou retirer un sujet modifiable, et seulement lui', async () => {
@@ -567,6 +576,7 @@ describe('SujetsAValider', () => {
     nbEtudiants: 1,
     filieres: [{ id: 1, code: 'GL', nom: 'Génie logiciel' }],
     auteur: { id: 3, nom: 'Brahim', prenom: 'Ousmane' },
+    entreprise: 'Exemple Télécom SA',
     dateSoumission: '2026-01-16T09:00:00Z',
     dejaRefuse: true,
   };
@@ -582,6 +592,7 @@ describe('SujetsAValider', () => {
     expect(el.textContent).toContain('Ousmane Brahim');
     expect(el.textContent).toContain('Corrigé après refus');
     expect(el.textContent).toContain('16 janv. 2026');
+    expect(el.querySelector('td .entreprise')!.textContent).toContain('Exemple Télécom SA');
   });
 
   it('dit quand rien n’attend de décision', async () => {
@@ -615,6 +626,7 @@ describe('Catalogue', () => {
     filieres: [gl],
     technologies: ['Angular', 'Spring Boot'],
     encadrant: { id: 3, nom: 'Brahim', prenom: 'Ousmane' },
+    entreprise: null,
   };
   const reponse: ReponseCatalogue = {
     annee: '2025-2026',
@@ -658,6 +670,18 @@ describe('Catalogue', () => {
     expect(el.querySelector('li.carte a.titre')!.getAttribute('href')).toBe('/sujets/7');
     expect(el.querySelector('li.carte')!.textContent).toContain('Ousmane Brahim');
     expect(el.querySelector('[role=status]')!.textContent).toContain('2 sujets');
+    expect(el.querySelectorAll('li.carte .entreprise').length).toBe(0);
+  });
+
+  it("signale les sujets d'entreprise dans le catalogue", () => {
+    const fixture = creer();
+    const el = charger(fixture, {
+      ...reponse,
+      sujets: [{ ...reponse.sujets[0], entreprise: 'Exemple Énergie SARL' }, reponse.sujets[1]],
+    });
+    const badges = el.querySelectorAll('li.carte .entreprise');
+    expect(badges.length).toBe(1);
+    expect(badges[0].textContent).toContain('Exemple Énergie SARL');
   });
 
   it('relance la recherche à chaque filtre et permet de tout effacer', () => {

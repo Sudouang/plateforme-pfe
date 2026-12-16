@@ -43,6 +43,9 @@ public class SecurityConfig {
 
     private static final int LONGUEUR_MIN_SECRET = 32; // 256 bits, exigé par HS256
 
+    /** Rôles qui proposent des sujets et suivent les leurs (US-14 à US-16, US-19). */
+    private static final String[] AUTEURS_SUJETS = {"ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE"};
+
     /*
      * CSRF désactivé volontairement (règle Sonar java:S4502 examinée) : une attaque CSRF
      * exploite un cookie de session envoyé automatiquement par le navigateur. Cette API
@@ -63,10 +66,11 @@ public class SecurityConfig {
                         // L'année active s'affiche sur la page de connexion (US-13).
                         .requestMatchers(HttpMethod.GET, "/api/annees/active").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMINISTRATEUR")
-                        // Sujets : proposés, modifiés et retirés par enseignants et responsables (US-14, US-15).
-                        .requestMatchers(HttpMethod.POST, "/api/sujets").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
-                        .requestMatchers(HttpMethod.PUT, "/api/sujets/*").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
-                        .requestMatchers(HttpMethod.DELETE, "/api/sujets/*").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
+                        // Sujets : proposés, modifiés et retirés par enseignants, responsables (US-14, US-15)
+                        // et encadrants externes (US-19).
+                        .requestMatchers(HttpMethod.POST, "/api/sujets").hasAnyRole(AUTEURS_SUJETS)
+                        .requestMatchers(HttpMethod.PUT, "/api/sujets/*").hasAnyRole(AUTEURS_SUJETS)
+                        .requestMatchers(HttpMethod.DELETE, "/api/sujets/*").hasAnyRole(AUTEURS_SUJETS)
                         // US-18 : import et export des sujets par le responsable de filière.
                         .requestMatchers("/api/sujets/export/**", "/api/sujets/import", "/api/sujets/import/**")
                                 .hasRole("RESPONSABLE")
@@ -74,12 +78,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/sujets/catalogue")
                                 .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ADMINISTRATEUR")
                         // US-16 : l'auteur soumet ; le responsable de filière valide ou refuse.
-                        .requestMatchers(HttpMethod.POST, "/api/sujets/*/soumission")
-                                .hasAnyRole("ENSEIGNANT", "RESPONSABLE")
+                        .requestMatchers(HttpMethod.POST, "/api/sujets/*/soumission").hasAnyRole(AUTEURS_SUJETS)
                         .requestMatchers("/api/sujets/a-valider", "/api/sujets/*/validation", "/api/sujets/*/refus")
                                 .hasRole("RESPONSABLE")
-                        .requestMatchers("/api/sujets/mes-sujets", "/api/sujets/domaines")
-                                .hasAnyRole("ENSEIGNANT", "RESPONSABLE")
+                        .requestMatchers("/api/sujets/mes-sujets", "/api/sujets/domaines").hasAnyRole(AUTEURS_SUJETS)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))

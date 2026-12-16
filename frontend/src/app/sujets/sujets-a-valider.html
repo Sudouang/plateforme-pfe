@@ -58,7 +58,12 @@
                 <span class="statut-sujet refuse">Corrigé après refus</span>
               }
             </th>
-            <td>{{ s.auteur.prenom }} {{ s.auteur.nom }}</td>
+            <td>
+              {{ s.auteur.prenom }} {{ s.auteur.nom }}
+              @if (s.entreprise) {
+                <br /><span class="entreprise">{{ s.entreprise }}</span>
+              }
+            </td>
             <td>{{ s.domaine }}</td>
             <td>
               <span class="codes">

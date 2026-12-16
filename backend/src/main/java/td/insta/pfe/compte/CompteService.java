@@ -54,16 +54,18 @@ public class CompteService {
     private final UtilisateurRepository utilisateurs;
     private final ProfilEtudiantRepository profilsEtudiants;
     private final ProfilEnseignantRepository profilsEnseignants;
+    private final ProfilExterneRepository profilsExternes;
     private final FiliereRepository filieres;
     private final DepartementRepository departements;
     private final MotDePasseService motsDePasse;
 
     public CompteService(UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants,
-            ProfilEnseignantRepository profilsEnseignants, FiliereRepository filieres,
-            DepartementRepository departements, MotDePasseService motsDePasse) {
+            ProfilEnseignantRepository profilsEnseignants, ProfilExterneRepository profilsExternes,
+            FiliereRepository filieres, DepartementRepository departements, MotDePasseService motsDePasse) {
         this.utilisateurs = utilisateurs;
         this.profilsEtudiants = profilsEtudiants;
         this.profilsEnseignants = profilsEnseignants;
+        this.profilsExternes = profilsExternes;
         this.filieres = filieres;
         this.departements = departements;
         this.motsDePasse = motsDePasse;
@@ -83,9 +85,12 @@ public class CompteService {
                 .collect(Collectors.toMap(ProfilEtudiant::getId, Function.identity()));
         Map<Long, ProfilEnseignant> enseignants = profilsEnseignants.findByIdIn(ids).stream()
                 .collect(Collectors.toMap(ProfilEnseignant::getId, Function.identity()));
+        Map<Long, ProfilExterne> externes = profilsExternes.findByIdIn(ids).stream()
+                .collect(Collectors.toMap(ProfilExterne::getId, Function.identity()));
 
         List<CompteVue> contenu = resultat.getContent().stream()
-                .map(u -> CompteVue.de(u, etudiants.get(u.getId()), enseignants.get(u.getId())))
+                .map(u -> CompteVue.de(u, etudiants.get(u.getId()), enseignants.get(u.getId()),
+                        externes.get(u.getId())))
                 .toList();
         return new PageVue<>(contenu, resultat.getTotalElements(), resultat.getNumber(), resultat.getSize());
     }
@@ -182,7 +187,7 @@ public class CompteService {
             }
             Filiere f = filieres.findById(d.filiereId()).filter(Filiere::isActif)
                     .orElseThrow(() -> invalide("Choisissez une filière active."));
-            return new ProfilValide(matricule, f, null, null, 0);
+            return new ProfilValide(matricule, f, null, null, 0, null, null);
         }
         if (ROLES_ENSEIGNANT.contains(d.role())) {
             if (d.departementId() == null) {
@@ -191,7 +196,13 @@ public class CompteService {
             Departement dep = departements.findById(d.departementId()).filter(Departement::isActif)
                     .orElseThrow(() -> invalide("Choisissez un département actif."));
             int capacite = d.capaciteEncadrement() == null ? CAPACITE_PAR_DEFAUT : d.capaciteEncadrement();
-            return new ProfilValide(null, null, d.grade(), dep, capacite);
+            return new ProfilValide(null, null, d.grade(), dep, capacite, null, null);
+        }
+        if (d.role() == Role.ENCADRANT_EXTERNE) {
+            if (d.entreprise() == null || d.entreprise().isBlank()) {
+                throw invalide("Un encadrant externe doit indiquer son entreprise.");
+            }
+            return new ProfilValide(null, null, null, null, 0, d.entreprise(), d.fonction());
         }
         return ProfilValide.AUCUN;
     }
@@ -223,12 +234,25 @@ public class CompteService {
             profilsEnseignants.delete(enseignant);
             enseignant = null;
         }
-        return CompteVue.de(u, etudiant, enseignant);
+
+        ProfilExterne externe = profilsExternes.findById(u.getId()).orElse(null);
+        if (p.entreprise() != null) {
+            if (externe == null) {
+                externe = profilsExternes.save(new ProfilExterne(u, p.entreprise(), p.fonction()));
+            } else {
+                externe.modifier(p.entreprise(), p.fonction());
+            }
+        } else if (externe != null) {
+            profilsExternes.delete(externe);
+            externe = null;
+        }
+        return CompteVue.de(u, etudiant, enseignant, externe);
     }
 
     private CompteVue vue(Utilisateur u) {
         return CompteVue.de(u, profilsEtudiants.findById(u.getId()).orElse(null),
-                profilsEnseignants.findById(u.getId()).orElse(null));
+                profilsEnseignants.findById(u.getId()).orElse(null),
+                profilsExternes.findById(u.getId()).orElse(null));
     }
 
     private Utilisateur utilisateur(Long id) {
@@ -245,7 +269,7 @@ public class CompteService {
     }
 
     private record ProfilValide(String matricule, Filiere filiere, String grade, Departement departement,
-            int capacite) {
-        static final ProfilValide AUCUN = new ProfilValide(null, null, null, null, 0);
+            int capacite, String entreprise, String fonction) {
+        static final ProfilValide AUCUN = new ProfilValide(null, null, null, null, 0, null, null);
     }
 }

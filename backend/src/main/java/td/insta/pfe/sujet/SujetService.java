@@ -14,6 +14,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.compte.ProfilExterne;
+import td.insta.pfe.compte.ProfilExterneRepository;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.FiliereRepository;
 import td.insta.pfe.sujet.SujetDtos.DemandeSujet;
@@ -43,15 +45,18 @@ public class SujetService {
     private final UtilisateurRepository utilisateurs;
     private final ApplicationEventPublisher evenements;
     private final CatalogueService catalogue;
+    private final ProfilExterneRepository profilsExternes;
 
     public SujetService(SujetRepository sujets, FiliereRepository filieres, AnneeUniversitaireRepository annees,
-            UtilisateurRepository utilisateurs, ApplicationEventPublisher evenements, CatalogueService catalogue) {
+            UtilisateurRepository utilisateurs, ApplicationEventPublisher evenements, CatalogueService catalogue,
+            ProfilExterneRepository profilsExternes) {
         this.sujets = sujets;
         this.filieres = filieres;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
         this.evenements = evenements;
         this.catalogue = catalogue;
+        this.profilsExternes = profilsExternes;
     }
 
     /** Décision prise sur un sujet : l'e-mail à l'auteur part après la validation de la transaction. */
@@ -65,13 +70,29 @@ public class SujetService {
                 "Aucune année universitaire n'est active : l'administrateur doit d'abord en ouvrir une."));
         Utilisateur auteur = utilisateurs.findById(auteurId).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-        Sujet sujet = sujets.save(new Sujet(auteur, annee, contenu(d)));
-        return SujetVue.de(sujet, AUTEUR);
+        String entreprise = entrepriseDe(auteur);
+        Sujet sujet = new Sujet(auteur, annee, contenu(d));
+        sujet.rattacherEntreprise(entreprise);
+        return SujetVue.de(sujets.save(sujet), AUTEUR);
+    }
+
+    /**
+     * Entreprise d'un encadrant externe, lue sur son profil (US-19) ; null pour un enseignant.
+     * Sans profil, le sujet ne dirait pas d'où il vient : la proposition est refusée.
+     */
+    private String entrepriseDe(Utilisateur auteur) {
+        if (auteur.getRole() != Role.ENCADRANT_EXTERNE) {
+            return null;
+        }
+        return profilsExternes.findById(auteur.getId()).map(ProfilExterne::getEntreprise)
+                .orElseThrow(() -> conflit("Votre compte n'indique pas votre entreprise : "
+                        + "demandez à l'administrateur de la renseigner."));
     }
 
     /** Corrige un brouillon ou un sujet refusé (US-15, BF-02). */
     public SujetVue modifier(Long id, DemandeSujet d, Long auteurId) {
         Sujet sujet = modifiablePar(id, auteurId);
+        sujet.rattacherEntreprise(entrepriseDe(sujet.getAuteur()));
         sujet.modifier(contenu(d));
         return vue(sujet, auteurId);
     }
