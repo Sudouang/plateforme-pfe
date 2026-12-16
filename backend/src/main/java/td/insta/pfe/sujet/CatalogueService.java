@@ -153,7 +153,7 @@ public class CatalogueService {
     }
 
     /** Minuscules, sans accents ni espaces en trop : « Énergie  Solaire » → « energie solaire ». */
-    static String normaliser(String texte) {
+    public static String normaliser(String texte) {
         if (texte == null) {
             return "";
         }

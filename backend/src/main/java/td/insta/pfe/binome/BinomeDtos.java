@@ -1,0 +1,43 @@
+package td.insta.pfe.binome;
+
+import java.time.Instant;
+import java.util.List;
+
+import jakarta.validation.constraints.NotNull;
+import td.insta.pfe.compte.ProfilEtudiant;
+import td.insta.pfe.utilisateur.Utilisateur;
+
+/** Échanges de l'API des binômes (US-20). */
+public final class BinomeDtos {
+
+    private BinomeDtos() {
+    }
+
+    public record DemandeInvitation(@NotNull Long etudiantId) {
+    }
+
+    /** Un étudiant, tel que ses camarades le voient. */
+    public record Etudiant(Long id, String prenom, String nom, String matricule) {
+
+        static Etudiant de(ProfilEtudiant p) {
+            Utilisateur u = p.getUtilisateur();
+            return new Etudiant(u.getId(), u.getPrenom(), u.getNom(), p.getMatricule());
+        }
+
+        static Etudiant de(Utilisateur u) {
+            return new Etudiant(u.getId(), u.getPrenom(), u.getNom(), null);
+        }
+    }
+
+    /** Invitation vue par son auteur (avec l'invité) ou par l'invité (avec l'auteur). */
+    public record InvitationVue(Long id, Etudiant etudiant, Instant dateEnvoi) {
+    }
+
+    /**
+     * État de l'étudiant connecté : membres de son groupe (lui compris), invitation qu'il attend
+     * en retour et invitations qu'il a reçues.
+     */
+    public record MonBinome(String annee, String filiere, List<Etudiant> membres, boolean complet,
+            InvitationVue invitationEnvoyee, List<InvitationVue> invitationsRecues) {
+    }
+}

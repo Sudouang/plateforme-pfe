@@ -64,6 +64,12 @@ export const routes: Routes = [
     title: 'Catalogue des sujets – Plateforme PFE',
   },
   {
+    path: 'binome',
+    loadComponent: () => import('./binome/binome').then((m) => m.Binome),
+    canActivate: [roleGuard('ETUDIANT')],
+    title: 'Mon binôme – Plateforme PFE',
+  },
+  {
     path: 'sujets/a-valider',
     loadComponent: () => import('./sujets/sujets-a-valider').then((m) => m.SujetsAValider),
     canActivate: [roleGuard('RESPONSABLE')],

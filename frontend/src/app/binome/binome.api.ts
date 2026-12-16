@@ -1,0 +1,60 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+
+/** Un étudiant tel que ses camarades le voient (le matricule n'est fourni que dans la recherche). */
+export interface Etudiant {
+  id: number;
+  prenom: string;
+  nom: string;
+  matricule: string | null;
+}
+
+export interface InvitationVue {
+  id: number;
+  /** L'invité pour une invitation envoyée, l'auteur pour une invitation reçue. */
+  etudiant: Etudiant;
+  dateEnvoi: string;
+}
+
+/** État du binôme de l'étudiant connecté (US-20). */
+export interface MonBinome {
+  annee: string;
+  filiere: string;
+  membres: Etudiant[];
+  complet: boolean;
+  invitationEnvoyee: InvitationVue | null;
+  invitationsRecues: InvitationVue[];
+}
+
+@Injectable({ providedIn: 'root' })
+export class BinomeApi {
+  private readonly http = inject(HttpClient);
+
+  etat(): Observable<MonBinome> {
+    return this.http.get<MonBinome>('/api/binome');
+  }
+
+  camarades(): Observable<Etudiant[]> {
+    return this.http.get<Etudiant[]>('/api/binome/camarades');
+  }
+
+  inviter(etudiantId: number): Observable<MonBinome> {
+    return this.http.post<MonBinome>('/api/binome/invitation', { etudiantId });
+  }
+
+  annuler(): Observable<MonBinome> {
+    return this.http.delete<MonBinome>('/api/binome/invitation');
+  }
+}
+
+/** Minuscules, sans accents ni espaces en trop, pour chercher « fatime » dans « Fatimé ». */
+export function normaliser(texte: string): string {
+  return texte
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(' ')
+    .filter((m) => m !== '')
+    .join(' ');
+}

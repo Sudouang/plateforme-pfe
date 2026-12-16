@@ -1,0 +1,96 @@
+<div class="entete">
+  <div>
+    <h1>Mon binôme</h1>
+    <p>
+      Un PFE se réalise seul ou en binôme, avec un camarade de votre filière.
+      @if (etat(); as e) {
+        Année {{ e.annee }}, filière {{ e.filiere }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (etat(); as e) {
+  <section class="bloc carte" aria-labelledby="titre-groupe">
+    <h2 id="titre-groupe">Mon groupe</h2>
+    @if (e.complet) {
+      <p class="membres">
+        <mat-icon aria-hidden="true">group</mat-icon>
+        Vous formez un binôme :
+        @for (m of e.membres; track m.id; let dernier = $last) {
+          <strong>{{ m.prenom }} {{ m.nom }}</strong
+          >{{ dernier ? '.' : ' et ' }}
+        }
+      </p>
+    } @else if (e.invitationEnvoyee; as invitation) {
+      <p class="membres">
+        <mat-icon aria-hidden="true">schedule_send</mat-icon>
+        <span>
+          Invitation envoyée à
+          <strong>{{ invitation.etudiant.prenom }} {{ invitation.etudiant.nom }}</strong>
+          le {{ invitation.dateEnvoi | date: "d MMMM y 'à' HH:mm" }}, en attente de sa réponse.
+        </span>
+      </p>
+      <div class="actions">
+        <button mat-stroked-button type="button" (click)="annuler()" [disabled]="envoi()">
+          Annuler l'invitation
+        </button>
+      </div>
+    } @else {
+      <p class="membres">
+        <mat-icon aria-hidden="true">person</mat-icon>
+        Vous êtes seul pour l'instant. Invitez un camarade de la filière {{ e.filiere }} pour former
+        un binôme.
+      </p>
+      <form class="invitation" (submit)="$event.preventDefault(); inviter()">
+        <mat-form-field appearance="fill" class="champ">
+          <mat-label>Camarade à inviter</mat-label>
+          <input
+            matInput
+            id="camarade"
+            [value]="recherche()"
+            (input)="saisir($any($event.target).value)"
+            [matAutocomplete]="liste"
+            autocomplete="off"
+          />
+          <mat-hint
+            >Nom, prénom ou matricule. Seuls les camarades sans binôme apparaissent.</mat-hint
+          >
+          <mat-autocomplete #liste="matAutocomplete" (optionSelected)="choisir($event)">
+            @for (c of proposes(); track c.id) {
+              <mat-option [value]="c">
+                {{ c.prenom }} {{ c.nom }} <span class="matricule">· {{ c.matricule }}</span>
+              </mat-option>
+            } @empty {
+              <mat-option disabled>Aucun camarade disponible</mat-option>
+            }
+          </mat-autocomplete>
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="!choisi() || envoi()">
+          <mat-icon>send</mat-icon> Envoyer l'invitation
+        </button>
+      </form>
+    }
+  </section>
+
+  <section class="bloc carte" aria-labelledby="titre-recues">
+    <h2 id="titre-recues">Invitations reçues</h2>
+    @for (i of e.invitationsRecues; track i.id) {
+      <p class="recue">
+        <mat-icon aria-hidden="true">mail</mat-icon>
+        <span>
+          <strong>{{ i.etudiant.prenom }} {{ i.etudiant.nom }}</strong> vous invite à former un
+          binôme · {{ i.dateEnvoi | date: 'd MMM y' }}
+        </span>
+      </p>
+    } @empty {
+      <p class="vide">Aucune invitation reçue.</p>
+    }
+  </section>
+}
