@@ -40,6 +40,7 @@ const ouverts: MesVoeux = {
   modifiePar: null,
   modifieLe: null,
   proposables: [a, b, c, d, e, f],
+  sujetAffecte: null,
 };
 
 function bouton(el: HTMLElement, libelle: string): HTMLButtonElement | undefined {
@@ -202,5 +203,23 @@ describe('Voeux', () => {
     fixture.detectChanges();
     expect(titres(el)).toEqual(['Bibliothèque numérique']);
     expect(el.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('affiche le sujet attribué une fois l’affectation publiée', () => {
+    const fixture = ouvrir({
+      ...ouverts,
+      ouverts: false,
+      sujetAffecte: { ...b, encadrant: 'Nour Hissein', entreprise: 'Exemple Services SARL' },
+    });
+    const el = fixture.nativeElement as HTMLElement;
+    const encart = el.querySelector('.sujet-affecte')!;
+    expect(encart.textContent).toContain('Votre sujet de PFE');
+    expect(encart.querySelector('a')!.textContent).toContain('Bibliothèque numérique');
+    expect(encart.textContent).toContain('Encadrant : Nour Hissein (Exemple Services SARL)');
+  });
+
+  it('n’affiche pas d’encart sans sujet attribué', () => {
+    const el = ouvrir(ouverts).nativeElement as HTMLElement;
+    expect(el.querySelector('.sujet-affecte')).toBeNull();
   });
 });

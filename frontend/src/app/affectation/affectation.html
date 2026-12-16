@@ -5,7 +5,8 @@
       Une fois la date limite des vœux passée, lancez l'affectation de la filière. Les groupes
       passent du mieux classé au moins bien classé, selon leur moyenne (celle des deux membres pour
       un binôme), et chacun reçoit son meilleur vœu encore libre, dans la limite de la capacité
-      d'encadrement des enseignants.
+      d'encadrement des enseignants. Ajustez ensuite le résultat si besoin, puis publiez-le : les
+      projets sont créés et étudiants et encadrants prévenus par e-mail.
       @if (filieres(); as f) {
         Année {{ f.annee }}.
       }
@@ -59,7 +60,16 @@
                   @if (x.nonAffectes) {
                     <span class="manquant">{{ x.nonAffectes }} sans sujet</span>
                   }
-                  <span class="decision">le {{ x.lanceeLe | date: "d MMMM y 'à' HH:mm" }}</span>
+                  @if (x.publieeLe) {
+                    <span class="decision"
+                      ><span class="statut">Publiée</span> le
+                      {{ x.publieeLe | date: "d MMMM y 'à' HH:mm" }}</span
+                    >
+                  } @else {
+                    <span class="decision"
+                      >lancée le {{ x.lanceeLe | date: "d MMMM y 'à' HH:mm" }}</span
+                    >
+                  }
                 } @else {
                   <span class="secondaire">Pas encore lancée</span>
                 }
@@ -148,6 +158,16 @@
                 <mat-icon>play_arrow</mat-icon>
                 {{ r.lancement ? "Relancer l'affectation" : "Lancer l'affectation" }}
               </button>
+              @if (r.lancement && !r.publication) {
+                <button
+                  mat-stroked-button
+                  type="button"
+                  (click)="publier()"
+                  [disabled]="publication() || ajustement()"
+                >
+                  <mat-icon>send</mat-icon> Publier l'affectation
+                </button>
+              }
               @if (r.lancement; as l) {
                 <span class="secondaire">
                   Lancée par {{ l.lanceePar }} le {{ l.lanceeLe | date: "d MMMM y 'à' HH:mm" }},
@@ -155,6 +175,15 @@
                 </span>
               }
             </div>
+
+            @if (r.publication; as p) {
+              <p class="publiee" role="status">
+                <mat-icon aria-hidden="true">check_circle</mat-icon>
+                Publiée par {{ p.publieePar }} le {{ p.publieeLe | date: "d MMMM y 'à' HH:mm" }} :
+                les projets sont créés et chacun a été prévenu. L'affectation ne se relance plus ;
+                chaque ajustement s'applique tout de suite et est notifié par e-mail.
+              </p>
+            }
 
             @if (bilan(); as b) {
               <div class="chiffres">
@@ -178,6 +207,7 @@
                       <th scope="col">Moyenne</th>
                       <th scope="col">Sujet obtenu</th>
                       <th scope="col">Vœu</th>
+                      <th scope="col"><span class="invisible">Actions</span></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -198,16 +228,83 @@
                             <span class="decision"
                               >{{ s.encadrant }}{{ s.entreprise ? ' – ' + s.entreprise : '' }}</span
                             >
+                          } @else if (l.manuel) {
+                            <span class="manquant">Sujet retiré</span>
                           } @else {
                             <span class="manquant">Aucun de ses vœux n'était encore libre</span>
+                          }
+                          @if (edition() === l.groupeId) {
+                            <div class="edition">
+                              <select
+                                [value]="choix()"
+                                (change)="choix.set($any($event.target).value)"
+                                [attr.aria-label]="'Nouveau sujet du groupe n° ' + l.ordre"
+                              >
+                                <option value="">Choisir un sujet libre…</option>
+                                @for (s of compatibles(l); track s.id) {
+                                  <option [value]="s.id">
+                                    {{ s.titre }} — {{ s.encadrant
+                                    }}{{
+                                      s.placesRestantes === null
+                                        ? ''
+                                        : ' (' +
+                                          (s.placesRestantes > 0
+                                            ? s.placesRestantes +
+                                              ' place' +
+                                              (s.placesRestantes > 1 ? 's' : '')
+                                            : 'complet') +
+                                          ')'
+                                    }}
+                                  </option>
+                                }
+                                @if (l.sujet) {
+                                  <option value="aucun">Aucun sujet (retirer le sien)</option>
+                                }
+                              </select>
+                              <button
+                                mat-flat-button
+                                type="button"
+                                (click)="ajuster(l)"
+                                [disabled]="choix() === '' || ajustement()"
+                              >
+                                Appliquer
+                              </button>
+                              <button mat-button type="button" (click)="annulerEdition()">
+                                Annuler
+                              </button>
+                              @if (compatibles(l).length === 0) {
+                                <span class="decision"
+                                  >Aucun sujet libre ne convient à ce groupe.</span
+                                >
+                              }
+                            </div>
                           }
                         </td>
                         <td>
                           @if (l.rangVoeu) {
                             {{ ordinal(l.rangVoeu) }} sur {{ l.nbVoeux }}
+                          } @else if (l.sujet) {
+                            <span class="etiquette">hors vœux</span>
                           } @else {
                             —
                           }
+                          @if (l.manuel) {
+                            <span class="etiquette">ajusté</span>
+                          }
+                          @if (l.depassement) {
+                            <span class="etiquette alerte-capacite">capacité dépassée</span>
+                          }
+                        </td>
+                        <td class="boutons">
+                          <button
+                            mat-stroked-button
+                            type="button"
+                            (click)="editer(l)"
+                            [disabled]="edition() === l.groupeId || ajustement()"
+                            [attr.aria-label]="'Ajuster le sujet du groupe n° ' + l.ordre"
+                          >
+                            Ajuster
+                          </button>
                         </td>
                       </tr>
                     }

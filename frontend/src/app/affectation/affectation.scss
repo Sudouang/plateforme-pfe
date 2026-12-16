@@ -64,3 +64,46 @@ tr.sans-sujet {
     outline-color: #b3261e;
   }
 }
+
+.publiee {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #e8f5ec;
+  color: #1b5e20;
+}
+
+.edition {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+
+  select {
+    max-width: 100%;
+    font: inherit;
+    padding: 6px 8px;
+    border: 1px solid rgb(0 0 0 / 30%);
+    border-radius: 6px;
+  }
+}
+
+.etiquette {
+  display: inline-block;
+  margin: 2px 4px 0 0;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: #eef2fb;
+  color: #1f3c88;
+  font-size: 0.8em;
+  white-space: nowrap;
+
+  &.alerte-capacite {
+    background: #fdecea;
+    color: #8c1d18;
+  }
+}

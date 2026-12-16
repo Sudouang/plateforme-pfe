@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -25,13 +26,16 @@ import td.insta.pfe.affectation.AffectationDtos.FiliereAffectation;
 import td.insta.pfe.affectation.AffectationDtos.Filieres;
 import td.insta.pfe.affectation.AffectationDtos.Lancement;
 import td.insta.pfe.affectation.AffectationDtos.LigneAffectation;
+import td.insta.pfe.affectation.AffectationDtos.Publication;
 import td.insta.pfe.affectation.AffectationDtos.ResultatAffectation;
 import td.insta.pfe.affectation.AffectationDtos.SujetAffecte;
+import td.insta.pfe.affectation.AffectationDtos.SujetLibre;
 import td.insta.pfe.affectation.AlgorithmeAffectation.Candidat;
 import td.insta.pfe.affectation.AlgorithmeAffectation.Choix;
 import td.insta.pfe.affectation.AlgorithmeAffectation.Offre;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.binome.BinomeInterditRepository;
 import td.insta.pfe.binome.Groupe;
 import td.insta.pfe.binome.MembreGroupe;
 import td.insta.pfe.commun.Formats;
@@ -89,13 +93,15 @@ public class AffectationService {
     private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
+    private final BinomeInterditRepository interdits;
     private final SecureRandom hasard = new SecureRandom();
 
     public AffectationService(CampagneAffectationRepository campagnes, AffectationRepository affectations,
             ListeVoeuxRepository listes, CalendrierVoeuxRepository calendriers, SujetRepository sujets,
             MoyenneEtudiantRepository moyennes, ProfilEtudiantRepository profilsEtudiants,
             ProfilEnseignantRepository profilsEnseignants, PerimetreFilieres perimetre,
-            AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs) {
+            AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
+            BinomeInterditRepository interdits) {
         this.campagnes = campagnes;
         this.affectations = affectations;
         this.listes = listes;
@@ -107,6 +113,7 @@ public class AffectationService {
         this.perimetre = perimetre;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
+        this.interdits = interdits;
     }
 
     @Transactional(readOnly = true)
@@ -127,7 +134,8 @@ public class AffectationService {
             long[] bilan = campagne == null ? new long[2] : bilans.getOrDefault(campagne.getId(), new long[2]);
             return new FiliereAffectation(f.getId(), f.getCode(), f.getNom(), c == null ? null : c.getDateLimite(),
                     CalendrierVoeuxService.clos(c), avecVoeux.getOrDefault(f.getId(), 0L),
-                    campagne == null ? null : campagne.getLanceeLe(), bilan[0], bilan[1] - bilan[0]);
+                    campagne == null ? null : campagne.getLanceeLe(), bilan[0], bilan[1] - bilan[0],
+                    campagne == null ? null : campagne.getPublieeLe());
         }).toList());
     }
 
@@ -142,6 +150,11 @@ public class AffectationService {
         long debut = System.nanoTime();
         Filiere filiere = perimetre.filiere(utilisateurId, filiereId);
         AnneeUniversitaire annee = annees.verrouiller(anneeActive().getId()).orElseThrow();
+        if (campagnes.findByFiliereIdAndAnneeId(filiereId, annee.getId()).filter(CampagneAffectation::estPubliee)
+                .isPresent()) {
+            throw conflit("L'affectation de " + filiere.getCode() + " est publiée : elle ne se relance plus. "
+                    + "Ajustez les groupes un par un.");
+        }
         CalendrierVoeux calendrier = calendriers.findByFiliereIdAndAnneeId(filiereId, annee.getId()).orElse(null);
         if (calendrier == null) {
             throw conflit("Fixez d'abord la date limite des vœux de " + filiere.getCode()
@@ -189,10 +202,17 @@ public class AffectationService {
         return resultat(filiere, annee);
     }
 
-    /** Les vœux rouvrent : l'affectation lancée sur les anciens ne vaut plus. */
+    /**
+     * Les vœux rouvrent : l'affectation lancée sur les anciens ne vaut plus. Une affectation publiée
+     * a créé des projets : les vœux ne rouvrent plus (l'exception annule le changement de date).
+     */
     @EventListener
     public void voeuxRouverts(VoeuxRouverts e) {
         campagnes.findByFiliereIdAndAnneeId(e.filiereId(), e.anneeId()).ifPresent(c -> {
+            if (c.estPubliee()) {
+                throw conflit("L'affectation de " + c.getFiliere().getCode()
+                        + " est publiée : les vœux ne peuvent plus être rouverts.");
+            }
             campagnes.delete(c);
             campagnes.flush();
         });
@@ -221,7 +241,8 @@ public class AffectationService {
         return new Offre(ouverts.stream().map(Sujet::getId).collect(Collectors.toSet()), encadrants, places);
     }
 
-    private ResultatAffectation resultat(Filiere filiere, AnneeUniversitaire annee) {
+    /** Résultat de l'affectation de la filière, tel que la page du responsable l'affiche. */
+    ResultatAffectation resultat(Filiere filiere, AnneeUniversitaire annee) {
         CalendrierVoeux calendrier = calendriers.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId())
                 .orElse(null);
         List<ListeVoeux> candidates = listesNonVides(filiere.getId(), annee);
@@ -234,19 +255,63 @@ public class AffectationService {
         Lancement lancement = campagne == null ? null
                 : new Lancement(nomComplet(campagne.getLanceePar()), campagne.getLanceeLe(), campagne.getGraine(),
                         campagne.getDureeMs());
-        List<LigneAffectation> lignes = campagne == null ? List.of()
-                : affectations.findByCampagneIdOrderByOrdre(campagne.getId()).stream()
-                        .map(a -> new LigneAffectation(a.getOrdre(), a.getGroupe().getId(),
-                                membres(a.getGroupe(), etudiants), a.getMoyenne(), sujet(a.getSujet()),
-                                a.getRangVoeu(), nbVoeux.getOrDefault(a.getGroupe().getId(), 0)))
-                        .toList();
+        Publication publication = campagne == null || !campagne.estPubliee() ? null
+                : new Publication(nomComplet(campagne.getPublieePar()), campagne.getPublieeLe());
+        List<Affectation> obtenues = campagne == null ? List.of()
+                : affectations.findByCampagneIdOrderByOrdre(campagne.getId());
+        List<Sujet> libres = sujetsLibres(filiere, annee);
+        Set<Long> auteurs = new HashSet<>();
+        obtenues.stream().filter(a -> a.getSujet() != null).forEach(a -> auteurs.add(a.getSujet().getAuteur().getId()));
+        libres.forEach(l -> auteurs.add(l.getAuteur().getId()));
+        Map<Long, Integer> capacites = capacites(auteurs);
+        Map<Long, Long> confies = encadrements(annee);
+        List<LigneAffectation> lignes = obtenues.stream().map(a -> {
+            Long encadrant = a.getSujet() == null ? null : a.getSujet().getAuteur().getId();
+            boolean depassement = encadrant != null && capacites.containsKey(encadrant)
+                    && confies.getOrDefault(encadrant, 0L) > capacites.get(encadrant);
+            return new LigneAffectation(a.getOrdre(), a.getGroupe().getId(), membres(a.getGroupe(), etudiants),
+                    a.getMoyenne(), sujet(a.getSujet()), a.getRangVoeu(),
+                    nbVoeux.getOrDefault(a.getGroupe().getId(), 0), a.isManuel(), depassement);
+        }).toList();
+        List<SujetLibre> sujetsLibres = libres.stream().map(l -> {
+            Long encadrant = l.getAuteur().getId();
+            Integer places = capacites.containsKey(encadrant)
+                    ? (int) Math.max(0, capacites.get(encadrant) - confies.getOrDefault(encadrant, 0L))
+                    : null;
+            return new SujetLibre(l.getId(), l.getTitre(), l.getNbEtudiants(), encadrant, nomComplet(l.getAuteur()),
+                    l.getEntreprise(), places);
+        }).toList();
         Set<Long> avecVoeux = candidates.stream().flatMap(l -> l.getGroupe().getMembres().stream())
                 .map(m -> m.getEtudiant().getId()).collect(Collectors.toSet());
         List<Etudiant> sansVoeux = etudiants.values().stream().filter(p -> !avecVoeux.contains(p.getId()))
                 .sorted(ORDRE_ALPHABETIQUE).map(AffectationService::etudiant).toList();
         return new ResultatAffectation(annee.getLibelle(), filiere.getId(), filiere.getCode(), filiere.getNom(),
                 calendrier == null ? null : calendrier.getDateLimite(), CalendrierVoeuxService.clos(calendrier),
-                candidates.size(), manquantes(candidates, notes, etudiants), lancement, lignes, sansVoeux);
+                candidates.size(), manquantes(candidates, notes, etudiants), lancement, publication, lignes, sansVoeux,
+                interdits.existsByFiliereIdAndAnneeId(filiere.getId(), annee.getId()), sujetsLibres);
+    }
+
+    /** Sujets validés de la filière que personne n'a obtenus cette année, par titre. */
+    List<Sujet> sujetsLibres(Filiere filiere, AnneeUniversitaire annee) {
+        Set<Long> pris = new HashSet<>(affectations.sujetsPris(annee.getId()));
+        return sujets.catalogue(annee.getId(), filiere.getId()).stream().filter(s -> !pris.contains(s.getId()))
+                .sorted(Comparator.comparing((Sujet s) -> Textes.normaliser(s.getTitre()))).toList();
+    }
+
+    /** Capacité d'encadrement de ceux de ces auteurs qui sont enseignants ; les autres n'ont pas de limite. */
+    Map<Long, Integer> capacites(Collection<Long> auteurs) {
+        if (auteurs.isEmpty()) {
+            return Map.of();
+        }
+        return profilsEnseignants.findByIdIn(auteurs).stream()
+                .collect(Collectors.toMap(ProfilEnseignant::getId, ProfilEnseignant::getCapaciteEncadrement));
+    }
+
+    /** Projets confiés cette année à chaque encadrant, toutes filières. */
+    Map<Long, Long> encadrements(AnneeUniversitaire annee) {
+        Map<Long, Long> confies = new HashMap<>();
+        affectations.encadrements(annee.getId()).forEach(e -> confies.put((Long) e[0], (Long) e[1]));
+        return confies;
     }
 
     private List<ListeVoeux> listesNonVides(Long filiereId, AnneeUniversitaire annee) {
@@ -311,18 +376,19 @@ public class AffectationService {
 
     private static SujetAffecte sujet(Sujet s) {
         return s == null ? null
-                : new SujetAffecte(s.getId(), s.getTitre(), nomComplet(s.getAuteur()), s.getEntreprise());
+                : new SujetAffecte(s.getId(), s.getTitre(), s.getAuteur().getId(), nomComplet(s.getAuteur()),
+                        s.getEntreprise());
     }
 
-    private static String nomComplet(Utilisateur u) {
+    static String nomComplet(Utilisateur u) {
         return u.getPrenom() + " " + u.getNom();
     }
 
-    private AnneeUniversitaire anneeActive() {
+    AnneeUniversitaire anneeActive() {
         return annees.findByActiveTrue().orElseThrow(() -> conflit("Aucune année universitaire n'est active."));
     }
 
-    private static ResponseStatusException conflit(String message) {
+    static ResponseStatusException conflit(String message) {
         return new ResponseStatusException(HttpStatus.CONFLICT, message);
     }
 }

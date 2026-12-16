@@ -22,7 +22,8 @@ import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
  * Dernier lancement de l'affectation d'une filière pour une année (US-23). Relancer remplace le
- * précédent. La graine du tirage au sort est gardée pour rejouer et justifier le résultat.
+ * précédent, tant qu'elle n'est pas publiée (US-24). La graine du tirage au sort est gardée pour
+ * rejouer et justifier le résultat.
  */
 @Entity
 @Table(name = "campagne_affectation")
@@ -53,6 +54,13 @@ public class CampagneAffectation {
     @Column(name = "duree_ms", nullable = false)
     private long dureeMs;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "publiee_par")
+    private Utilisateur publieePar;
+
+    @Column(name = "publiee_le")
+    private Instant publieeLe;
+
     @OneToMany(mappedBy = "campagne", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordre")
     private List<Affectation> affectations = new ArrayList<>();
@@ -74,6 +82,16 @@ public class CampagneAffectation {
 
     void terminer(long dureeMs) {
         this.dureeMs = dureeMs;
+    }
+
+    /** Publication (US-24) : les projets sont créés ; on n'ajuste plus qu'un groupe à la fois. */
+    void publier(Utilisateur responsable) {
+        this.publieePar = responsable;
+        this.publieeLe = Instant.now();
+    }
+
+    public boolean estPubliee() {
+        return publieeLe != null;
     }
 
     public Long getId() {
@@ -102,6 +120,14 @@ public class CampagneAffectation {
 
     public long getDureeMs() {
         return dureeMs;
+    }
+
+    public Utilisateur getPublieePar() {
+        return publieePar;
+    }
+
+    public Instant getPublieeLe() {
+        return publieeLe;
     }
 
     public List<Affectation> getAffectations() {

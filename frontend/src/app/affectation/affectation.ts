@@ -10,9 +10,11 @@ import {
   AffectationApi,
   FiliereAffectation,
   FilieresAffectation,
+  LigneAffectation,
   MoyenneEtudiant,
   Moyennes,
   ResultatAffectation,
+  SujetLibre,
 } from './affectation.api';
 import { DonneesImportMoyennes, ImportMoyennesDialog } from './import-moyennes-dialog';
 
@@ -34,10 +36,20 @@ export function lireMoyenne(texte: string): number | null | undefined {
   return n <= 20 ? n : undefined;
 }
 
+/** Sujets libres qui conviennent à un groupe de cette taille (US-24). */
+export function sujetsCompatibles(
+  libres: SujetLibre[],
+  taille: number,
+  binomesInterdits: boolean,
+): SujetLibre[] {
+  return libres.filter((s) => s.nbEtudiants === taille || (binomesInterdits && taille === 1));
+}
+
 /**
- * « Affectation » (US-23) : pour chaque filière de son périmètre, le responsable (ou
+ * « Affectation » (US-23, US-24) : pour chaque filière de son périmètre, le responsable (ou
  * l'administrateur) saisit ou importe les moyennes, puis lance l'affectation une fois les vœux
- * clos. Les groupes passent par ordre de mérite et reçoivent leur meilleur vœu encore libre.
+ * clos. Les groupes passent par ordre de mérite et reçoivent leur meilleur vœu encore libre. Il
+ * ajuste ensuite le résultat groupe par groupe, puis le publie : projets créés, chacun prévenu.
  */
 @Component({
   selector: 'app-affectation',
@@ -62,6 +74,11 @@ export class Affectation implements OnInit {
   /** Moyenne tapée par étudiant, avant enregistrement. */
   protected readonly saisies = signal<Record<number, string>>({});
   protected readonly envoi = signal<number | null>(null);
+  /** Groupe dont le sujet est en cours d'ajustement, et le choix fait (« aucun » : le retirer). */
+  protected readonly edition = signal<number | null>(null);
+  protected readonly choix = signal<string>('');
+  protected readonly ajustement = signal(false);
+  protected readonly publication = signal(false);
 
   protected readonly bilan = computed(() => {
     const r = this.resultat();
@@ -78,7 +95,13 @@ export class Affectation implements OnInit {
 
   protected readonly peutLancer = computed(() => {
     const r = this.resultat();
-    return !!r && r.voeuxClos && r.groupesAvecVoeux > 0 && r.moyennesManquantes.length === 0;
+    return (
+      !!r &&
+      !r.publication &&
+      r.voeuxClos &&
+      r.groupesAvecVoeux > 0 &&
+      r.moyennesManquantes.length === 0
+    );
   });
 
   protected readonly moyennesSaisies = computed(
@@ -142,11 +165,17 @@ export class Affectation implements OnInit {
     if (!r) {
       return;
     }
+    const ajustes = r.lignes.filter((l) => l.manuel).length;
     if (
       r.lancement &&
       !confirm(
         `Relancer l'affectation de ${r.code} remplace le résultat actuel. ` +
-          'Les ex aequo seront départagés par un nouveau tirage au sort. Continuer ?',
+          'Les ex aequo seront départagés par un nouveau tirage au sort.' +
+          (ajustes
+            ? ` ${ajustes} ajustement${ajustes > 1 ? 's' : ''} manuel${ajustes > 1 ? 's' : ''} ` +
+              `ser${ajustes > 1 ? 'ont' : 'a'} perdu${ajustes > 1 ? 's' : ''}.`
+            : '') +
+          ' Continuer ?',
       )
     ) {
       return;
@@ -167,6 +196,112 @@ export class Affectation implements OnInit {
       },
       error: (e: unknown) => {
         this.lancement.set(false);
+        this.notification.open(messageErreurApi(e), 'Fermer', { duration: 10000 });
+      },
+    });
+  }
+
+  /** Sujets proposés pour ajuster ce groupe. */
+  protected compatibles(l: LigneAffectation): SujetLibre[] {
+    const r = this.resultat();
+    return r ? sujetsCompatibles(r.sujetsLibres, l.membres.length, r.binomesInterdits) : [];
+  }
+
+  protected editer(l: LigneAffectation): void {
+    this.edition.set(l.groupeId);
+    this.choix.set('');
+  }
+
+  protected annulerEdition(): void {
+    this.edition.set(null);
+  }
+
+  /** Applique le choix : un sujet libre, ou « aucun » pour retirer le sujet du groupe. */
+  protected ajuster(l: LigneAffectation): void {
+    const r = this.resultat();
+    const choix = this.choix();
+    if (!r || choix === '') {
+      return;
+    }
+    const sujet = choix === 'aucun' ? null : (r.sujetsLibres.find((s) => s.id === +choix) ?? null);
+    const groupe = l.membres.map((m) => m.nom).join(' et ');
+    let forcer = false;
+    if (sujet && sujet.placesRestantes === 0 && sujet.encadrantId !== l.sujet?.encadrantId) {
+      if (
+        !confirm(
+          `${sujet.encadrant} a atteint sa capacité d'encadrement. ` +
+            `Lui confier quand même « ${sujet.titre} » (${groupe}) ?`,
+        )
+      ) {
+        return;
+      }
+      forcer = true;
+    }
+    if (
+      r.publication &&
+      !confirm(
+        `L'affectation de ${r.code} est publiée : ce changement s'applique tout de suite au projet ` +
+          `de ${groupe} et sera notifié par e-mail aux étudiants et aux encadrants concernés. ` +
+          'Continuer ?',
+      )
+    ) {
+      return;
+    }
+    this.ajustement.set(true);
+    this.api.ajuster(r.filiereId, l.groupeId, sujet?.id ?? null, forcer).subscribe({
+      next: (nouveau) => {
+        this.ajustement.set(false);
+        this.edition.set(null);
+        this.resultat.set(nouveau);
+        this.charger();
+        this.notification.open(
+          sujet ? `« ${sujet.titre} » attribué à ${groupe}.` : `Sujet retiré à ${groupe}.`,
+          'OK',
+          { duration: 5000 },
+        );
+      },
+      error: (e: unknown) => {
+        this.ajustement.set(false);
+        this.notification.open(messageErreurApi(e), 'Fermer', { duration: 10000 });
+      },
+    });
+  }
+
+  protected publier(): void {
+    const r = this.resultat();
+    const b = this.bilan();
+    if (!r || !b) {
+      return;
+    }
+    const sansSujet = b.nonAffectes
+      ? ` ${b.nonAffectes} groupe${b.nonAffectes > 1 ? 's restent' : ' reste'} sans sujet : ` +
+        `${b.nonAffectes > 1 ? 'ils en seront prévenus' : 'il en sera prévenu'} et vous pourrez ` +
+        'leur attribuer un sujet ensuite.'
+      : '';
+    if (
+      !confirm(
+        `Publier l'affectation de ${r.code} ? ${b.affectes} projet${b.affectes > 1 ? 's' : ''} ` +
+          `ser${b.affectes > 1 ? 'ont' : 'a'} créé${b.affectes > 1 ? 's' : ''} ; étudiants et ` +
+          `encadrants seront prévenus par e-mail.${sansSujet} Une fois publiée, l'affectation ne ` +
+          'pourra plus être relancée : seuls les ajustements groupe par groupe resteront possibles.',
+      )
+    ) {
+      return;
+    }
+    this.publication.set(true);
+    this.api.publier(r.filiereId).subscribe({
+      next: (nouveau) => {
+        this.publication.set(false);
+        this.resultat.set(nouveau);
+        this.charger();
+        this.notification.open(
+          `Affectation de ${nouveau.code} publiée : étudiants et encadrants sont prévenus.`,
+          'OK',
+          { duration: 6000 },
+        );
+      },
+      error: (e: unknown) => {
+        this.publication.set(false);
         this.notification.open(messageErreurApi(e), 'Fermer', { duration: 10000 });
       },
     });

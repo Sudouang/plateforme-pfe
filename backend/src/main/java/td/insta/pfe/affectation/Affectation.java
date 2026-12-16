@@ -16,7 +16,8 @@ import td.insta.pfe.sujet.Sujet;
 
 /**
  * Sort d'un groupe à l'affectation (US-23) : son ordre de passage, la moyenne qui l'a classé et le
- * sujet obtenu avec son rang dans ses vœux. Sans sujet quand aucun de ses vœux n'était libre.
+ * sujet obtenu avec son rang dans ses vœux. Sans sujet quand aucun de ses vœux n'était libre. Le
+ * responsable peut ensuite changer le sujet à la main (US-24).
  */
 @Entity
 @Table(name = "affectation")
@@ -47,6 +48,10 @@ public class Affectation {
     @Column(name = "rang_voeu")
     private Integer rangVoeu;
 
+    /** Sujet choisi à la main par le responsable (US-24). */
+    @Column(nullable = false)
+    private boolean manuel;
+
     protected Affectation() {
         // requis par JPA
     }
@@ -59,6 +64,13 @@ public class Affectation {
         this.moyenne = moyenne;
         this.sujet = sujet;
         this.rangVoeu = rangVoeu;
+    }
+
+    /** Ajustement du responsable : un sujet (ou aucun) et son rang dans les vœux, null s'il n'y figure pas. */
+    void ajuster(Sujet nouveau, Integer rang) {
+        this.sujet = nouveau;
+        this.rangVoeu = nouveau == null ? null : rang;
+        this.manuel = true;
     }
 
     public Long getId() {
@@ -87,5 +99,9 @@ public class Affectation {
 
     public Integer getRangVoeu() {
         return rangVoeu;
+    }
+
+    public boolean isManuel() {
+        return manuel;
     }
 }
