@@ -1,0 +1,66 @@
+.code {
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.decision {
+  display: block;
+  margin-top: 4px;
+  color: rgb(0 0 0 / 60%);
+  font-size: 0.85em;
+}
+
+.secondaire {
+  color: #5b6270;
+}
+
+tr.choisie {
+  background: #f4f7fd;
+}
+
+tr.sans-sujet {
+  background: #fff8ef;
+}
+
+.onglet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.marge {
+  margin: 0 16px 16px;
+}
+
+.info {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #eef2fb;
+  color: #1f3c88;
+}
+
+.lancement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.membre {
+  display: block;
+}
+
+.moyenne {
+  width: 80px;
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid rgb(0 0 0 / 30%);
+  border-radius: 6px;
+
+  &.invalide {
+    border-color: #b3261e;
+    outline-color: #b3261e;
+  }
+}

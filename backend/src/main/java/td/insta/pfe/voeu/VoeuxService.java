@@ -20,6 +20,7 @@ import td.insta.pfe.binome.EvenementsGroupe.BinomeForme;
 import td.insta.pfe.binome.EvenementsGroupe.GroupeVaDisparaitre;
 import td.insta.pfe.binome.Groupe;
 import td.insta.pfe.binome.GroupeRepository;
+import td.insta.pfe.commun.Formats;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
