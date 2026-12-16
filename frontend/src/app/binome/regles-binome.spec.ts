@@ -83,10 +83,15 @@ describe('ReglesBinome', () => {
   });
 
   it("n'envoie rien si le responsable renonce", () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const el = ouvrir().nativeElement as HTMLElement;
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const fixture = ouvrir();
+    const el = fixture.nativeElement as HTMLElement;
     bouton(el, 'Interdire les binômes')!.click();
+    fixture.detectChanges();
+    expect(confirmation).toHaveBeenCalledTimes(1);
     http.expectNone('/api/regles-binome/2');
+    expect(el.textContent).toContain('Autorisés');
+    expect(bouton(el, 'Interdire les binômes')!.disabled).toBe(false);
   });
 
   it('autorise de nouveau les binômes sans confirmation', () => {
