@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-/** État de l'affectation d'une filière (US-23). */
+/** État de l'affectation d'une filière (US-23, US-24). */
 export interface FiliereAffectation {
   filiereId: number;
   code: string;
@@ -14,6 +14,8 @@ export interface FiliereAffectation {
   lanceeLe: string | null;
   affectes: number;
   nonAffectes: number;
+  /** Publication ; null tant que l'affectation n'est pas publiée. */
+  publieeLe: string | null;
 }
 
 export interface FilieresAffectation {
@@ -29,11 +31,26 @@ export interface EtudiantAffecte {
 export interface SujetAffecte {
   id: number;
   titre: string;
+  encadrantId: number;
   encadrant: string;
   entreprise: string | null;
 }
 
-/** Sort d'un groupe : ordre de passage, moyenne, sujet obtenu (null si aucun vœu n'était libre). */
+/** Sujet validé de la filière que personne n'a obtenu ; placesRestantes null : sans limite. */
+export interface SujetLibre {
+  id: number;
+  titre: string;
+  nbEtudiants: number;
+  encadrantId: number;
+  encadrant: string;
+  entreprise: string | null;
+  placesRestantes: number | null;
+}
+
+/**
+ * Sort d'un groupe : ordre de passage, moyenne, sujet obtenu (null si aucun). « manuel » : sujet
+ * ajusté par le responsable ; « depassement » : son encadrant dépasse sa capacité.
+ */
 export interface LigneAffectation {
   ordre: number;
   groupeId: number;
@@ -42,6 +59,13 @@ export interface LigneAffectation {
   sujet: SujetAffecte | null;
   rangVoeu: number | null;
   nbVoeux: number;
+  manuel: boolean;
+  depassement: boolean;
+}
+
+export interface Publication {
+  publieePar: string;
+  publieeLe: string;
 }
 
 export interface Lancement {
@@ -62,8 +86,12 @@ export interface ResultatAffectation {
   /** Étudiants ayant des vœux mais pas de moyenne : ils empêchent le lancement. */
   moyennesManquantes: EtudiantAffecte[];
   lancement: Lancement | null;
+  publication: Publication | null;
   lignes: LigneAffectation[];
   sansVoeux: EtudiantAffecte[];
+  /** Binômes interdits cette année dans la filière : un étudiant seul peut prendre un sujet pour deux. */
+  binomesInterdits: boolean;
+  sujetsLibres: SujetLibre[];
 }
 
 /** Un étudiant de la filière et sa moyenne de l'année (null tant qu'elle n'est pas saisie). */
@@ -122,6 +150,24 @@ export class AffectationApi {
   /** Lance l'affectation, ou la relance : le résultat précédent est remplacé. */
   lancer(filiereId: number): Observable<ResultatAffectation> {
     return this.http.post<ResultatAffectation>(`/api/affectations/${filiereId}/lancement`, null);
+  }
+
+  /** Donne au groupe ce sujet, ou lui retire le sien (null) ; forcer : dépasser la capacité. */
+  ajuster(
+    filiereId: number,
+    groupeId: number,
+    sujetId: number | null,
+    forcer: boolean,
+  ): Observable<ResultatAffectation> {
+    return this.http.put<ResultatAffectation>(
+      `/api/affectations/${filiereId}/groupes/${groupeId}`,
+      { sujetId, forcer },
+    );
+  }
+
+  /** Publie l'affectation : projets créés, étudiants et encadrants prévenus. */
+  publier(filiereId: number): Observable<ResultatAffectation> {
+    return this.http.post<ResultatAffectation>(`/api/affectations/${filiereId}/publication`, null);
   }
 
   moyennes(filiereId: number): Observable<Moyennes> {

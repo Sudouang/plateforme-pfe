@@ -24,6 +24,7 @@ import td.insta.pfe.commun.Formats;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.sujet.Sujet;
 import td.insta.pfe.sujet.SujetRepository;
 import td.insta.pfe.utilisateur.Utilisateur;
@@ -51,11 +52,12 @@ public class VoeuxService {
     private final ProfilEtudiantRepository profils;
     private final AnneeUniversitaireRepository annees;
     private final BinomeInterditRepository interdits;
+    private final ProjetRepository projets;
     private final ApplicationEventPublisher evenements;
 
     public VoeuxService(ListeVoeuxRepository listes, CalendrierVoeuxRepository calendriers, GroupeRepository groupes,
             SujetRepository sujets, ProfilEtudiantRepository profils, AnneeUniversitaireRepository annees,
-            BinomeInterditRepository interdits, ApplicationEventPublisher evenements) {
+            BinomeInterditRepository interdits, ProjetRepository projets, ApplicationEventPublisher evenements) {
         this.listes = listes;
         this.calendriers = calendriers;
         this.groupes = groupes;
@@ -63,6 +65,7 @@ public class VoeuxService {
         this.profils = profils;
         this.annees = annees;
         this.interdits = interdits;
+        this.projets = projets;
         this.evenements = evenements;
     }
 
@@ -84,7 +87,9 @@ public class VoeuxService {
                 calendrier == null ? null : calendrier.getDateLimite(), CalendrierVoeuxService.ouverts(calendrier),
                 taille, camarade(groupe, etudiantId), liste == null ? null : liste.getVersion(), voeux,
                 liste == null ? null : nomComplet(liste.getModifiePar()), liste == null ? null : liste.getModifieLe(),
-                proposables(profil, annee, taille).stream().map(SujetVoeu::de).toList());
+                proposables(profil, annee, taille).stream().map(SujetVoeu::de).toList(),
+                groupe == null ? null : projets.findByGroupeId(groupe.getId()).map(p -> SujetVoeu.de(p.getSujet()))
+                        .orElse(null));
     }
 
     public MesVoeux enregistrer(Long etudiantId, DemandeVoeux demande) {

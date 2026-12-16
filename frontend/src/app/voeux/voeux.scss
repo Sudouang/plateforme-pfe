@@ -106,3 +106,31 @@
     color: #3a4150;
   }
 }
+
+.sujet-affecte {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #e8f5ec;
+  color: #1b5e20;
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 1rem;
+  }
+
+  a {
+    display: block;
+    color: inherit;
+    font-weight: 600;
+  }
+
+  .meta {
+    display: block;
+    color: #2e5e35;
+    font-size: 0.9em;
+  }
+}

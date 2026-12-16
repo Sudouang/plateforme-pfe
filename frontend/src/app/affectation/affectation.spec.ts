@@ -5,12 +5,13 @@ import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Affectation, lireMoyenne, ordinal } from './affectation';
+import { Affectation, lireMoyenne, ordinal, sujetsCompatibles } from './affectation';
 import {
   FiliereAffectation,
   FilieresAffectation,
   Moyennes,
   ResultatAffectation,
+  SujetLibre,
 } from './affectation.api';
 
 registerLocaleData(localeFr);
@@ -25,6 +26,7 @@ const gl: FiliereAffectation = {
   lanceeLe: null,
   affectes: 0,
   nonAffectes: 0,
+  publieeLe: null,
 };
 
 const rt: FiliereAffectation = {
@@ -45,8 +47,31 @@ const pret: ResultatAffectation = {
   groupesAvecVoeux: 2,
   moyennesManquantes: [],
   lancement: null,
+  publication: null,
   lignes: [],
   sansVoeux: [{ nom: 'Ousmane Yaya', matricule: 'GL-006' }],
+  binomesInterdits: false,
+  sujetsLibres: [],
+};
+
+const biblio: SujetLibre = {
+  id: 6,
+  titre: 'Bibliothèque numérique',
+  nbEtudiants: 1,
+  encadrantId: 3,
+  encadrant: 'Hawa Ahmat',
+  entreprise: null,
+  placesRestantes: 1,
+};
+
+const covoit: SujetLibre = {
+  id: 7,
+  titre: 'Plateforme de covoiturage',
+  nbEtudiants: 2,
+  encadrantId: 4,
+  encadrant: 'Moussa Idriss',
+  entreprise: null,
+  placesRestantes: 0,
 };
 
 const affecte: ResultatAffectation = {
@@ -63,9 +88,17 @@ const affecte: ResultatAffectation = {
       groupeId: 10,
       membres: [{ nom: 'Ali Saleh', matricule: 'GL-001' }],
       moyenne: 16,
-      sujet: { id: 5, titre: 'Gestion de stock', encadrant: 'Hawa Ahmat', entreprise: null },
+      sujet: {
+        id: 5,
+        titre: 'Gestion de stock',
+        encadrantId: 3,
+        encadrant: 'Hawa Ahmat',
+        entreprise: null,
+      },
       rangVoeu: 1,
       nbVoeux: 2,
+      manuel: false,
+      depassement: false,
     },
     {
       ordre: 2,
@@ -78,8 +111,16 @@ const affecte: ResultatAffectation = {
       sujet: null,
       rangVoeu: null,
       nbVoeux: 1,
+      manuel: false,
+      depassement: false,
     },
   ],
+  sujetsLibres: [biblio, covoit],
+};
+
+const publie: ResultatAffectation = {
+  ...affecte,
+  publication: { publieePar: 'Brahim Oumar', publieeLe: '2026-03-17T10:00:00Z' },
 };
 
 const moyennes: Moyennes = {
@@ -178,6 +219,7 @@ describe('Affectation', () => {
     const { el } = ouvrir([{ ...gl, lanceeLe: '2026-03-16T09:30:00Z' }], affecte);
     boutonNomme(el, "Relancer l'affectation").click();
     expect(confirmation.mock.calls[0][0]).toContain('remplace le résultat actuel');
+    expect(confirmation.mock.calls[0][0]).not.toContain('ajustement');
     http.expectNone('/api/affectations/1/lancement');
     confirmation.mockRestore();
   });
@@ -254,5 +296,119 @@ describe('Affectation', () => {
     }
     expect(ordinal(1)).toBe('1er');
     expect(ordinal(3)).toBe('3e');
+  });
+
+  it('ajuste un groupe avec un sujet libre de sa taille, en confirmant le dépassement', () => {
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { fixture, el } = ouvrir([{ ...gl, lanceeLe: '2026-03-16T09:30:00Z' }], affecte);
+    (
+      el.querySelector('button[aria-label="Ajuster le sujet du groupe n° 2"]') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    const liste = el.querySelector(
+      'select[aria-label="Nouveau sujet du groupe n° 2"]',
+    ) as HTMLSelectElement;
+    const options = [...liste.options].map((o) => o.textContent!.trim());
+    expect(options).toEqual([
+      'Choisir un sujet libre…',
+      'Plateforme de covoiturage — Moussa Idriss (complet)',
+    ]);
+    liste.value = '7';
+    liste.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    boutonNomme(el, 'Appliquer').click();
+    expect(confirmation.mock.calls[0][0]).toContain(
+      "Moussa Idriss a atteint sa capacité d'encadrement",
+    );
+    const requete = http.expectOne('/api/affectations/1/groupes/11');
+    expect(requete.request.method).toBe('PUT');
+    expect(requete.request.body).toEqual({ sujetId: 7, forcer: true });
+    const lignes = affecte.lignes.map((l) =>
+      l.groupeId === 11
+        ? {
+            ...l,
+            sujet: { ...covoit, encadrantId: 4 },
+            manuel: true,
+            depassement: true,
+          }
+        : l,
+    );
+    requete.flush({ ...affecte, lignes, sujetsLibres: [biblio] });
+    http.expectOne('/api/affectations').flush({ annee: '2025-2026', filieres: [gl] });
+    fixture.detectChanges();
+    const ligne = el.querySelectorAll('table[aria-label="Résultat de l\'affectation"] tbody tr')[1];
+    expect(ligne.textContent).toContain('Plateforme de covoiturage');
+    expect(ligne.textContent).toContain('hors vœux');
+    expect(ligne.textContent).toContain('ajusté');
+    expect(ligne.textContent).toContain('capacité dépassée');
+    expect(el.querySelector('select')).toBeNull();
+    confirmation.mockRestore();
+  });
+
+  it('retire le sujet d’un groupe sans confirmation tant que rien n’est publié', () => {
+    const confirmation = vi.spyOn(window, 'confirm');
+    const { fixture, el } = ouvrir([gl], affecte);
+    (
+      el.querySelector('button[aria-label="Ajuster le sujet du groupe n° 1"]') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    const liste = el.querySelector('select') as HTMLSelectElement;
+    expect([...liste.options].map((o) => o.value)).toEqual(['', '6', 'aucun']);
+    liste.value = 'aucun';
+    liste.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    boutonNomme(el, 'Appliquer').click();
+    expect(confirmation).not.toHaveBeenCalled();
+    expect(http.expectOne('/api/affectations/1/groupes/10').request.body).toEqual({
+      sujetId: null,
+      forcer: false,
+    });
+    confirmation.mockRestore();
+  });
+
+  it('publie l’affectation après confirmation, puis empêche de la relancer', () => {
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { fixture, el } = ouvrir([gl], affecte);
+    boutonNomme(el, "Publier l'affectation").click();
+    const message = confirmation.mock.calls[0][0] as string;
+    expect(message).toContain("Publier l'affectation de GL ? 1 projet sera créé");
+    expect(message).toContain('1 groupe reste sans sujet');
+    expect(message).toContain('ne pourra plus être relancée');
+    const requete = http.expectOne('/api/affectations/1/publication');
+    expect(requete.request.method).toBe('POST');
+    requete.flush(publie);
+    http.expectOne('/api/affectations').flush({
+      annee: '2025-2026',
+      filieres: [{ ...gl, lanceeLe: '2026-03-16T09:30:00Z', publieeLe: '2026-03-17T10:00:00Z' }],
+    });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Publiée par Brahim Oumar le 17 mars 2026');
+    expect(el.textContent).toContain('Publiée le');
+    expect(boutonNomme(el, "Publier l'affectation")).toBeUndefined();
+    expect(boutonNomme(el, "Relancer l'affectation").disabled).toBe(true);
+    confirmation.mockRestore();
+  });
+
+  it('prévient qu’un ajustement après publication s’applique tout de suite', () => {
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { fixture, el } = ouvrir([gl], publie);
+    (
+      el.querySelector('button[aria-label="Ajuster le sujet du groupe n° 1"]') as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    const liste = el.querySelector('select') as HTMLSelectElement;
+    liste.value = '6';
+    liste.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    boutonNomme(el, 'Appliquer').click();
+    expect(confirmation.mock.calls[0][0]).toContain("est publiée : ce changement s'applique");
+    http.expectNone('/api/affectations/1/groupes/10');
+    confirmation.mockRestore();
+  });
+
+  it('propose à un étudiant seul les sujets pour deux si les binômes sont interdits', () => {
+    expect(sujetsCompatibles([biblio, covoit], 1, false)).toEqual([biblio]);
+    expect(sujetsCompatibles([biblio, covoit], 1, true)).toEqual([biblio, covoit]);
+    expect(sujetsCompatibles([biblio, covoit], 2, true)).toEqual([covoit]);
   });
 });

@@ -18,6 +18,19 @@
 }
 
 @if (etat(); as e) {
+  @if (e.sujetAffecte; as s) {
+    <div class="sujet-affecte" role="region" aria-labelledby="titre-sujet-affecte">
+      <mat-icon aria-hidden="true">assignment_turned_in</mat-icon>
+      <div>
+        <h2 id="titre-sujet-affecte">Votre sujet de PFE</h2>
+        <a [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
+        <span class="meta"
+          >Encadrant : {{ s.encadrant }}{{ s.entreprise ? ' (' + s.entreprise + ')' : '' }}</span
+        >
+      </div>
+    </div>
+  }
+
   @if (e.dateLimite === null) {
     <p class="alerte info" role="status">
       La date limite des vœux n'est pas encore fixée par le responsable de votre filière : les vœux

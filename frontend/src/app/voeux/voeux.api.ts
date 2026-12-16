@@ -36,6 +36,8 @@ export interface MesVoeux {
   modifieLe: string | null;
   /** Sujets que le groupe peut classer : de sa filière et de sa taille. */
   proposables: SujetVoeu[];
+  /** Le sujet du projet du groupe, une fois l'affectation publiée (US-24). */
+  sujetAffecte: SujetVoeu | null;
 }
 
 /** Date limite d'une filière, vue par son responsable ou l'administrateur. */
