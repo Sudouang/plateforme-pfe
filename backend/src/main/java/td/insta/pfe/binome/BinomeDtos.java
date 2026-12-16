@@ -4,10 +4,11 @@ import java.time.Instant;
 import java.util.List;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.utilisateur.Utilisateur;
 
-/** Échanges de l'API des binômes (US-20). */
+/** Échanges de l'API des binômes (US-20, US-21). */
 public final class BinomeDtos {
 
     private BinomeDtos() {
@@ -17,6 +18,10 @@ public final class BinomeDtos {
     }
 
     public record DemandeRegle(@NotNull Boolean binomesAutorises) {
+    }
+
+    /** Refus d'une invitation : le motif est facultatif. */
+    public record DemandeRefus(@Size(max = Invitation.MOTIF_MAX) String motif) {
     }
 
     /**
@@ -47,11 +52,17 @@ public final class BinomeDtos {
     public record InvitationVue(Long id, Etudiant etudiant, Instant dateEnvoi) {
     }
 
+    /** Dernier refus reçu par l'auteur d'une invitation, avec le motif éventuel. */
+    public record Refus(Etudiant etudiant, Instant date, String motif) {
+    }
+
     /**
      * État de l'étudiant connecté : sa filière permet-elle les binômes cette année, membres de son
-     * groupe (lui compris), invitation qu'il attend en retour et invitations qu'il a reçues.
+     * groupe (lui compris), invitation qu'il attend en retour, dernier refus reçu tant qu'il est
+     * seul, et invitations qu'il a reçues.
      */
     public record MonBinome(String annee, String filiere, boolean binomesAutorises, List<Etudiant> membres,
-            boolean complet, InvitationVue invitationEnvoyee, List<InvitationVue> invitationsRecues) {
+            boolean complet, InvitationVue invitationEnvoyee, Refus dernierRefus,
+            List<InvitationVue> invitationsRecues) {
     }
 }

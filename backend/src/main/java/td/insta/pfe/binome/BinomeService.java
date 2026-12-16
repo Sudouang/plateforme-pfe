@@ -15,6 +15,7 @@ import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.binome.BinomeDtos.Etudiant;
 import td.insta.pfe.binome.BinomeDtos.InvitationVue;
 import td.insta.pfe.binome.BinomeDtos.MonBinome;
+import td.insta.pfe.binome.BinomeDtos.Refus;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
@@ -25,8 +26,10 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * Formation des binômes (BF-06). Un étudiant invite un camarade de sa filière (US-20) ; il n'a
  * qu'une invitation en attente à la fois et peut l'annuler. Le responsable de la filière peut
  * interdire les binômes pour l'année (voir RegleBinomeService). Son groupe naît à la première
- * invitation. L'invité est prévenu par e-mail et voit l'invitation sur sa page « Mon binôme » ;
- * il l'accepte ou la refuse avec US-21.
+ * invitation. L'invité est prévenu par e-mail et voit l'invitation sur sa page « Mon binôme ».
+ * Il l'accepte ou la refuse, avec un motif facultatif (US-21) ; l'auteur est prévenu de la réponse.
+ * Un étudiant n'appartient qu'à un seul groupe : à l'acceptation, les autres invitations en
+ * attente des deux étudiants deviennent caduques et les camarades concernés en sont prévenus.
  */
 @Service
 @Transactional
@@ -54,6 +57,15 @@ public class BinomeService {
     public record InvitationEnvoyee(String email, String prenomInvite, String auteur) {
     }
 
+    /** Réponse de l'invité, envoyée à l'auteur ; motif null pour une acceptation ou un refus sans motif. */
+    public record ReponseInvitation(String email, String prenomAuteur, String invite, boolean acceptee,
+            String motif) {
+    }
+
+    /** Invitation devenue caduque parce que l'un des deux étudiants a formé un binôme avec un autre. */
+    public record InvitationCaduque(String email, String prenom, String explication) {
+    }
+
     @Transactional(readOnly = true)
     public MonBinome etat(Long etudiantId) {
         AnneeUniversitaire annee = anneeActive();
@@ -65,11 +77,17 @@ public class BinomeService {
                 : invitations.findByGroupeIdAndStatut(groupe.getId(), StatutInvitation.EN_ATTENTE)
                         .map(i -> new InvitationVue(i.getId(), Etudiant.de(i.getInvite()), i.getDateEnvoi()))
                         .orElse(null);
+        boolean complet = groupe != null && groupe.estComplet();
+        Refus refus = groupe == null || complet || envoyee != null ? null
+                : invitations.findFirstByGroupeIdAndStatutOrderByDateReponseDescIdDesc(groupe.getId(),
+                        StatutInvitation.REFUSEE)
+                        .map(i -> new Refus(Etudiant.de(i.getInvite()), i.getDateReponse(), i.getMotifRefus()))
+                        .orElse(null);
         List<InvitationVue> recues = invitations.recues(etudiantId, annee.getId()).stream()
                 .map(i -> new InvitationVue(i.getId(), Etudiant.de(fondateur(i.getGroupe())), i.getDateEnvoi()))
                 .toList();
         return new MonBinome(annee.getLibelle(), profil.getFiliere().getCode(), autorises(profil, annee), membres,
-                groupe != null && groupe.estComplet(), envoyee, recues);
+                complet, envoyee, refus, recues);
     }
 
     /**
@@ -144,6 +162,90 @@ public class BinomeService {
                         "Vous n'avez aucune invitation en attente."))
                 .annuler();
         return etat(etudiantId);
+    }
+
+    /**
+     * L'étudiant rejoint le groupe qui l'invite. S'il avait son propre groupe (seul, après avoir
+     * invité quelqu'un), ce groupe disparaît. Ses autres invitations en attente, et celles reçues
+     * par son nouveau binôme, deviennent caduques.
+     */
+    public MonBinome accepter(Long etudiantId, Long invitationId) {
+        AnneeUniversitaire annee = anneeActive();
+        ProfilEtudiant profil = profil(etudiantId);
+        Invitation invitation = recue(etudiantId, invitationId, annee);
+        if (!autorises(profil, annee)) {
+            throw conflit("Les binômes ne sont pas autorisés en filière " + profil.getFiliere().getCode()
+                    + " pour l'année " + annee.getLibelle() + " : chaque étudiant réalise son PFE seul.");
+        }
+        Groupe rejoint = invitation.getGroupe();
+        Utilisateur auteur = fondateur(rejoint);
+        Utilisateur moi = profil.getUtilisateur();
+        Groupe ancien = groupes.deLEtudiant(etudiantId, annee.getId()).orElse(null);
+        if (ancien != null) {
+            if (ancien.estComplet()) {
+                throw conflit("Vous avez déjà un binôme.");
+            }
+            // Invitations croisées : celle adressée à l'auteur disparaît sans e-mail, il forme le binôme.
+            invitations.findByGroupeIdAndStatut(ancien.getId(), StatutInvitation.EN_ATTENTE)
+                    .filter(i -> !i.getInvite().getId().equals(auteur.getId()))
+                    .ifPresent(i -> caduque(i.getInvite(), "L'invitation de " + nomComplet(moi)
+                            + " n'est plus valable : " + nomComplet(moi) + " a formé un binôme avec "
+                            + nomComplet(auteur) + "."));
+            // Le groupe seul disparaît, avec ses invitations, avant que l'étudiant en rejoigne un autre.
+            invitations.deleteAll(invitations.findByGroupeId(ancien.getId()));
+            groupes.delete(ancien);
+            groupes.flush();
+        }
+        if (rejoint.estComplet()) {
+            throw conflit(nomComplet(auteur) + " a déjà un binôme.");
+        }
+        rejoint.accueillir(moi);
+        invitation.accepter();
+        annulerRecues(moi, auteur, invitation, annee);
+        annulerRecues(auteur, moi, invitation, annee);
+        evenements.publishEvent(new ReponseInvitation(auteur.getEmail(), auteur.getPrenom(), nomComplet(moi), true,
+                null));
+        groupes.flush();
+        return etat(etudiantId);
+    }
+
+    /** L'étudiant décline l'invitation ; l'auteur reçoit le motif s'il y en a un. */
+    public MonBinome refuser(Long etudiantId, Long invitationId, String motif) {
+        AnneeUniversitaire annee = anneeActive();
+        profil(etudiantId);
+        Invitation invitation = recue(etudiantId, invitationId, annee);
+        invitation.refuser(motif);
+        Utilisateur auteur = fondateur(invitation.getGroupe());
+        evenements.publishEvent(new ReponseInvitation(auteur.getEmail(), auteur.getPrenom(),
+                nomComplet(invitation.getInvite()), false, invitation.getMotifRefus()));
+        return etat(etudiantId);
+    }
+
+    /** Invitations en attente reçues par l'étudiant qui vient de former un binôme avec son camarade. */
+    private void annulerRecues(Utilisateur etudiant, Utilisateur camarade, Invitation acceptee,
+            AnneeUniversitaire annee) {
+        for (Invitation i : invitations.recues(etudiant.getId(), annee.getId())) {
+            if (!i.getId().equals(acceptee.getId())) {
+                i.annuler();
+                caduque(fondateur(i.getGroupe()), "Votre invitation à " + nomComplet(etudiant)
+                        + " a été annulée : " + nomComplet(etudiant) + " a formé un binôme avec "
+                        + nomComplet(camarade) + ".");
+            }
+        }
+    }
+
+    private void caduque(Utilisateur destinataire, String explication) {
+        evenements.publishEvent(new InvitationCaduque(destinataire.getEmail(), destinataire.getPrenom(), explication));
+    }
+
+    /** Invitation en attente adressée à cet étudiant pour l'année active. */
+    private Invitation recue(Long etudiantId, Long invitationId, AnneeUniversitaire annee) {
+        return invitations.findById(invitationId)
+                .filter(i -> i.getInvite().getId().equals(etudiantId)
+                        && i.getStatut() == StatutInvitation.EN_ATTENTE
+                        && i.getGroupe().getAnnee().getId().equals(annee.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Cette invitation n'existe pas ou n'attend plus de réponse."));
     }
 
     /** Sans décision contraire du responsable de la filière, les binômes sont permis. */

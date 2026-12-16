@@ -16,8 +16,9 @@ import jakarta.persistence.Table;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
- * Invitation d'un groupe à un camarade de la même filière (US-20). Un groupe n'a qu'une
- * invitation en attente à la fois : la colonne en_attente porte une contrainte d'unicité.
+ * Invitation d'un groupe à un camarade de la même filière (US-20), que l'invité accepte ou refuse
+ * (US-21). Un groupe n'a qu'une invitation en attente à la fois : la colonne en_attente porte une
+ * contrainte d'unicité.
  */
 @Entity
 @Table(name = "invitation_binome")
@@ -49,6 +50,12 @@ public class Invitation {
     @Column(name = "date_reponse")
     private Instant dateReponse;
 
+    /** Message facultatif de l'invité qui refuse, transmis à l'auteur. */
+    @Column(name = "motif_refus", length = MOTIF_MAX)
+    private String motifRefus;
+
+    public static final int MOTIF_MAX = 500;
+
     protected Invitation() {
         // requis par JPA
     }
@@ -58,9 +65,22 @@ public class Invitation {
         this.invite = invite;
     }
 
-    /** L'auteur de l'invitation la retire avant que le camarade réponde. */
+    /**
+     * L'invitation est retirée sans réponse : par son auteur, parce que la filière interdit les
+     * binômes, ou parce que l'un des deux étudiants a formé un binôme avec quelqu'un d'autre.
+     */
     public void annuler() {
         clore(StatutInvitation.ANNULEE);
+    }
+
+    void accepter() {
+        clore(StatutInvitation.ACCEPTEE);
+    }
+
+    /** Refus de l'invité, avec un motif facultatif (vide = aucun). */
+    void refuser(String motif) {
+        clore(StatutInvitation.REFUSEE);
+        motifRefus = motif == null || motif.isBlank() ? null : motif.strip();
     }
 
     private void clore(StatutInvitation fin) {
@@ -94,5 +114,9 @@ public class Invitation {
 
     public Instant getDateReponse() {
         return dateReponse;
+    }
+
+    public String getMotifRefus() {
+        return motifRefus;
     }
 }

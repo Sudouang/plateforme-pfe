@@ -22,11 +22,13 @@
     @if (e.complet) {
       <p class="membres">
         <mat-icon aria-hidden="true">group</mat-icon>
-        Vous formez un binôme :
-        @for (m of e.membres; track m.id; let dernier = $last) {
-          <strong>{{ m.prenom }} {{ m.nom }}</strong
-          >{{ dernier ? '.' : ' et ' }}
-        }
+        <span
+          >Vous formez un binôme :
+          @for (m of e.membres; track m.id; let dernier = $last) {
+            <strong>{{ m.prenom }} {{ m.nom }}</strong
+            >{{ dernier ? '.' : ' et ' }}
+          }
+        </span>
       </p>
     } @else if (e.invitationEnvoyee; as invitation) {
       <p class="membres">
@@ -49,6 +51,18 @@
         filière n'autorise pas les binômes.
       </p>
     } @else {
+      @if (e.dernierRefus; as r) {
+        <p class="membres refus">
+          <mat-icon aria-hidden="true">block</mat-icon>
+          <span>
+            <strong>{{ r.etudiant.prenom }} {{ r.etudiant.nom }}</strong> a décliné votre invitation
+            le {{ r.date | date: 'd MMMM y' }}{{ r.motif ? ' :' : '.' }}
+            @if (r.motif) {
+              <q>{{ r.motif }}</q>
+            }
+          </span>
+        </p>
+      }
       <p class="membres">
         <mat-icon aria-hidden="true">person</mat-icon>
         Vous êtes seul pour l'instant. Invitez un camarade de la filière {{ e.filiere }} pour former
@@ -88,13 +102,50 @@
   <section class="bloc carte" aria-labelledby="titre-recues">
     <h2 id="titre-recues">Invitations reçues</h2>
     @for (i of e.invitationsRecues; track i.id) {
-      <p class="recue">
-        <mat-icon aria-hidden="true">mail</mat-icon>
-        <span>
-          <strong>{{ i.etudiant.prenom }} {{ i.etudiant.nom }}</strong> vous invite à former un
-          binôme · {{ i.dateEnvoi | date: 'd MMM y' }}
-        </span>
-      </p>
+      <div class="recue">
+        <p>
+          <mat-icon aria-hidden="true">mail</mat-icon>
+          <span>
+            <strong>{{ i.etudiant.prenom }} {{ i.etudiant.nom }}</strong> vous invite à former un
+            binôme · {{ i.dateEnvoi | date: 'd MMM y' }}
+          </span>
+        </p>
+        @if (enRefus() === i.id) {
+          <form class="refus-form" (submit)="$event.preventDefault(); refuser(i)">
+            <mat-form-field appearance="fill" class="champ">
+              <mat-label>Message pour {{ i.etudiant.prenom }} (facultatif)</mat-label>
+              <textarea
+                matInput
+                rows="2"
+                [attr.maxlength]="motifMax"
+                [value]="motif()"
+                (input)="motif.set($any($event.target).value)"
+              ></textarea>
+              <mat-hint align="end">{{ motif().length }} / {{ motifMax }}</mat-hint>
+            </mat-form-field>
+            <div class="actions">
+              <button mat-button type="button" (click)="abandonnerRefus()" [disabled]="envoi()">
+                Annuler
+              </button>
+              <button mat-flat-button type="submit" [disabled]="envoi()">Confirmer le refus</button>
+            </div>
+          </form>
+        } @else if (!e.complet && e.binomesAutorises) {
+          <div class="actions">
+            <button
+              mat-stroked-button
+              type="button"
+              (click)="commencerRefus(i)"
+              [disabled]="envoi()"
+            >
+              Refuser
+            </button>
+            <button mat-flat-button type="button" (click)="accepter(i)" [disabled]="envoi()">
+              <mat-icon>check</mat-icon> Accepter
+            </button>
+          </div>
+        }
+      </div>
     } @empty {
       <p class="vide">Aucune invitation reçue.</p>
     }

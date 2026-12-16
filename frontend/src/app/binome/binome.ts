@@ -9,12 +9,13 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSnackBar } from '@angular/material/snack-bar';
+import { Observable } from 'rxjs';
 import { messageErreurApi } from '../admin/messages';
-import { BinomeApi, Etudiant, MonBinome, normaliser } from './binome.api';
+import { BinomeApi, Etudiant, InvitationVue, MOTIF_MAX, MonBinome, normaliser } from './binome.api';
 
 /**
- * « Mon binôme » : l'étudiant invite un camarade de sa filière (US-20), suit son invitation et
- * voit celles qu'il a reçues.
+ * « Mon binôme » : l'étudiant invite un camarade de sa filière (US-20), suit son invitation, et
+ * accepte ou refuse celles qu'il a reçues (US-21).
  */
 @Component({
   selector: 'app-binome',
@@ -39,6 +40,10 @@ export class Binome implements OnInit {
   protected readonly camarades = signal<Etudiant[]>([]);
   protected readonly recherche = signal('');
   protected readonly choisi = signal<Etudiant | null>(null);
+  /** Invitation reçue dont l'étudiant rédige le refus. */
+  protected readonly enRefus = signal<number | null>(null);
+  protected readonly motif = signal('');
+  protected readonly motifMax = MOTIF_MAX;
 
   /** Camarades dont le nom, le prénom ou le matricule contient le texte saisi. */
   protected readonly proposes = computed(() => {
@@ -116,6 +121,56 @@ export class Binome implements OnInit {
       error: (e: unknown) => {
         this.envoi.set(false);
         this.erreur.set(messageErreurApi(e));
+      },
+    });
+  }
+
+  /** Former le binôme est définitif : l'étudiant confirme, en sachant ce qui sera annulé. */
+  protected accepter(i: InvitationVue): void {
+    const e = this.etat();
+    const nom = this.libelle(i.etudiant);
+    let message = `Former un binôme avec ${nom} ? Ce choix est définitif pour l'année.`;
+    const autres = (e?.invitationsRecues.length ?? 1) - 1 + (e?.invitationEnvoyee ? 1 : 0);
+    if (autres > 0) {
+      message += ` Vos autres invitations en attente seront annulées.`;
+    }
+    if (!confirm(message)) {
+      return;
+    }
+    this.repondre(this.api.accepter(i.id), `Vous formez désormais un binôme avec ${nom}.`);
+  }
+
+  protected commencerRefus(i: InvitationVue): void {
+    this.enRefus.set(i.id);
+    this.motif.set('');
+  }
+
+  protected abandonnerRefus(): void {
+    this.enRefus.set(null);
+  }
+
+  protected refuser(i: InvitationVue): void {
+    this.repondre(
+      this.api.refuser(i.id, this.motif()),
+      `Invitation de ${this.libelle(i.etudiant)} déclinée.`,
+    );
+  }
+
+  private repondre(requete: Observable<MonBinome>, succes: string): void {
+    this.envoi.set(true);
+    this.erreur.set(null);
+    requete.subscribe({
+      next: (e) => {
+        this.envoi.set(false);
+        this.enRefus.set(null);
+        this.afficher(e);
+        this.notification.open(succes, 'OK', { duration: 5000 });
+      },
+      error: (err: unknown) => {
+        this.envoi.set(false);
+        this.erreur.set(messageErreurApi(err));
+        // L'invitation a pu être annulée entre-temps : on recharge l'état.
+        this.charger();
       },
     });
   }

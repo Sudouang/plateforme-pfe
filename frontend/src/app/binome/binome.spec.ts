@@ -5,6 +5,7 @@ import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import { vi } from 'vitest';
 import { provideRouter } from '@angular/router';
 import { Binome } from './binome';
 import { Etudiant, MonBinome, normaliser } from './binome.api';
@@ -22,6 +23,7 @@ const seul: MonBinome = {
   membres: [fatime],
   complet: false,
   invitationEnvoyee: null,
+  dernierRefus: null,
   invitationsRecues: [],
 };
 
@@ -140,6 +142,117 @@ describe('Binome', () => {
     expect(el.querySelector('[role="alert"]')!.textContent).toContain(
       'Zara Mahamat a déjà un binôme.',
     );
+  });
+
+  it('accepte une invitation reçue après confirmation', async () => {
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const recue = { id: 3, etudiant: yacoub, dateEnvoi: '2026-01-14T08:00:00Z' };
+    const autre = { id: 4, etudiant: zara, dateEnvoi: '2026-01-15T08:00:00Z' };
+    const fixture = await ouvrir({ ...seul, invitationsRecues: [recue, autre] }, []);
+    const el = fixture.nativeElement as HTMLElement;
+
+    bouton(el, 'Accepter')!.click();
+    const message = confirmation.mock.calls[0][0] as string;
+    expect(message).toContain('Former un binôme avec Yacoub Ali ?');
+    expect(message).toContain('Vos autres invitations en attente seront annulées.');
+    const requete = http.expectOne('/api/binome/invitations/3/acceptation');
+    expect(requete.request.method).toBe('POST');
+    requete.flush({ ...seul, membres: [yacoub, fatime], complet: true });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Vous formez un binôme');
+    expect(bouton(el, 'Accepter')).toBeUndefined();
+    confirmation.mockRestore();
+  });
+
+  it("n'accepte rien si l'étudiant renonce", async () => {
+    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const recue = { id: 3, etudiant: yacoub, dateEnvoi: '2026-01-14T08:00:00Z' };
+    const fixture = await ouvrir({ ...seul, invitationsRecues: [recue] }, []);
+    const el = fixture.nativeElement as HTMLElement;
+    bouton(el, 'Accepter')!.click();
+    expect(confirmation.mock.calls[0][0]).not.toContain('autres invitations');
+    http.expectNone('/api/binome/invitations/3/acceptation');
+    expect(bouton(el, 'Accepter')).toBeDefined();
+    confirmation.mockRestore();
+  });
+
+  it('refuse une invitation avec un message facultatif', async () => {
+    const recue = { id: 3, etudiant: yacoub, dateEnvoi: '2026-01-14T08:00:00Z' };
+    const fixture = await ouvrir({ ...seul, invitationsRecues: [recue] }, []);
+    const el = fixture.nativeElement as HTMLElement;
+
+    bouton(el, 'Refuser')!.click();
+    fixture.detectChanges();
+    const champ = el.querySelector('textarea')!;
+    expect(champ.getAttribute('maxlength')).toBe('500');
+    champ.value = '  Je travaille déjà avec Zara.  ';
+    champ.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(el.textContent).toContain('32 / 500');
+
+    bouton(el, 'Confirmer le refus')!.click();
+    const requete = http.expectOne('/api/binome/invitations/3/refus');
+    expect(requete.request.body).toEqual({ motif: 'Je travaille déjà avec Zara.' });
+    requete.flush(seul);
+    http.expectOne('/api/binome/camarades').flush([]);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Aucune invitation reçue.');
+  });
+
+  it('refuse sans message, ou renonce à refuser', async () => {
+    const recue = { id: 3, etudiant: yacoub, dateEnvoi: '2026-01-14T08:00:00Z' };
+    const fixture = await ouvrir({ ...seul, invitationsRecues: [recue] }, []);
+    const el = fixture.nativeElement as HTMLElement;
+    bouton(el, 'Refuser')!.click();
+    fixture.detectChanges();
+    bouton(el, 'Annuler')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('textarea')).toBeNull();
+
+    bouton(el, 'Refuser')!.click();
+    fixture.detectChanges();
+    bouton(el, 'Confirmer le refus')!.click();
+    http.expectOne('/api/binome/invitations/3/refus').flush(seul);
+    http.expectOne('/api/binome/camarades').flush([]);
+  });
+
+  it("recharge l'état quand l'invitation n'attend plus de réponse", async () => {
+    const recue = { id: 3, etudiant: yacoub, dateEnvoi: '2026-01-14T08:00:00Z' };
+    const fixture = await ouvrir({ ...seul, invitationsRecues: [recue] }, []);
+    const el = fixture.nativeElement as HTMLElement;
+    bouton(el, 'Refuser')!.click();
+    fixture.detectChanges();
+    bouton(el, 'Confirmer le refus')!.click();
+    http
+      .expectOne('/api/binome/invitations/3/refus')
+      .flush(
+        { detail: "Cette invitation n'existe pas ou n'attend plus de réponse." },
+        { status: 404, statusText: 'Not Found' },
+      );
+    http.expectOne('/api/binome').flush(seul);
+    http.expectOne('/api/binome/camarades').flush([]);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Aucune invitation reçue.');
+  });
+
+  it("montre à l'auteur le dernier refus et son motif", async () => {
+    const fixture = await ouvrir(
+      {
+        ...seul,
+        dernierRefus: {
+          etudiant: zara,
+          date: '2026-01-16T09:00:00Z',
+          motif: 'Je travaille déjà avec Yacoub.',
+        },
+      },
+      [yacoub],
+    );
+    const el = fixture.nativeElement as HTMLElement;
+    const refus = el.querySelector('.refus')!;
+    expect(refus.textContent).toContain(
+      'Zara Mahamat a décliné votre invitation le 16 janvier 2026 :',
+    );
+    expect(refus.querySelector('q')!.textContent).toBe('Je travaille déjà avec Yacoub.');
   });
 
   it("n'offre aucune invitation quand la filière interdit les binômes", async () => {

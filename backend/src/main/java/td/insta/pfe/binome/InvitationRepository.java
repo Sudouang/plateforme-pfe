@@ -11,6 +11,12 @@ public interface InvitationRepository extends JpaRepository<Invitation, Long> {
 
     Optional<Invitation> findByGroupeIdAndStatut(Long groupeId, StatutInvitation statut);
 
+    List<Invitation> findByGroupeId(Long groupeId);
+
+    /** Dernière invitation du groupe à avoir reçu cette issue (la plus récente d'abord). */
+    Optional<Invitation> findFirstByGroupeIdAndStatutOrderByDateReponseDescIdDesc(Long groupeId,
+            StatutInvitation statut);
+
     /** Invitations qui attendent la réponse de cet étudiant, pour cette année, les plus anciennes d'abord. */
     @Query("""
             select i from Invitation i join fetch i.groupe g
