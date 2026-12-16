@@ -1,6 +1,5 @@
 package td.insta.pfe.sujet;
 
-import java.text.Normalizer;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -17,6 +16,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.binome.BinomeInterditRepository;
+import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.sujet.SujetDtos.Catalogue;
@@ -43,13 +44,16 @@ public class CatalogueService {
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
     private final ProfilEtudiantRepository profilsEtudiants;
+    private final BinomeInterditRepository binomesInterdits;
 
     public CatalogueService(SujetRepository sujets, AnneeUniversitaireRepository annees,
-            UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants) {
+            UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants,
+            BinomeInterditRepository binomesInterdits) {
         this.sujets = sujets;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
         this.profilsEtudiants = profilsEtudiants;
+        this.binomesInterdits = binomesInterdits;
     }
 
     public Catalogue consulter(FiltresCatalogue filtres, Long utilisateurId) {
@@ -57,7 +61,7 @@ public class CatalogueService {
         AnneeUniversitaire annee = annees.findByActiveTrue().orElse(null);
         if (annee == null) {
             return new Catalogue(null, imposee == null ? null : FiliereCourte.de(imposee), 0, List.of(),
-                    new Facettes(List.of(), List.of(), List.of(), List.of()));
+                    new Facettes(List.of(), List.of(), List.of(), List.of()), imposee == null ? null : true);
         }
         List<Sujet> visibles = sujets.catalogue(annee.getId(), imposee == null ? null : imposee.getId());
         Long filiere = imposee == null ? filtres.filiere() : null;
@@ -72,8 +76,10 @@ public class CatalogueService {
                 .sorted(Comparator.comparing((Sujet s) -> s.getTitre().toLowerCase(Locale.ROOT)))
                 .map(SujetCatalogue::de)
                 .toList();
+        Boolean binomes = imposee == null ? null
+                : !binomesInterdits.existsByFiliereIdAndAnneeId(imposee.getId(), annee.getId());
         return new Catalogue(annee.getLibelle(), imposee == null ? null : FiliereCourte.de(imposee),
-                visibles.size(), retenus, facettes(visibles, imposee == null));
+                visibles.size(), retenus, facettes(visibles, imposee == null), binomes);
     }
 
     /**
@@ -153,18 +159,8 @@ public class CatalogueService {
     }
 
     /** Minuscules, sans accents ni espaces en trop : « Énergie  Solaire » → « energie solaire ». */
-    public static String normaliser(String texte) {
-        if (texte == null) {
-            return "";
-        }
-        String decompose = Normalizer.normalize(SujetService.espaces(texte), Normalizer.Form.NFD);
-        StringBuilder sb = new StringBuilder(decompose.length());
-        for (char c : decompose.toCharArray()) {
-            if (Character.getType(c) != Character.NON_SPACING_MARK) {
-                sb.append(c);
-            }
-        }
-        return sb.toString().toLowerCase(Locale.ROOT);
+    static String normaliser(String texte) {
+        return Textes.normaliser(texte);
     }
 
     /** Égalité sans tenir compte de la casse, des accents ni des espaces en trop. */

@@ -16,14 +16,15 @@ import td.insta.pfe.binome.BinomeDtos.Etudiant;
 import td.insta.pfe.binome.BinomeDtos.InvitationVue;
 import td.insta.pfe.binome.BinomeDtos.MonBinome;
 import td.insta.pfe.compte.ProfilEtudiant;
+import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
-import td.insta.pfe.sujet.CatalogueService;
 import td.insta.pfe.utilisateur.Role;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
  * Formation des binômes (BF-06). Un étudiant invite un camarade de sa filière (US-20) ; il n'a
- * qu'une invitation en attente à la fois et peut l'annuler. Son groupe naît à la première
+ * qu'une invitation en attente à la fois et peut l'annuler. Le responsable de la filière peut
+ * interdire les binômes pour l'année (voir RegleBinomeService). Son groupe naît à la première
  * invitation. L'invité est prévenu par e-mail et voit l'invitation sur sa page « Mon binôme » ;
  * il l'accepte ou la refuse avec US-21.
  */
@@ -36,14 +37,17 @@ public class BinomeService {
     private final ProfilEtudiantRepository profils;
     private final AnneeUniversitaireRepository annees;
     private final ApplicationEventPublisher evenements;
+    private final BinomeInterditRepository interdits;
 
     public BinomeService(GroupeRepository groupes, InvitationRepository invitations, ProfilEtudiantRepository profils,
-            AnneeUniversitaireRepository annees, ApplicationEventPublisher evenements) {
+            AnneeUniversitaireRepository annees, ApplicationEventPublisher evenements,
+            BinomeInterditRepository interdits) {
         this.groupes = groupes;
         this.invitations = invitations;
         this.profils = profils;
         this.annees = annees;
         this.evenements = evenements;
+        this.interdits = interdits;
     }
 
     /** Invitation enregistrée : l'e-mail à l'invité part après la validation de la transaction. */
@@ -64,7 +68,7 @@ public class BinomeService {
         List<InvitationVue> recues = invitations.recues(etudiantId, annee.getId()).stream()
                 .map(i -> new InvitationVue(i.getId(), Etudiant.de(fondateur(i.getGroupe())), i.getDateEnvoi()))
                 .toList();
-        return new MonBinome(annee.getLibelle(), profil.getFiliere().getCode(), membres,
+        return new MonBinome(annee.getLibelle(), profil.getFiliere().getCode(), autorises(profil, annee), membres,
                 groupe != null && groupe.estComplet(), envoyee, recues);
     }
 
@@ -76,22 +80,29 @@ public class BinomeService {
     public List<Etudiant> camarades(Long etudiantId, String texte) {
         AnneeUniversitaire annee = anneeActive();
         ProfilEtudiant profil = profil(etudiantId);
+        if (!autorises(profil, annee)) {
+            return List.of();
+        }
         Set<Long> pris = new HashSet<>(groupes.etudiantsEnBinomeComplet(annee.getId()));
-        String recherche = CatalogueService.normaliser(texte);
+        String recherche = Textes.normaliser(texte);
         return profils.findByFiliereId(profil.getFiliere().getId()).stream()
                 .filter(p -> !p.getId().equals(etudiantId) && invitable(p.getUtilisateur()) && !pris.contains(p.getId()))
-                .filter(p -> recherche.isEmpty() || CatalogueService.normaliser(
+                .filter(p -> recherche.isEmpty() || Textes.normaliser(
                         p.getUtilisateur().getPrenom() + " " + p.getUtilisateur().getNom() + " " + p.getMatricule())
                         .contains(recherche))
                 .map(Etudiant::de)
-                .sorted((a, b) -> CatalogueService.normaliser(a.nom() + " " + a.prenom())
-                        .compareTo(CatalogueService.normaliser(b.nom() + " " + b.prenom())))
+                .sorted((a, b) -> Textes.normaliser(a.nom() + " " + a.prenom())
+                        .compareTo(Textes.normaliser(b.nom() + " " + b.prenom())))
                 .toList();
     }
 
     public MonBinome inviter(Long etudiantId, Long inviteId) {
         AnneeUniversitaire annee = anneeActive();
         ProfilEtudiant auteur = profil(etudiantId);
+        if (!autorises(auteur, annee)) {
+            throw conflit("Les binômes ne sont pas autorisés en filière " + auteur.getFiliere().getCode()
+                    + " pour l'année " + annee.getLibelle() + " : chaque étudiant réalise son PFE seul.");
+        }
         if (etudiantId.equals(inviteId)) {
             throw invalide("Vous ne pouvez pas vous inviter vous-même.");
         }
@@ -133,6 +144,11 @@ public class BinomeService {
                         "Vous n'avez aucune invitation en attente."))
                 .annuler();
         return etat(etudiantId);
+    }
+
+    /** Sans décision contraire du responsable de la filière, les binômes sont permis. */
+    private boolean autorises(ProfilEtudiant profil, AnneeUniversitaire annee) {
+        return !interdits.existsByFiliereIdAndAnneeId(profil.getFiliere().getId(), annee.getId());
     }
 
     private static boolean invitable(Utilisateur u) {

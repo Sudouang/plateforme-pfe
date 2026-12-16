@@ -17,4 +17,9 @@ public interface GroupeRepository extends JpaRepository<Groupe, Long> {
     @Query("select m.etudiant.id from MembreGroupe m where m.annee.id = :anneeId and size(m.groupe.membres) >= "
             + Groupe.TAILLE_MAX)
     List<Long> etudiantsEnBinomeComplet(@Param("anneeId") Long anneeId);
+
+    /** Nombre de binômes complets par filière pour cette année : [filiereId, nombre]. */
+    @Query("select g.filiere.id, count(g) from Groupe g where g.annee.id = :anneeId and size(g.membres) >= "
+            + Groupe.TAILLE_MAX + " group by g.filiere.id")
+    List<Object[]> binomesParFiliere(@Param("anneeId") Long anneeId);
 }

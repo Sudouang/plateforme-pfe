@@ -1,0 +1,85 @@
+<div class="entete">
+  <div>
+    <h1>Binômes par filière</h1>
+    <p>
+      Par défaut, un PFE se réalise seul ou en binôme. Certaines années, vous pouvez décider que les
+      étudiants d'une filière le réalisent seuls.
+      @if (regles(); as r) {
+        Année {{ r.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (regles(); as r) {
+  <section class="bloc" aria-labelledby="titre-regles">
+    <h2 id="titre-regles">Filières</h2>
+    <div class="defilement">
+      <table class="tableau">
+        <thead>
+          <tr>
+            <th scope="col">Filière</th>
+            <th scope="col">Binômes</th>
+            <th scope="col">Binômes formés</th>
+            <th scope="col">Invitations en attente</th>
+            <th scope="col"><span class="invisible">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of r.filieres; track f.filiereId) {
+            <tr>
+              <th scope="row">
+                <span class="code">{{ f.code }}</span> {{ f.nom }}
+              </th>
+              <td>
+                @if (f.binomesAutorises) {
+                  <span class="statut">Autorisés</span>
+                } @else {
+                  <span class="statut off">Interdits</span>
+                  <span class="decision"
+                    >par {{ f.decideur }}, le {{ f.dateDecision | date: 'd MMMM y' }}</span
+                  >
+                }
+              </td>
+              <td>{{ f.binomesFormes }}</td>
+              <td>{{ f.invitationsEnAttente }}</td>
+              <td class="boutons">
+                @if (f.binomesAutorises) {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="interdire(f)"
+                    [disabled]="envoi() === f.filiereId"
+                    [attr.aria-label]="'Interdire les binômes en ' + f.code"
+                  >
+                    <mat-icon>person</mat-icon> Interdire les binômes
+                  </button>
+                } @else {
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="autoriser(f)"
+                    [disabled]="envoi() === f.filiereId"
+                    [attr.aria-label]="'Autoriser les binômes en ' + f.code"
+                  >
+                    <mat-icon>group</mat-icon> Autoriser les binômes
+                  </button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="vide">Aucune filière active.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

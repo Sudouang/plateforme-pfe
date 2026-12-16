@@ -84,6 +84,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/sujets/mes-sujets", "/api/sujets/domaines").hasAnyRole(AUTEURS_SUJETS)
                         // US-20 : chaque étudiant forme son binôme.
                         .requestMatchers("/api/binome", "/api/binome/**").hasRole("ETUDIANT")
+                        .requestMatchers("/api/regles-binome", "/api/regles-binome/**")
+                                .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))

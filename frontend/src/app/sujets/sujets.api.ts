@@ -116,6 +116,11 @@ export interface Catalogue {
     technologies: string[];
     encadrants: Personne[];
   };
+  /**
+   * Binômes permis dans la filière de l'étudiant cette année (US-20) ; sinon, un sujet prévu pour
+   * deux y est réalisé seul. Null pour le personnel.
+   */
+  binomesAutorises: boolean | null;
 }
 
 /** Sujet lu dans le classeur, prêt à être importé (US-18). */

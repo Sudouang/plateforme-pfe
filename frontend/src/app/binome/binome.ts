@@ -52,7 +52,7 @@ export class Binome implements OnInit {
   /** L'étudiant peut inviter : pas encore de binôme et aucune invitation en attente. */
   protected readonly peutInviter = computed(() => {
     const e = this.etat();
-    return e !== null && !e.complet && e.invitationEnvoyee === null;
+    return e !== null && e.binomesAutorises && !e.complet && e.invitationEnvoyee === null;
   });
 
   ngOnInit(): void {
@@ -124,7 +124,7 @@ export class Binome implements OnInit {
     this.etat.set(e);
     this.recherche.set('');
     this.choisi.set(null);
-    if (!e.complet && e.invitationEnvoyee === null) {
+    if (e.binomesAutorises && !e.complet && e.invitationEnvoyee === null) {
       this.api.camarades().subscribe({
         next: (c) => this.camarades.set(c),
         error: (err: unknown) => this.erreur.set(messageErreurApi(err)),

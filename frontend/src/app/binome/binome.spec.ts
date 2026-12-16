@@ -18,6 +18,7 @@ const yacoub: Etudiant = { id: 6, prenom: 'Yacoub', nom: 'Ali', matricule: 'GL-0
 const seul: MonBinome = {
   annee: '2025-2026',
   filiere: 'GL',
+  binomesAutorises: true,
   membres: [fatime],
   complet: false,
   invitationEnvoyee: null,
@@ -139,6 +140,14 @@ describe('Binome', () => {
     expect(el.querySelector('[role="alert"]')!.textContent).toContain(
       'Zara Mahamat a déjà un binôme.',
     );
+  });
+
+  it("n'offre aucune invitation quand la filière interdit les binômes", async () => {
+    const fixture = await ouvrir({ ...seul, binomesAutorises: false });
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('les PFE de la filière GL se réalisent seuls');
+    expect(el.querySelector('#camarade')).toBeNull();
+    expect(bouton(el, "Envoyer l'invitation")).toBeUndefined();
   });
 
   it("n'affiche rien d'autre que l'erreur si l'état ne se charge pas", async () => {

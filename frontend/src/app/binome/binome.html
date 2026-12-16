@@ -42,6 +42,12 @@
           Annuler l'invitation
         </button>
       </div>
+    } @else if (!e.binomesAutorises) {
+      <p class="membres" role="status">
+        <mat-icon aria-hidden="true">person</mat-icon>
+        Cette année, les PFE de la filière {{ e.filiere }} se réalisent seuls : le responsable de la
+        filière n'autorise pas les binômes.
+      </p>
     } @else {
       <p class="membres">
         <mat-icon aria-hidden="true">person</mat-icon>

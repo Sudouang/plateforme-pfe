@@ -7,9 +7,13 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 import td.insta.pfe.auth.CourrielsMotDePasse;
 import td.insta.pfe.binome.BinomeService.InvitationEnvoyee;
+import td.insta.pfe.binome.RegleBinomeService.InvitationAnnulee;
 import td.insta.pfe.courriel.CourrielService;
 
-/** Prévient un étudiant qu'un camarade l'invite à former un binôme (US-20). */
+/**
+ * Prévient un étudiant qu'un camarade l'invite à former un binôme, ou que son invitation a été
+ * annulée parce que sa filière interdit les binômes cette année (US-20).
+ */
 @Component
 public class CourrielsBinome {
 
@@ -33,5 +37,18 @@ public class CourrielsBinome {
 
                 %s/binome
                 """.formatted(i.prenomInvite(), i.auteur(), urlPublique));
+    }
+
+    @Async
+    @TransactionalEventListener
+    public void envoyerAnnulation(InvitationAnnulee a) {
+        courriels.envoyer(a.email(), "Invitation annulée – Plateforme PFE INSTA", """
+                Bonjour %s,
+
+                Votre invitation à %s a été annulée : les binômes ne sont plus autorisés
+                en filière %s pour l'année %s. Chaque étudiant réalise son PFE seul.
+
+                %s/binome
+                """.formatted(a.prenomAuteur(), a.invite(), a.filiere(), a.annee(), urlPublique));
     }
 }

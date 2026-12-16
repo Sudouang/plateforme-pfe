@@ -21,6 +21,8 @@ export interface InvitationVue {
 export interface MonBinome {
   annee: string;
   filiere: string;
+  /** Faux quand le responsable de la filière veut que chacun réalise son PFE seul cette année. */
+  binomesAutorises: boolean;
   membres: Etudiant[];
   complet: boolean;
   invitationEnvoyee: InvitationVue | null;

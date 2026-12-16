@@ -16,6 +16,20 @@ public final class BinomeDtos {
     public record DemandeInvitation(@NotNull Long etudiantId) {
     }
 
+    public record DemandeRegle(@NotNull Boolean binomesAutorises) {
+    }
+
+    /**
+     * Règle d'une filière pour l'année active, vue par son responsable ou l'administrateur :
+     * binômes permis ou non, qui l'a décidé, et ce qui existe déjà.
+     */
+    public record RegleFiliere(Long filiereId, String code, String nom, boolean binomesAutorises,
+            String decideur, Instant dateDecision, long binomesFormes, long invitationsEnAttente) {
+    }
+
+    public record Regles(String annee, List<RegleFiliere> filieres) {
+    }
+
     /** Un étudiant, tel que ses camarades le voient. */
     public record Etudiant(Long id, String prenom, String nom, String matricule) {
 
@@ -34,10 +48,10 @@ public final class BinomeDtos {
     }
 
     /**
-     * État de l'étudiant connecté : membres de son groupe (lui compris), invitation qu'il attend
-     * en retour et invitations qu'il a reçues.
+     * État de l'étudiant connecté : sa filière permet-elle les binômes cette année, membres de son
+     * groupe (lui compris), invitation qu'il attend en retour et invitations qu'il a reçues.
      */
-    public record MonBinome(String annee, String filiere, List<Etudiant> membres, boolean complet,
-            InvitationVue invitationEnvoyee, List<InvitationVue> invitationsRecues) {
+    public record MonBinome(String annee, String filiere, boolean binomesAutorises, List<Etudiant> membres,
+            boolean complet, InvitationVue invitationEnvoyee, List<InvitationVue> invitationsRecues) {
     }
 }
