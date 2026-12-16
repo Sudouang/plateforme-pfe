@@ -1,0 +1,87 @@
+<div class="entete">
+  <div>
+    <h1>Vœux par filière</h1>
+    <p>
+      Les étudiants classent leurs sujets dès que vous fixez la date limite, et jusqu'à la fin de ce
+      jour. Ensuite, vœux et binômes sont figés pour l'affectation.
+      @if (calendriers(); as c) {
+        Année {{ c.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (calendriers(); as c) {
+  <section class="bloc" aria-labelledby="titre-calendrier">
+    <h2 id="titre-calendrier">Filières</h2>
+    <div class="defilement">
+      <table class="tableau">
+        <thead>
+          <tr>
+            <th scope="col">Filière</th>
+            <th scope="col">Date limite</th>
+            <th scope="col">Vœux</th>
+            <th scope="col">Groupes ayant classé</th>
+            <th scope="col"><span class="invisible">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (f of c.filieres; track f.filiereId) {
+            <tr>
+              <th scope="row">
+                <span class="code">{{ f.code }}</span> {{ f.nom }}
+              </th>
+              <td>
+                <input
+                  type="date"
+                  class="date"
+                  [min]="aujourdhui"
+                  [max]="c.finAnnee"
+                  [value]="saisies()[f.filiereId] ?? ''"
+                  (input)="saisir(f, $any($event.target).value)"
+                  [attr.aria-label]="'Date limite des vœux en ' + f.code"
+                />
+                @if (f.decideur) {
+                  <span class="decision"
+                    >par {{ f.decideur }}, le {{ f.dateDecision | date: 'd MMMM y' }}</span
+                  >
+                }
+              </td>
+              <td>
+                @if (f.dateLimite === null) {
+                  <span class="statut off">Pas encore ouverts</span>
+                } @else if (f.ouverts) {
+                  <span class="statut">Ouverts</span>
+                } @else {
+                  <span class="statut off">Clos</span>
+                }
+              </td>
+              <td>{{ f.groupesAvecVoeux }}</td>
+              <td class="boutons">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  (click)="enregistrer(f)"
+                  [disabled]="!modifiee(f) || envoi() === f.filiereId"
+                  [attr.aria-label]="'Enregistrer la date limite de ' + f.code"
+                >
+                  Enregistrer
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="vide">Aucune filière active.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

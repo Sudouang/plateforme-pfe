@@ -16,6 +16,8 @@ import td.insta.pfe.binome.BinomeDtos.Etudiant;
 import td.insta.pfe.binome.BinomeDtos.InvitationVue;
 import td.insta.pfe.binome.BinomeDtos.MonBinome;
 import td.insta.pfe.binome.BinomeDtos.Refus;
+import td.insta.pfe.binome.EvenementsGroupe.BinomeForme;
+import td.insta.pfe.binome.EvenementsGroupe.GroupeVaDisparaitre;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
@@ -30,6 +32,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * Il l'accepte ou la refuse, avec un motif facultatif (US-21) ; l'auteur est prévenu de la réponse.
  * Un étudiant n'appartient qu'à un seul groupe : à l'acceptation, les autres invitations en
  * attente des deux étudiants deviennent caduques et les camarades concernés en sont prévenus.
+ * Après la date limite des vœux de la filière (US-22), les groupes sont figés.
  */
 @Service
 @Transactional
@@ -41,16 +44,18 @@ public class BinomeService {
     private final AnneeUniversitaireRepository annees;
     private final ApplicationEventPublisher evenements;
     private final BinomeInterditRepository interdits;
+    private final VerrouFormation verrou;
 
     public BinomeService(GroupeRepository groupes, InvitationRepository invitations, ProfilEtudiantRepository profils,
             AnneeUniversitaireRepository annees, ApplicationEventPublisher evenements,
-            BinomeInterditRepository interdits) {
+            BinomeInterditRepository interdits, VerrouFormation verrou) {
         this.groupes = groupes;
         this.invitations = invitations;
         this.profils = profils;
         this.annees = annees;
         this.evenements = evenements;
         this.interdits = interdits;
+        this.verrou = verrou;
     }
 
     /** Invitation enregistrée : l'e-mail à l'invité part après la validation de la transaction. */
@@ -121,6 +126,7 @@ public class BinomeService {
             throw conflit("Les binômes ne sont pas autorisés en filière " + auteur.getFiliere().getCode()
                     + " pour l'année " + annee.getLibelle() + " : chaque étudiant réalise son PFE seul.");
         }
+        verifierOuverture(auteur, annee);
         if (etudiantId.equals(inviteId)) {
             throw invalide("Vous ne pouvez pas vous inviter vous-même.");
         }
@@ -177,6 +183,7 @@ public class BinomeService {
             throw conflit("Les binômes ne sont pas autorisés en filière " + profil.getFiliere().getCode()
                     + " pour l'année " + annee.getLibelle() + " : chaque étudiant réalise son PFE seul.");
         }
+        verifierOuverture(profil, annee);
         Groupe rejoint = invitation.getGroupe();
         Utilisateur auteur = fondateur(rejoint);
         Utilisateur moi = profil.getUtilisateur();
@@ -192,6 +199,7 @@ public class BinomeService {
                             + " n'est plus valable : " + nomComplet(moi) + " a formé un binôme avec "
                             + nomComplet(auteur) + "."));
             // Le groupe seul disparaît, avec ses invitations, avant que l'étudiant en rejoigne un autre.
+            evenements.publishEvent(new GroupeVaDisparaitre(ancien.getId()));
             invitations.deleteAll(invitations.findByGroupeId(ancien.getId()));
             groupes.delete(ancien);
             groupes.flush();
@@ -201,6 +209,7 @@ public class BinomeService {
         }
         rejoint.accueillir(moi);
         invitation.accepter();
+        evenements.publishEvent(new BinomeForme(rejoint.getId()));
         annulerRecues(moi, auteur, invitation, annee);
         annulerRecues(auteur, moi, invitation, annee);
         evenements.publishEvent(new ReponseInvitation(auteur.getEmail(), auteur.getPrenom(), nomComplet(moi), true,
@@ -246,6 +255,13 @@ public class BinomeService {
                         && i.getGroupe().getAnnee().getId().equals(annee.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Cette invitation n'existe pas ou n'attend plus de réponse."));
+    }
+
+    /** Après la date limite des vœux de la filière, les groupes sont figés. */
+    private void verifierOuverture(ProfilEtudiant profil, AnneeUniversitaire annee) {
+        verrou.raison(profil.getFiliere().getId(), annee.getId()).ifPresent(r -> {
+            throw conflit(r);
+        });
     }
 
     /** Sans décision contraire du responsable de la filière, les binômes sont permis. */

@@ -86,6 +86,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/binome", "/api/binome/**").hasRole("ETUDIANT")
                         .requestMatchers("/api/regles-binome", "/api/regles-binome/**")
                                 .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
+                        .requestMatchers("/api/voeux", "/api/voeux/**").hasRole("ETUDIANT")
+                        .requestMatchers("/api/calendrier-voeux", "/api/calendrier-voeux/**")
+                                .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))
