@@ -82,6 +82,12 @@ export const routes: Routes = [
     title: 'Vœux par filière – Plateforme PFE',
   },
   {
+    path: 'affectation',
+    loadComponent: () => import('./affectation/affectation').then((m) => m.Affectation),
+    canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],
+    title: 'Affectation des sujets – Plateforme PFE',
+  },
+  {
     path: 'regles-binome',
     loadComponent: () => import('./binome/regles-binome').then((m) => m.ReglesBinome),
     canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],

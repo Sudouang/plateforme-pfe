@@ -5,12 +5,23 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 
 public interface AnneeUniversitaireRepository extends JpaRepository<AnneeUniversitaire, Long> {
 
     Optional<AnneeUniversitaire> findByActiveTrue();
+
+    /**
+     * L'année, verrouillée jusqu'à la fin de la transaction : deux affectations lancées en même
+     * temps ne se partagent pas les mêmes places d'encadrement (US-23).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from AnneeUniversitaire a where a.id = :id")
+    Optional<AnneeUniversitaire> verrouiller(@Param("id") Long id);
 
     List<AnneeUniversitaire> findAllByOrderByDateDebutDesc();
 

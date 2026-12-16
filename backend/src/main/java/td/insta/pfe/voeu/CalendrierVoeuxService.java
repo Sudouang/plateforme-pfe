@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.binome.VerrouFormation;
+import td.insta.pfe.commun.Formats;
 import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.PerimetreFilieres;
@@ -36,22 +38,26 @@ public class CalendrierVoeuxService implements VerrouFormation {
     private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
+    private final ApplicationEventPublisher evenements;
 
     public CalendrierVoeuxService(CalendrierVoeuxRepository calendriers, ListeVoeuxRepository listes,
-            PerimetreFilieres perimetre, AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs) {
+            PerimetreFilieres perimetre, AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
+            ApplicationEventPublisher evenements) {
         this.calendriers = calendriers;
         this.listes = listes;
         this.perimetre = perimetre;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
+        this.evenements = evenements;
     }
 
     /** Vrai si la date limite est fixée et pas encore passée. */
-    static boolean ouverts(CalendrierVoeux c) {
+    public static boolean ouverts(CalendrierVoeux c) {
         return c != null && !Fuseau.aujourdhui().isAfter(c.getDateLimite());
     }
 
-    static boolean clos(CalendrierVoeux c) {
+    /** Vrai si la date limite est passée : vœux et binômes sont figés pour l'affectation. */
+    public static boolean clos(CalendrierVoeux c) {
         return c != null && Fuseau.aujourdhui().isAfter(c.getDateLimite());
     }
 
@@ -81,9 +87,12 @@ public class CalendrierVoeuxService implements VerrouFormation {
         }
         Utilisateur auteur = utilisateurs.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-        calendriers.findByFiliereIdAndAnneeId(filiereId, annee.getId()).ifPresentOrElse(
-                c -> c.fixer(dateLimite, auteur),
-                () -> calendriers.save(new CalendrierVoeux(filiere, annee, dateLimite, auteur)));
+        calendriers.findByFiliereIdAndAnneeId(filiereId, annee.getId()).ifPresentOrElse(c -> {
+            if (clos(c)) {
+                evenements.publishEvent(new VoeuxRouverts(filiereId, annee.getId()));
+            }
+            c.fixer(dateLimite, auteur);
+        }, () -> calendriers.save(new CalendrierVoeux(filiere, annee, dateLimite, auteur)));
         calendriers.flush();
         return vues(List.of(filiere), annee).getFirst();
     }

@@ -89,6 +89,32 @@ describe('CalendrierVoeux', () => {
     expect(el.querySelector('tbody td:nth-of-type(3)')!.textContent).toContain('12');
   });
 
+  it('demande confirmation avant de rouvrir des vœux clos', () => {
+    const confirmation = vi
+      .spyOn(window, 'confirm')
+      .mockReturnValueOnce(false)
+      .mockReturnValueOnce(true);
+    const fixture = ouvrir({
+      ...calendriers,
+      filieres: [{ ...gl, dateLimite: '2026-01-05', ouverts: false }],
+    });
+    const el = fixture.nativeElement as HTMLElement;
+    const champ = el.querySelector('input[type=date]') as HTMLInputElement;
+    champ.value = '2026-03-15';
+    champ.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    bouton(el).click();
+    expect(confirmation.mock.calls[0][0]).toContain("l'affectation déjà lancée");
+    http.expectNone('/api/calendrier-voeux/1');
+
+    bouton(el).click();
+    http
+      .expectOne('/api/calendrier-voeux/1')
+      .flush({ ...gl, dateLimite: '2026-03-15', ouverts: true });
+    confirmation.mockRestore();
+  });
+
   it('signale le refus du serveur sans changer la ligne', () => {
     const fixture = ouvrir();
     const el = fixture.nativeElement as HTMLElement;

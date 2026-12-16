@@ -89,6 +89,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/voeux", "/api/voeux/**").hasRole("ETUDIANT")
                         .requestMatchers("/api/calendrier-voeux", "/api/calendrier-voeux/**")
                                 .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
+                        // US-23 : moyennes et affectation automatique, par filière.
+                        .requestMatchers("/api/moyennes/**", "/api/affectations", "/api/affectations/**")
+                                .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))

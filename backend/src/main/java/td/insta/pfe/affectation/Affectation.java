@@ -1,0 +1,91 @@
+package td.insta.pfe.affectation;
+
+import java.math.BigDecimal;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import td.insta.pfe.binome.Groupe;
+import td.insta.pfe.sujet.Sujet;
+
+/**
+ * Sort d'un groupe à l'affectation (US-23) : son ordre de passage, la moyenne qui l'a classé et le
+ * sujet obtenu avec son rang dans ses vœux. Sans sujet quand aucun de ses vœux n'était libre.
+ */
+@Entity
+@Table(name = "affectation")
+public class Affectation {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "campagne_id", nullable = false)
+    private CampagneAffectation campagne;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "groupe_id", nullable = false, unique = true)
+    private Groupe groupe;
+
+    @Column(nullable = false)
+    private int ordre;
+
+    @Column(nullable = false, precision = 5, scale = 3)
+    private BigDecimal moyenne;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sujet_id", unique = true)
+    private Sujet sujet;
+
+    @Column(name = "rang_voeu")
+    private Integer rangVoeu;
+
+    protected Affectation() {
+        // requis par JPA
+    }
+
+    Affectation(CampagneAffectation campagne, Groupe groupe, int ordre, BigDecimal moyenne, Sujet sujet,
+            Integer rangVoeu) {
+        this.campagne = campagne;
+        this.groupe = groupe;
+        this.ordre = ordre;
+        this.moyenne = moyenne;
+        this.sujet = sujet;
+        this.rangVoeu = rangVoeu;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public CampagneAffectation getCampagne() {
+        return campagne;
+    }
+
+    public Groupe getGroupe() {
+        return groupe;
+    }
+
+    public int getOrdre() {
+        return ordre;
+    }
+
+    public BigDecimal getMoyenne() {
+        return moyenne;
+    }
+
+    public Sujet getSujet() {
+        return sujet;
+    }
+
+    public Integer getRangVoeu() {
+        return rangVoeu;
+    }
+}

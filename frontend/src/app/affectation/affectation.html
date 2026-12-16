@@ -1,0 +1,302 @@
+<div class="entete">
+  <div>
+    <h1>Affectation des sujets</h1>
+    <p>
+      Une fois la date limite des vœux passée, lancez l'affectation de la filière. Les groupes
+      passent du mieux classé au moins bien classé, selon leur moyenne (celle des deux membres pour
+      un binôme), et chacun reçoit son meilleur vœu encore libre, dans la limite de la capacité
+      d'encadrement des enseignants.
+      @if (filieres(); as f) {
+        Année {{ f.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (filieres(); as f) {
+  <section class="bloc" aria-labelledby="titre-filieres">
+    <h2 id="titre-filieres">Filières</h2>
+    <div class="defilement">
+      <table class="tableau">
+        <thead>
+          <tr>
+            <th scope="col">Filière</th>
+            <th scope="col">Vœux</th>
+            <th scope="col">Groupes ayant classé</th>
+            <th scope="col">Affectation</th>
+            <th scope="col"><span class="invisible">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (x of f.filieres; track x.filiereId) {
+            <tr [class.choisie]="choisie()?.filiereId === x.filiereId">
+              <th scope="row">
+                <span class="code">{{ x.code }}</span> {{ x.nom }}
+              </th>
+              <td>
+                @if (x.dateLimite === null) {
+                  <span class="statut off">Date limite non fixée</span>
+                } @else if (x.voeuxClos) {
+                  <span class="statut">Clos</span>
+                  <span class="decision">date limite : {{ x.dateLimite | date: 'd MMMM y' }}</span>
+                } @else {
+                  <span class="statut off"
+                    >Ouverts jusqu'au {{ x.dateLimite | date: 'd MMMM y' }}</span
+                  >
+                }
+              </td>
+              <td>{{ x.groupesAvecVoeux }}</td>
+              <td>
+                @if (x.lanceeLe) {
+                  {{ x.affectes }} affecté{{ x.affectes > 1 ? 's' : ''
+                  }}{{ x.nonAffectes ? ',' : '' }}
+                  @if (x.nonAffectes) {
+                    <span class="manquant">{{ x.nonAffectes }} sans sujet</span>
+                  }
+                  <span class="decision">le {{ x.lanceeLe | date: "d MMMM y 'à' HH:mm" }}</span>
+                } @else {
+                  <span class="secondaire">Pas encore lancée</span>
+                }
+              </td>
+              <td class="boutons">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  (click)="choisir(x)"
+                  [disabled]="choisie()?.filiereId === x.filiereId"
+                  [attr.aria-label]="'Ouvrir l\'affectation de ' + x.code"
+                >
+                  Ouvrir
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="vide">Aucune filière active.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (choisie(); as f) {
+  <section class="bloc detail" aria-labelledby="titre-detail">
+    <h2 id="titre-detail">
+      <span class="code">{{ f.code }}</span> {{ f.nom }}
+    </h2>
+
+    @if (erreurDetail(); as message) {
+      <p class="alerte marge" role="alert">
+        {{ message }}
+        <button mat-button type="button" (click)="chargerDetail()">Réessayer</button>
+      </p>
+    }
+
+    <mat-tab-group
+      [selectedIndex]="onglet()"
+      (selectedIndexChange)="onglet.set($event)"
+      animationDuration="0ms"
+    >
+      <mat-tab label="Affectation">
+        @if (resultat(); as r) {
+          <div class="onglet">
+            @if (r.dateLimite === null) {
+              <p class="info">
+                La date limite des vœux de {{ r.code }} n'est pas fixée : fixez-la sur la page «
+                Vœux par filière ». L'affectation se lance une fois cette date passée.
+              </p>
+            } @else if (!r.voeuxClos) {
+              <p class="info">
+                Les vœux sont ouverts jusqu'au {{ r.dateLimite | date: 'd MMMM y' }} inclus.
+                L'affectation se lance le lendemain, une fois les vœux figés.
+              </p>
+            } @else if (r.groupesAvecVoeux === 0) {
+              <p class="info">Aucun groupe n'a classé de sujets : il n'y a rien à affecter.</p>
+            }
+
+            @if (r.moyennesManquantes.length) {
+              <div class="alerte" role="alert">
+                {{ r.moyennesManquantes.length }} étudiant{{
+                  r.moyennesManquantes.length > 1 ? 's' : ''
+                }}
+                ayant formulé des vœux {{ r.moyennesManquantes.length > 1 ? "n'ont" : "n'a" }} pas
+                de moyenne :
+                @for (e of r.moyennesManquantes; track e.matricule; let dernier = $last) {
+                  {{ e.nom }}{{ dernier ? '.' : ', ' }}
+                }
+                <button mat-button type="button" (click)="onglet.set(1)">
+                  Saisir les moyennes
+                </button>
+              </div>
+            }
+
+            <div class="lancement">
+              <button
+                mat-flat-button
+                type="button"
+                (click)="lancer()"
+                [disabled]="!peutLancer() || lancement()"
+              >
+                <mat-icon>play_arrow</mat-icon>
+                {{ r.lancement ? "Relancer l'affectation" : "Lancer l'affectation" }}
+              </button>
+              @if (r.lancement; as l) {
+                <span class="secondaire">
+                  Lancée par {{ l.lanceePar }} le {{ l.lanceeLe | date: "d MMMM y 'à' HH:mm" }},
+                  calculée en {{ l.dureeMs }} ms. Tirage au sort des ex aequo n° {{ l.graine }}.
+                </span>
+              }
+            </div>
+
+            @if (bilan(); as b) {
+              <div class="chiffres">
+                <div class="chiffre">
+                  <span>Groupes affectés</span><strong>{{ b.affectes }}</strong>
+                </div>
+                <div class="chiffre">
+                  <span>Sans sujet</span><strong>{{ b.nonAffectes }}</strong>
+                </div>
+                <div class="chiffre">
+                  <span>1er vœu obtenu</span><strong>{{ b.premierVoeu }}</strong>
+                </div>
+              </div>
+
+              <div class="defilement">
+                <table class="tableau" aria-label="Résultat de l'affectation">
+                  <thead>
+                    <tr>
+                      <th scope="col">Ordre</th>
+                      <th scope="col">Groupe</th>
+                      <th scope="col">Moyenne</th>
+                      <th scope="col">Sujet obtenu</th>
+                      <th scope="col">Vœu</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (l of r.lignes; track l.groupeId) {
+                      <tr [class.sans-sujet]="!l.sujet">
+                        <td>{{ l.ordre }}</td>
+                        <th scope="row">
+                          @for (m of l.membres; track m.matricule) {
+                            <span class="membre"
+                              >{{ m.nom }} <span class="secondaire">{{ m.matricule }}</span></span
+                            >
+                          }
+                        </th>
+                        <td>{{ l.moyenne | number: '1.2-3' }}</td>
+                        <td>
+                          @if (l.sujet; as s) {
+                            {{ s.titre }}
+                            <span class="decision"
+                              >{{ s.encadrant }}{{ s.entreprise ? ' – ' + s.entreprise : '' }}</span
+                            >
+                          } @else {
+                            <span class="manquant">Aucun de ses vœux n'était encore libre</span>
+                          }
+                        </td>
+                        <td>
+                          @if (l.rangVoeu) {
+                            {{ ordinal(l.rangVoeu) }} sur {{ l.nbVoeux }}
+                          } @else {
+                            —
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @if (r.sansVoeux.length) {
+              <p class="secondaire">
+                Sans vœux ({{ r.sansVoeux.length }}) :
+                @for (e of r.sansVoeux; track e.matricule; let dernier = $last) {
+                  {{ e.nom }}{{ dernier ? '.' : ', ' }}
+                }
+                Ces étudiants n'ont classé aucun sujet et ne sont pas affectés.
+              </p>
+            }
+          </div>
+        }
+      </mat-tab>
+
+      <mat-tab label="Moyennes">
+        @if (moyennes(); as m) {
+          <div class="onglet">
+            <div class="lancement">
+              <button mat-stroked-button type="button" (click)="importer()">
+                <mat-icon>upload_file</mat-icon> Importer un CSV
+              </button>
+              <span class="secondaire">
+                {{ moyennesSaisies() }} moyenne{{ moyennesSaisies() > 1 ? 's' : '' }} sur
+                {{ m.etudiants.length }} pour {{ m.annee }}. Elles ne servent qu'à classer les
+                groupes ; modifiez-les puis relancez l'affectation pour en tenir compte.
+              </span>
+            </div>
+            <div class="defilement">
+              <table class="tableau" aria-label="Moyennes des étudiants">
+                <thead>
+                  <tr>
+                    <th scope="col">Matricule</th>
+                    <th scope="col">Étudiant</th>
+                    <th scope="col">Moyenne sur 20</th>
+                    <th scope="col"><span class="invisible">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (e of m.etudiants; track e.etudiantId) {
+                    <tr>
+                      <td>{{ e.matricule }}</td>
+                      <th scope="row">{{ e.prenom }} {{ e.nom }}</th>
+                      <td>
+                        <input
+                          class="moyenne"
+                          inputmode="decimal"
+                          [class.invalide]="invalide(e)"
+                          [value]="saisies()[e.etudiantId] ?? ''"
+                          (input)="saisir(e, $any($event.target).value)"
+                          (keydown.enter)="!invalide(e) && modifiee(e) && enregistrer(e)"
+                          [attr.aria-label]="'Moyenne de ' + e.prenom + ' ' + e.nom"
+                          [attr.aria-invalid]="invalide(e)"
+                        />
+                        @if (e.saisiePar) {
+                          <span class="decision"
+                            >par {{ e.saisiePar }}, le {{ e.saisieLe | date: 'd MMMM y' }}</span
+                          >
+                        }
+                      </td>
+                      <td class="boutons">
+                        <button
+                          mat-stroked-button
+                          type="button"
+                          (click)="enregistrer(e)"
+                          [disabled]="!modifiee(e) || invalide(e) || envoi() === e.etudiantId"
+                          [attr.aria-label]="'Enregistrer la moyenne de ' + e.prenom + ' ' + e.nom"
+                        >
+                          Enregistrer
+                        </button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="4" class="vide">Aucun étudiant inscrit dans cette filière.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+      </mat-tab>
+    </mat-tab-group>
+  </section>
+}

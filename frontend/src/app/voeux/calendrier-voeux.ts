@@ -61,6 +61,16 @@ export class CalendrierVoeux implements OnInit {
 
   protected enregistrer(f: CalendrierFiliere): void {
     const date = this.saisies()[f.filiereId];
+    if (
+      f.dateLimite !== null &&
+      !f.ouverts &&
+      !confirm(
+        `Les vœux de ${f.code} sont clos. Repousser la date limite les rouvre, et l'affectation ` +
+          "déjà lancée pour cette filière, s'il y en a une, sera effacée. Continuer ?",
+      )
+    ) {
+      return;
+    }
     this.envoi.set(f.filiereId);
     this.api.fixer(f.filiereId, date).subscribe({
       next: (maj) => {
