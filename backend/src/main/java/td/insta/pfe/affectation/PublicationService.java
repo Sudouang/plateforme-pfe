@@ -23,7 +23,10 @@ import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.binome.BinomeInterditRepository;
 import td.insta.pfe.binome.Groupe;
+import td.insta.pfe.binome.GroupeRepository;
 import td.insta.pfe.binome.MembreGroupe;
+import td.insta.pfe.compte.ProfilEtudiant;
+import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.structure.Filiere;
@@ -52,6 +55,8 @@ public class PublicationService {
     private final ListeVoeuxRepository listes;
     private final SujetRepository sujets;
     private final BinomeInterditRepository interdits;
+    private final GroupeRepository groupes;
+    private final ProfilEtudiantRepository profils;
     private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
@@ -59,7 +64,8 @@ public class PublicationService {
 
     public PublicationService(AffectationService affectation, CampagneAffectationRepository campagnes,
             AffectationRepository affectations, ProjetRepository projets, ListeVoeuxRepository listes,
-            SujetRepository sujets, BinomeInterditRepository interdits, PerimetreFilieres perimetre,
+            SujetRepository sujets, BinomeInterditRepository interdits, GroupeRepository groupes,
+            ProfilEtudiantRepository profils, PerimetreFilieres perimetre,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
             ApplicationEventPublisher evenements) {
         this.affectation = affectation;
@@ -69,6 +75,8 @@ public class PublicationService {
         this.listes = listes;
         this.sujets = sujets;
         this.interdits = interdits;
+        this.groupes = groupes;
+        this.profils = profils;
         this.perimetre = perimetre;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
@@ -82,11 +90,58 @@ public class PublicationService {
         CampagneAffectation campagne = campagne(filiere, annee);
         Affectation a = affectations.findByCampagneIdAndGroupeId(campagne.getId(), groupeId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Groupe introuvable."));
-        Sujet ancien = a.getSujet();
-        if (Objects.equals(ancien == null ? null : ancien.getId(), demande.sujetId())) {
+        changer(filiere, annee, campagne, a, demande);
+        return affectation.resultat(filiere, annee);
+    }
+
+    /**
+     * Donne un sujet à un étudiant (seul ou en binôme) qui n'a classé aucun sujet (US-25) : son
+     * groupe entre dans le résultat, après les autres, marqué « sans vœux ». Un étudiant seul qui
+     * n'avait pas de groupe en reçoit un.
+     */
+    public ResultatAffectation attribuer(Long utilisateurId, Long filiereId, Long etudiantId,
+            DemandeAjustement demande) {
+        Filiere filiere = perimetre.filiere(utilisateurId, filiereId);
+        AnneeUniversitaire annee = annees.verrouiller(affectation.anneeActive().getId()).orElseThrow();
+        CampagneAffectation campagne = campagne(filiere, annee);
+        ProfilEtudiant profil = profils.findById(etudiantId)
+                .filter(p -> p.getFiliere().getId().equals(filiere.getId()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Étudiant introuvable."));
+        Groupe groupe = groupes.deLEtudiant(etudiantId, annee.getId()).orElse(null);
+        Affectation existante = groupe == null ? null
+                : affectations.findByCampagneIdAndGroupeId(campagne.getId(), groupe.getId()).orElse(null);
+        if (existante != null) {
+            changer(filiere, annee, campagne, existante, demande);
             return affectation.resultat(filiere, annee);
         }
-        Sujet nouveau = demande.sujetId() == null ? null : verifier(filiere, annee, a, demande);
+        if (demande.sujetId() == null) {
+            return affectation.resultat(filiere, annee);
+        }
+        Groupe cible = groupe != null ? groupe
+                : groupes.save(new Groupe(annee, filiere, profil.getUtilisateur()));
+        Sujet nouveau = verifier(filiere, annee, cible, null, null, demande);
+        Affectation a = Affectation.sansVoeux(campagne, cible, affectations.dernierOrdre(campagne.getId()) + 1,
+                affectation.moyenne(cible, annee));
+        a.ajuster(nouveau, null);
+        campagne.ajouter(a);
+        affectations.save(a);
+        affectations.flush();
+        if (campagne.estPubliee()) {
+            appliquer(cible, filiere, null, nouveau);
+        }
+        return affectation.resultat(filiere, annee);
+    }
+
+    /** Change le sujet d'une ligne du résultat ; publiée, le projet suit et chacun est prévenu. */
+    private void changer(Filiere filiere, AnneeUniversitaire annee, CampagneAffectation campagne, Affectation a,
+            DemandeAjustement demande) {
+        Sujet ancien = a.getSujet();
+        if (Objects.equals(ancien == null ? null : ancien.getId(), demande.sujetId())) {
+            return;
+        }
+        Sujet nouveau = demande.sujetId() == null ? null
+                : verifier(filiere, annee, a.getGroupe(), a.getId(), ancien, demande);
+        Long groupeId = a.getGroupe().getId();
         Integer rang = nouveau == null ? null : listes.findByGroupeId(groupeId).flatMap(l -> l.getVoeux().stream()
                 .filter(v -> v.getSujet().getId().equals(nouveau.getId())).findFirst()).map(v -> v.getRang())
                 .orElse(null);
@@ -95,7 +150,6 @@ public class PublicationService {
         if (campagne.estPubliee()) {
             appliquer(a.getGroupe(), filiere, ancien, nouveau);
         }
-        return affectation.resultat(filiere, annee);
     }
 
     /** Publie l'affectation : un projet par groupe pourvu, et un e-mail à chacun. */
@@ -126,24 +180,29 @@ public class PublicationService {
         return affectation.resultat(filiere, annee);
     }
 
-    /** Le sujet demandé, s'il convient au groupe ; la capacité ne se dépasse que sur confirmation. */
-    private Sujet verifier(Filiere filiere, AnneeUniversitaire annee, Affectation a, DemandeAjustement demande) {
+    /**
+     * Le sujet demandé, s'il convient au groupe ; la capacité ne se dépasse que sur confirmation.
+     * {@code ligneId} : la ligne du groupe dans le résultat, null s'il n'en a pas encore.
+     */
+    private Sujet verifier(Filiere filiere, AnneeUniversitaire annee, Groupe groupe, Long ligneId, Sujet actuel,
+            DemandeAjustement demande) {
         Sujet s = sujets.catalogue(annee.getId(), filiere.getId()).stream()
                 .filter(x -> x.getId().equals(demande.sujetId())).findFirst()
                 .orElseThrow(() -> AffectationService.conflit("Ce sujet n'est pas un sujet validé de "
                         + filiere.getCode() + " pour cette année."));
-        int taille = a.getGroupe().getMembres().size();
+        int taille = groupe.getMembres().size();
         boolean seuls = interdits.existsByFiliereIdAndAnneeId(filiere.getId(), annee.getId());
         if (s.getNbEtudiants() != taille && !(seuls && taille == 1)) {
             throw AffectationService.conflit("« " + s.getTitre() + " » est prévu pour "
                     + (s.getNbEtudiants() == 1 ? "un étudiant seul" : "un binôme") + " : il ne convient pas à "
                     + (taille == 1 ? "un étudiant seul." : "un binôme."));
         }
-        if (affectations.existsBySujetIdAndIdNot(s.getId(), a.getId())) {
+        // Les identifiants commencent à 1 : 0 n'écarte aucune ligne.
+        if (affectations.existsBySujetIdAndIdNot(s.getId(), ligneId == null ? 0L : ligneId)) {
             throw AffectationService.conflit("« " + s.getTitre() + " » est déjà attribué à un autre groupe.");
         }
         Utilisateur encadrant = s.getAuteur();
-        boolean memeEncadrant = a.getSujet() != null && a.getSujet().getAuteur().getId().equals(encadrant.getId());
+        boolean memeEncadrant = actuel != null && actuel.getAuteur().getId().equals(encadrant.getId());
         Integer capacite = affectation.capacites(List.of(encadrant.getId())).get(encadrant.getId());
         long confies = affectation.encadrements(annee).getOrDefault(encadrant.getId(), 0L);
         if (capacite != null && !memeEncadrant && confies >= capacite && !demande.confirme()) {

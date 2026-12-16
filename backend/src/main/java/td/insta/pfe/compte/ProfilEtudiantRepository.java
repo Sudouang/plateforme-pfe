@@ -24,4 +24,8 @@ public interface ProfilEtudiantRepository extends JpaRepository<ProfilEtudiant, 
     /** Étudiants inscrits dans une filière (choix d'un binôme, US-20). */
     @EntityGraph(attributePaths = "utilisateur")
     List<ProfilEtudiant> findByFiliereId(Long filiereId);
+
+    /** Effectif de chaque filière : [filiereId, étudiants]. */
+    @Query("select p.filiere.id, count(p) from ProfilEtudiant p group by p.filiere.id")
+    List<Object[]> effectifs();
 }

@@ -107,3 +107,62 @@ tr.sans-sujet {
     color: #8c1d18;
   }
 }
+
+.repartition,
+.non-affectes {
+  h3 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+  }
+}
+
+.repartition ul {
+  display: grid;
+  gap: 2px;
+  max-width: 760px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: 110px 1fr 110px;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0;
+  }
+
+  .piste {
+    display: block;
+    height: 14px;
+  }
+
+  .barre {
+    display: block;
+    min-width: 2px;
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    background: #1f3c88;
+
+    &.neutre {
+      background: #8a909c;
+    }
+  }
+
+  li:hover .barre {
+    opacity: 0.8;
+  }
+
+  .valeur {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.noms {
+  margin: 0 0 12px;
+  padding-left: 20px;
+
+  li {
+    margin: 4px 0;
+  }
+}

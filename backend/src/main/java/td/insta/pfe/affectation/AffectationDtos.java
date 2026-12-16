@@ -5,16 +5,20 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Échanges de l'API d'affectation (US-23, US-24). */
+/** Échanges de l'API d'affectation (US-23 à US-25). */
 public final class AffectationDtos {
 
     private AffectationDtos() {
     }
 
-    /** État de l'affectation d'une filière, pour la liste des filières du responsable. */
+    /**
+     * État de l'affectation d'une filière, pour la liste des filières du responsable. Une fois
+     * l'affectation lancée : {@code tauxPremierVoeu} (en %, parmi les groupes ayant classé des
+     * sujets) et {@code etudiantsNonAffectes} (étudiants de la filière sans sujet, vœux ou non).
+     */
     public record FiliereAffectation(Long filiereId, String code, String nom, LocalDate dateLimite,
             boolean voeuxClos, long groupesAvecVoeux, Instant lanceeLe, long affectes, long nonAffectes,
-            Instant publieeLe) {
+            Instant publieeLe, Integer tauxPremierVoeu, Long etudiantsNonAffectes) {
     }
 
     public record Filieres(String annee, List<FiliereAffectation> filieres) {
@@ -49,10 +53,30 @@ public final class AffectationDtos {
      * Sort d'un groupe : {@code ordre} de passage (du mieux classé au moins bien classé), moyenne
      * qui l'a classé, sujet obtenu et son rang dans les {@code nbVoeux} vœux du groupe (null s'il
      * n'y figure pas) ; sans sujet quand aucun vœu n'était libre. {@code manuel} : sujet choisi par
-     * le responsable ; {@code depassement} : l'encadrant a plus de projets que sa capacité.
+     * le responsable ; {@code depassement} : l'encadrant a plus de projets que sa capacité ;
+     * {@code sansVoeux} : groupe qui n'avait rien classé, ajouté par le responsable (sa moyenne peut
+     * manquer).
      */
     public record LigneAffectation(int ordre, Long groupeId, List<Etudiant> membres, BigDecimal moyenne,
-            SujetAffecte sujet, Integer rangVoeu, int nbVoeux, boolean manuel, boolean depassement) {
+            SujetAffecte sujet, Integer rangVoeu, int nbVoeux, boolean manuel, boolean depassement,
+            boolean sansVoeux) {
+    }
+
+    /**
+     * Étudiant seul ou binôme qui n'a classé aucun sujet et n'a pas encore de ligne dans le
+     * résultat ; on lui attribue un sujet par l'un de ses membres ({@code etudiantId}).
+     */
+    public record SansVoeux(Long etudiantId, List<Etudiant> membres) {
+    }
+
+    /**
+     * Statistiques d'une affectation lancée (US-25). Sur les groupes ayant classé des sujets :
+     * {@code parRang} (nombre ayant obtenu leur 1er, 2e… vœu), {@code horsVoeux} (sujet attribué
+     * hors de leur liste), {@code sansSujet} et {@code tauxPremierVoeu} (en %). Sur les étudiants de
+     * la filière : {@code etudiants} et {@code etudiantsAffectes} (pourvus d'un sujet).
+     */
+    public record Statistiques(int groupesAvecVoeux, List<Integer> parRang, int horsVoeux, int sansSujet,
+            Integer tauxPremierVoeu, int etudiants, int etudiantsAffectes) {
     }
 
     /** Dernier lancement : par qui, quand, la graine du tirage au sort et la durée du calcul. */
@@ -64,13 +88,14 @@ public final class AffectationDtos {
 
     /**
      * Affectation d'une filière. {@code moyennesManquantes} : étudiants ayant des vœux mais pas de
-     * moyenne, qui empêchent le lancement ; {@code sansVoeux} : étudiants qui n'ont classé aucun
-     * sujet ; {@code binomesInterdits} : un étudiant seul peut recevoir un sujet prévu pour deux ;
+     * moyenne, qui empêchent le lancement ; {@code sansVoeux} : groupes qui n'ont classé aucun
+     * sujet et pas encore de ligne ; {@code statistiques} : null tant que l'affectation n'est pas
+     * lancée ; {@code binomesInterdits} : un étudiant seul peut recevoir un sujet prévu pour deux ;
      * {@code sujetsLibres} : ceux qu'on peut encore attribuer à la main.
      */
     public record ResultatAffectation(String annee, Long filiereId, String code, String nom, LocalDate dateLimite,
             boolean voeuxClos, int groupesAvecVoeux, List<Etudiant> moyennesManquantes, Lancement lancement,
-            Publication publication, List<LigneAffectation> lignes, List<Etudiant> sansVoeux,
-            boolean binomesInterdits, List<SujetLibre> sujetsLibres) {
+            Publication publication, List<LigneAffectation> lignes, List<SansVoeux> sansVoeux,
+            Statistiques statistiques, boolean binomesInterdits, List<SujetLibre> sujetsLibres) {
     }
 }

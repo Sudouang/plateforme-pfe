@@ -1,11 +1,13 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Observable } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 import { messageErreurApi } from '../admin/messages';
+import { enregistrer } from '../sujets/sujets.api';
 import {
   AffectationApi,
   FiliereAffectation,
@@ -14,6 +16,8 @@ import {
   MoyenneEtudiant,
   Moyennes,
   ResultatAffectation,
+  SansVoeux,
+  SujetAffecte,
   SujetLibre,
 } from './affectation.api';
 import { DonneesImportMoyennes, ImportMoyennesDialog } from './import-moyennes-dialog';
@@ -45,11 +49,43 @@ export function sujetsCompatibles(
   return libres.filter((s) => s.nbEtudiants === taille || (binomesInterdits && taille === 1));
 }
 
+/** Une barre de la répartition des vœux obtenus. */
+export interface BarreRepartition {
+  libelle: string;
+  nombre: number;
+  /** Part des groupes ayant classé des sujets, en %. */
+  part: number;
+  /** Hors vœux et sans sujet : gris, hors de l'échelle des rangs. */
+  neutre: boolean;
+}
+
+/** Répartition des groupes ayant classé des sujets selon ce qu'ils ont obtenu (US-25). */
+export function repartition(r: ResultatAffectation): BarreRepartition[] {
+  const st = r.statistiques;
+  if (!st) {
+    return [];
+  }
+  const base = st.groupesAvecVoeux || 1;
+  const barre = (libelle: string, nombre: number, neutre: boolean): BarreRepartition => ({
+    libelle,
+    nombre,
+    part: Math.round((100 * nombre) / base),
+    neutre,
+  });
+  return [
+    ...st.parRang.map((n, i) => barre(`${ordinal(i + 1)} vœu`, n, false)),
+    barre('Hors vœux', st.horsVoeux, true),
+    barre('Sans sujet', st.sansSujet, true),
+  ];
+}
+
 /**
- * « Affectation » (US-23, US-24) : pour chaque filière de son périmètre, le responsable (ou
+ * « Affectation » (US-23 à US-25) : pour chaque filière de son périmètre, le responsable (ou
  * l'administrateur) saisit ou importe les moyennes, puis lance l'affectation une fois les vœux
  * clos. Les groupes passent par ordre de mérite et reçoivent leur meilleur vœu encore libre. Il
  * ajuste ensuite le résultat groupe par groupe, puis le publie : projets créés, chacun prévenu.
+ * Les statistiques (taux de 1er vœu, répartition, non affectés) jugent l'équité du résultat ; les
+ * étudiants sans vœux y reçoivent un sujet à la main, et le résultat s'exporte en CSV.
  */
 @Component({
   selector: 'app-affectation',
@@ -79,6 +115,23 @@ export class Affectation implements OnInit {
   protected readonly choix = signal<string>('');
   protected readonly ajustement = signal(false);
   protected readonly publication = signal(false);
+  /** Étudiant sans vœux à qui l'on choisit un sujet. */
+  protected readonly editionSansVoeux = signal<number | null>(null);
+  protected readonly export = signal(false);
+
+  protected readonly repartition = computed(() => {
+    const r = this.resultat();
+    return r ? repartition(r) : [];
+  });
+
+  /** Plus grande barre : elle occupe toute la largeur. */
+  protected readonly maxRepartition = computed(() =>
+    Math.max(1, ...this.repartition().map((b) => b.nombre)),
+  );
+
+  protected readonly lignesSansSujet = computed(
+    () => this.resultat()?.lignes.filter((l) => !l.sujet) ?? [],
+  );
 
   protected readonly bilan = computed(() => {
     const r = this.resultat();
@@ -203,30 +256,67 @@ export class Affectation implements OnInit {
 
   /** Sujets proposés pour ajuster ce groupe. */
   protected compatibles(l: LigneAffectation): SujetLibre[] {
+    return this.compatiblesPour(l.membres.length);
+  }
+
+  protected compatiblesPour(taille: number): SujetLibre[] {
     const r = this.resultat();
-    return r ? sujetsCompatibles(r.sujetsLibres, l.membres.length, r.binomesInterdits) : [];
+    return r ? sujetsCompatibles(r.sujetsLibres, taille, r.binomesInterdits) : [];
   }
 
   protected editer(l: LigneAffectation): void {
+    this.editionSansVoeux.set(null);
     this.edition.set(l.groupeId);
+    this.choix.set('');
+  }
+
+  protected editerSansVoeux(s: SansVoeux): void {
+    this.edition.set(null);
+    this.editionSansVoeux.set(s.etudiantId);
     this.choix.set('');
   }
 
   protected annulerEdition(): void {
     this.edition.set(null);
+    this.editionSansVoeux.set(null);
   }
 
   /** Applique le choix : un sujet libre, ou « aucun » pour retirer le sujet du groupe. */
   protected ajuster(l: LigneAffectation): void {
+    this.appliquer(
+      l.membres.map((m) => m.nom),
+      l.sujet,
+      (filiereId, sujetId, forcer) => this.api.ajuster(filiereId, l.groupeId, sujetId, forcer),
+    );
+  }
+
+  /** Donne le sujet choisi à un étudiant (ou un binôme) qui n'a classé aucun sujet. */
+  protected attribuer(s: SansVoeux): void {
+    this.appliquer(
+      s.membres.map((m) => m.nom),
+      null,
+      (filiereId, sujetId, forcer) => this.api.attribuer(filiereId, s.etudiantId, sujetId, forcer),
+    );
+  }
+
+  private appliquer(
+    noms: string[],
+    actuel: SujetAffecte | null,
+    envoyer: (
+      filiereId: number,
+      sujetId: number | null,
+      forcer: boolean,
+    ) => Observable<ResultatAffectation>,
+  ): void {
     const r = this.resultat();
     const choix = this.choix();
     if (!r || choix === '') {
       return;
     }
     const sujet = choix === 'aucun' ? null : (r.sujetsLibres.find((s) => s.id === +choix) ?? null);
-    const groupe = l.membres.map((m) => m.nom).join(' et ');
+    const groupe = noms.join(' et ');
     let forcer = false;
-    if (sujet && sujet.placesRestantes === 0 && sujet.encadrantId !== l.sujet?.encadrantId) {
+    if (sujet && sujet.placesRestantes === 0 && sujet.encadrantId !== actuel?.encadrantId) {
       if (
         !confirm(
           `${sujet.encadrant} a atteint sa capacité d'encadrement. ` +
@@ -248,10 +338,10 @@ export class Affectation implements OnInit {
       return;
     }
     this.ajustement.set(true);
-    this.api.ajuster(r.filiereId, l.groupeId, sujet?.id ?? null, forcer).subscribe({
+    envoyer(r.filiereId, sujet?.id ?? null, forcer).subscribe({
       next: (nouveau) => {
         this.ajustement.set(false);
-        this.edition.set(null);
+        this.annulerEdition();
         this.resultat.set(nouveau);
         this.charger();
         this.notification.open(
@@ -263,6 +353,25 @@ export class Affectation implements OnInit {
       error: (e: unknown) => {
         this.ajustement.set(false);
         this.notification.open(messageErreurApi(e), 'Fermer', { duration: 10000 });
+      },
+    });
+  }
+
+  /** Télécharge le résultat en CSV. */
+  protected exporter(): void {
+    const r = this.resultat();
+    if (!r) {
+      return;
+    }
+    this.export.set(true);
+    this.api.exporter(r.filiereId, r.code).subscribe({
+      next: (f) => {
+        this.export.set(false);
+        enregistrer(f);
+      },
+      error: (e: unknown) => {
+        this.export.set(false);
+        this.notification.open(messageErreurApi(e), 'Fermer', { duration: 8000 });
       },
     });
   }

@@ -5,7 +5,7 @@ import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Affectation, lireMoyenne, ordinal, sujetsCompatibles } from './affectation';
+import { Affectation, lireMoyenne, ordinal, repartition, sujetsCompatibles } from './affectation';
 import {
   FiliereAffectation,
   FilieresAffectation,
@@ -27,6 +27,8 @@ const gl: FiliereAffectation = {
   affectes: 0,
   nonAffectes: 0,
   publieeLe: null,
+  tauxPremierVoeu: null,
+  etudiantsNonAffectes: null,
 };
 
 const rt: FiliereAffectation = {
@@ -49,7 +51,8 @@ const pret: ResultatAffectation = {
   lancement: null,
   publication: null,
   lignes: [],
-  sansVoeux: [{ nom: 'Ousmane Yaya', matricule: 'GL-006' }],
+  sansVoeux: [{ etudiantId: 9, membres: [{ nom: 'Ousmane Yaya', matricule: 'GL-006' }] }],
+  statistiques: null,
   binomesInterdits: false,
   sujetsLibres: [],
 };
@@ -99,6 +102,7 @@ const affecte: ResultatAffectation = {
       nbVoeux: 2,
       manuel: false,
       depassement: false,
+      sansVoeux: false,
     },
     {
       ordre: 2,
@@ -113,9 +117,19 @@ const affecte: ResultatAffectation = {
       nbVoeux: 1,
       manuel: false,
       depassement: false,
+      sansVoeux: false,
     },
   ],
   sujetsLibres: [biblio, covoit],
+  statistiques: {
+    groupesAvecVoeux: 2,
+    parRang: [1, 0, 0, 0, 0],
+    horsVoeux: 0,
+    sansSujet: 1,
+    tauxPremierVoeu: 50,
+    etudiants: 4,
+    etudiantsAffectes: 1,
+  },
 };
 
 const publie: ResultatAffectation = {
@@ -410,5 +424,108 @@ describe('Affectation', () => {
     expect(sujetsCompatibles([biblio, covoit], 1, false)).toEqual([biblio]);
     expect(sujetsCompatibles([biblio, covoit], 1, true)).toEqual([biblio, covoit]);
     expect(sujetsCompatibles([biblio, covoit], 2, true)).toEqual([covoit]);
+  });
+
+  it('affiche les statistiques et la répartition des vœux obtenus', () => {
+    const { el } = ouvrir(
+      [{ ...gl, lanceeLe: '2026-03-16T09:30:00Z', tauxPremierVoeu: 50, etudiantsNonAffectes: 3 }],
+      affecte,
+    );
+    expect(el.textContent).toContain('1er vœu : 50 % · 3 étudiants sans sujet');
+    const chiffres = [...el.querySelectorAll('.chiffre')].map((c) =>
+      c.textContent!.replace(/\s+/g, ' '),
+    );
+    expect(chiffres[0]).toContain('50 %');
+    expect(chiffres[0]).toContain('1 groupe sur 2 ayant classé des sujets');
+    expect(chiffres[1]).toContain('1 / 4');
+    expect(chiffres[2]).toContain('3');
+    const barres = el.querySelectorAll('.repartition li');
+    expect(barres.length).toBe(7);
+    expect(barres[0].textContent).toContain('1er vœu');
+    expect(barres[0].textContent).toContain('1 (50 %)');
+    expect((barres[0].querySelector('.barre') as HTMLElement).style.width).toBe('100%');
+    expect(barres[6].textContent).toContain('Sans sujet');
+    expect(barres[6].querySelector('.barre')!.classList).toContain('neutre');
+  });
+
+  it('attribue un sujet à un étudiant qui n’a classé aucun sujet', () => {
+    const { fixture, el } = ouvrir([gl], affecte);
+    expect(el.querySelector('.non-affectes')!.textContent).toContain(
+      'Issa Abakar et Zara Djibrine',
+    );
+    (
+      el.querySelector(
+        'button[aria-label="Attribuer un sujet à Ousmane Yaya"]',
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    const liste = el.querySelector(
+      'select[aria-label="Sujet pour Ousmane Yaya"]',
+    ) as HTMLSelectElement;
+    expect([...liste.options].map((o) => o.value)).toEqual(['', '6']);
+    liste.value = '6';
+    liste.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    boutonNomme(el, 'Attribuer').click();
+    const requete = http.expectOne('/api/affectations/1/etudiants/9');
+    expect(requete.request.method).toBe('PUT');
+    expect(requete.request.body).toEqual({ sujetId: 6, forcer: false });
+    requete.flush({
+      ...affecte,
+      sansVoeux: [],
+      lignes: [
+        ...affecte.lignes,
+        {
+          ordre: 3,
+          groupeId: 12,
+          membres: [{ nom: 'Ousmane Yaya', matricule: 'GL-006' }],
+          moyenne: null,
+          sujet: { ...biblio, encadrantId: 3 },
+          rangVoeu: null,
+          nbVoeux: 0,
+          manuel: true,
+          depassement: false,
+          sansVoeux: true,
+        },
+      ],
+    });
+    http.expectOne('/api/affectations').flush({ annee: '2025-2026', filieres: [gl] });
+    fixture.detectChanges();
+    const ligne = el.querySelectorAll('table[aria-label="Résultat de l\'affectation"] tbody tr')[2];
+    expect(ligne.textContent).toContain('Ousmane Yaya');
+    expect(ligne.textContent).toContain('—');
+    expect(ligne.textContent).toContain('sans vœux');
+  });
+
+  it('exporte le résultat en CSV', () => {
+    URL.createObjectURL = vi.fn(() => 'blob:affectation');
+    URL.revokeObjectURL = vi.fn();
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const { el } = ouvrir([gl], affecte);
+    boutonNomme(el, 'Exporter (CSV)').click();
+    http.expectOne('/api/affectations/1/export').flush(new Blob(['Ordre;Matricule']), {
+      headers: { 'Content-Disposition': 'attachment; filename="affectation-GL-2025-2026.csv"' },
+    });
+    expect(clic).toHaveBeenCalled();
+    expect((clic.mock.contexts[0] as HTMLAnchorElement).download).toBe(
+      'affectation-GL-2025-2026.csv',
+    );
+    clic.mockRestore();
+  });
+
+  it('calcule la répartition sur les groupes ayant classé des sujets', () => {
+    expect(repartition(pret)).toEqual([]);
+    const barres = repartition(affecte);
+    expect(barres.map((b) => b.libelle)).toEqual([
+      '1er vœu',
+      '2e vœu',
+      '3e vœu',
+      '4e vœu',
+      '5e vœu',
+      'Hors vœux',
+      'Sans sujet',
+    ]);
+    expect(barres[0]).toEqual({ libelle: '1er vœu', nombre: 1, part: 50, neutre: false });
+    expect(barres[6]).toEqual({ libelle: 'Sans sujet', nombre: 1, part: 50, neutre: true });
   });
 });

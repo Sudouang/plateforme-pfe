@@ -60,6 +60,14 @@
                   @if (x.nonAffectes) {
                     <span class="manquant">{{ x.nonAffectes }} sans sujet</span>
                   }
+                  @if (x.tauxPremierVoeu !== null) {
+                    <span class="decision"
+                      >1er vœu : {{ x.tauxPremierVoeu }} % · {{ x.etudiantsNonAffectes }} étudiant{{
+                        x.etudiantsNonAffectes! > 1 ? 's' : ''
+                      }}
+                      sans sujet</span
+                    >
+                  }
                   @if (x.publieeLe) {
                     <span class="decision"
                       ><span class="statut">Publiée</span> le
@@ -168,6 +176,11 @@
                   <mat-icon>send</mat-icon> Publier l'affectation
                 </button>
               }
+              @if (r.lancement) {
+                <button mat-stroked-button type="button" (click)="exporter()" [disabled]="export()">
+                  <mat-icon>download</mat-icon> Exporter (CSV)
+                </button>
+              }
               @if (r.lancement; as l) {
                 <span class="secondaire">
                   Lancée par {{ l.lanceePar }} le {{ l.lanceeLe | date: "d MMMM y 'à' HH:mm" }},
@@ -185,19 +198,55 @@
               </p>
             }
 
-            @if (bilan(); as b) {
+            @if (r.statistiques; as st) {
               <div class="chiffres">
                 <div class="chiffre">
-                  <span>Groupes affectés</span><strong>{{ b.affectes }}</strong>
+                  <span>1er vœu obtenu</span
+                  ><strong>{{
+                    st.tauxPremierVoeu === null ? '—' : st.tauxPremierVoeu + ' %'
+                  }}</strong>
+                  <span class="decision"
+                    >{{ st.parRang[0] }} groupe{{ st.parRang[0] > 1 ? 's' : '' }} sur
+                    {{ st.groupesAvecVoeux }} ayant classé des sujets</span
+                  >
                 </div>
                 <div class="chiffre">
-                  <span>Sans sujet</span><strong>{{ b.nonAffectes }}</strong>
+                  <span>Étudiants pourvus</span
+                  ><strong>{{ st.etudiantsAffectes }} / {{ st.etudiants }}</strong>
+                  <span class="decision">étudiants de la filière ayant un sujet</span>
                 </div>
                 <div class="chiffre">
-                  <span>1er vœu obtenu</span><strong>{{ b.premierVoeu }}</strong>
+                  <span>Étudiants sans sujet</span
+                  ><strong>{{ st.etudiants - st.etudiantsAffectes }}</strong>
+                  <span class="decision">avec ou sans vœux</span>
                 </div>
               </div>
 
+              <section class="repartition" aria-labelledby="titre-repartition">
+                <h3 id="titre-repartition">Vœu obtenu par les groupes ayant classé des sujets</h3>
+                <ul>
+                  @for (b of repartition(); track b.libelle) {
+                    <li
+                      [attr.title]="b.libelle + ' : ' + b.nombre + ' groupe(s), ' + b.part + ' %'"
+                    >
+                      <span class="libelle">{{ b.libelle }}</span>
+                      <span class="piste">
+                        <span
+                          class="barre"
+                          [class.neutre]="b.neutre"
+                          [style.width.%]="(100 * b.nombre) / maxRepartition()"
+                        ></span>
+                      </span>
+                      <span class="valeur"
+                        >{{ b.nombre }} <span class="secondaire">({{ b.part }} %)</span></span
+                      >
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
+            @if (r.lancement) {
               <div class="defilement">
                 <table class="tableau" aria-label="Résultat de l'affectation">
                   <thead>
@@ -221,7 +270,7 @@
                             >
                           }
                         </th>
-                        <td>{{ l.moyenne | number: '1.2-3' }}</td>
+                        <td>{{ l.moyenne === null ? '—' : (l.moyenne | number: '1.2-3') }}</td>
                         <td>
                           @if (l.sujet; as s) {
                             {{ s.titre }}
@@ -283,6 +332,8 @@
                         <td>
                           @if (l.rangVoeu) {
                             {{ ordinal(l.rangVoeu) }} sur {{ l.nbVoeux }}
+                          } @else if (l.sansVoeux) {
+                            <span class="etiquette">sans vœux</span>
                           } @else if (l.sujet) {
                             <span class="etiquette">hors vœux</span>
                           } @else {
@@ -313,13 +364,98 @@
               </div>
             }
 
-            @if (r.sansVoeux.length) {
+            @if (r.lancement && (lignesSansSujet().length || r.sansVoeux.length)) {
+              <section class="non-affectes" aria-labelledby="titre-non-affectes">
+                <h3 id="titre-non-affectes">Non affectés</h3>
+                @if (lignesSansSujet().length) {
+                  <p class="secondaire">
+                    Ont classé des sujets sans en obtenir ({{ lignesSansSujet().length }}) :
+                    ajustez-les dans le tableau.
+                  </p>
+                  <ul class="noms">
+                    @for (l of lignesSansSujet(); track l.groupeId) {
+                      <li>
+                        {{ l.membres[0].nom
+                        }}{{ l.membres.length > 1 ? ' et ' + l.membres[1].nom : '' }}
+                        <button
+                          mat-button
+                          type="button"
+                          (click)="editer(l)"
+                          [attr.aria-label]="'Ajuster le groupe de ' + l.membres[0].nom"
+                        >
+                          Ajuster
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (r.sansVoeux.length) {
+                  <p class="secondaire">
+                    N'ont classé aucun sujet ({{ r.sansVoeux.length }}) : attribuez-leur un sujet
+                    libre, ils rejoignent alors le résultat.
+                  </p>
+                  <ul class="noms">
+                    @for (sv of r.sansVoeux; track sv.etudiantId) {
+                      <li>
+                        @for (m of sv.membres; track m.matricule; let dernier = $last) {
+                          {{ m.nom }} <span class="secondaire">{{ m.matricule }}</span>{{
+                            dernier ? '' : ' et '
+                          }}
+                        }
+                        @if (editionSansVoeux() === sv.etudiantId) {
+                          <div class="edition">
+                            <select
+                              [value]="choix()"
+                              (change)="choix.set($any($event.target).value)"
+                              [attr.aria-label]="'Sujet pour ' + sv.membres[0].nom"
+                            >
+                              <option value="">Choisir un sujet libre…</option>
+                              @for (s of compatiblesPour(sv.membres.length); track s.id) {
+                                <option [value]="s.id">
+                                  {{ s.titre }} — {{ s.encadrant
+                                  }}{{ s.placesRestantes === 0 ? ' (complet)' : '' }}
+                                </option>
+                              }
+                            </select>
+                            <button
+                              mat-flat-button
+                              type="button"
+                              (click)="attribuer(sv)"
+                              [disabled]="choix() === '' || ajustement()"
+                            >
+                              Attribuer
+                            </button>
+                            <button mat-button type="button" (click)="annulerEdition()">
+                              Annuler
+                            </button>
+                            @if (compatiblesPour(sv.membres.length).length === 0) {
+                              <span class="decision">Aucun sujet libre ne convient.</span>
+                            }
+                          </div>
+                        } @else {
+                          <button
+                            mat-button
+                            type="button"
+                            (click)="editerSansVoeux(sv)"
+                            [disabled]="ajustement()"
+                            [attr.aria-label]="'Attribuer un sujet à ' + sv.membres[0].nom"
+                          >
+                            Attribuer un sujet
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+              </section>
+            } @else if (r.sansVoeux.length) {
               <p class="secondaire">
                 Sans vœux ({{ r.sansVoeux.length }}) :
-                @for (e of r.sansVoeux; track e.matricule; let dernier = $last) {
-                  {{ e.nom }}{{ dernier ? '.' : ', ' }}
+                @for (sv of r.sansVoeux; track sv.etudiantId; let dernier = $last) {
+                  {{ sv.membres[0].nom }}{{ sv.membres.length > 1 ? ' et ' + sv.membres[1].nom : ''
+                  }}{{ dernier ? '.' : ', ' }}
                 }
-                Ces étudiants n'ont classé aucun sujet et ne sont pas affectés.
+                Une fois l'affectation lancée, vous pourrez leur attribuer un sujet.
               </p>
             }
           </div>

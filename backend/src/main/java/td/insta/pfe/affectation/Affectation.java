@@ -38,7 +38,8 @@ public class Affectation {
     @Column(nullable = false)
     private int ordre;
 
-    @Column(nullable = false, precision = 5, scale = 3)
+    /** Moyenne du groupe ; null pour un groupe sans vœux dont un membre n'a pas de moyenne. */
+    @Column(precision = 5, scale = 3)
     private BigDecimal moyenne;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -52,6 +53,10 @@ public class Affectation {
     @Column(nullable = false)
     private boolean manuel;
 
+    /** Groupe qui n'avait classé aucun sujet, ajouté au résultat par le responsable (US-25). */
+    @Column(name = "sans_voeux", nullable = false)
+    private boolean sansVoeux;
+
     protected Affectation() {
         // requis par JPA
     }
@@ -64,6 +69,13 @@ public class Affectation {
         this.moyenne = moyenne;
         this.sujet = sujet;
         this.rangVoeu = rangVoeu;
+    }
+
+    /** Ligne d'un groupe sans vœux, en fin de résultat, que le responsable va pourvoir d'un sujet. */
+    static Affectation sansVoeux(CampagneAffectation campagne, Groupe groupe, int ordre, BigDecimal moyenne) {
+        Affectation a = new Affectation(campagne, groupe, ordre, moyenne, null, null);
+        a.sansVoeux = true;
+        return a;
     }
 
     /** Ajustement du responsable : un sujet (ou aucun) et son rang dans les vœux, null s'il n'y figure pas. */
@@ -99,6 +111,10 @@ public class Affectation {
 
     public Integer getRangVoeu() {
         return rangVoeu;
+    }
+
+    public boolean isSansVoeux() {
+        return sansVoeux;
     }
 
     public boolean isManuel() {

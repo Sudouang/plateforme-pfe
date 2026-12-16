@@ -223,7 +223,15 @@ class AffectationTest {
                 .andExpect(jsonPath("$.lignes[3].membres[*].nom",
                         containsInAnyOrder("Issa Abakar", "Zara Djibrine")))
                 .andExpect(jsonPath("$.lignes[3].moyenne").value(13.5))
-                .andExpect(jsonPath("$.sansVoeux[*].nom", contains("Ousmane Yaya")));
+                .andExpect(jsonPath("$.sansVoeux[*].membres[0].nom", contains("Ousmane Yaya")))
+                // US-25 : 2 groupes sur 4 ont leur 1er vœu, Khadidja son 4e, Fatimé rien ; 4 étudiants sur 6 pourvus.
+                .andExpect(jsonPath("$.statistiques.groupesAvecVoeux").value(4))
+                .andExpect(jsonPath("$.statistiques.parRang", contains(2, 0, 0, 1, 0)))
+                .andExpect(jsonPath("$.statistiques.horsVoeux").value(0))
+                .andExpect(jsonPath("$.statistiques.sansSujet").value(1))
+                .andExpect(jsonPath("$.statistiques.tauxPremierVoeu").value(50))
+                .andExpect(jsonPath("$.statistiques.etudiants").value(6))
+                .andExpect(jsonPath("$.statistiques.etudiantsAffectes").value(4));
         String json = resultat(gl);
         // Fatimé et Khadidja, ex aequo à 14, passent dans l'ordre du tirage ; Hawa n'a plus de place :
         // Fatimé n'obtient rien, Khadidja obtient le sujet d'entreprise, son 4e vœu.
@@ -237,7 +245,9 @@ class AffectationTest {
                 .andExpect(jsonPath("$.filieres[0].groupesAvecVoeux").value(4))
                 .andExpect(jsonPath("$.filieres[0].lanceeLe", notNullValue()))
                 .andExpect(jsonPath("$.filieres[0].affectes").value(3))
-                .andExpect(jsonPath("$.filieres[0].nonAffectes").value(1));
+                .andExpect(jsonPath("$.filieres[0].nonAffectes").value(1))
+                .andExpect(jsonPath("$.filieres[0].tauxPremierVoeu").value(50))
+                .andExpect(jsonPath("$.filieres[0].etudiantsNonAffectes").value(2));
 
         // Relancer remplace le résultat ; rouvrir les vœux l'efface.
         lancer(gl).andExpect(status().isOk());
@@ -250,7 +260,11 @@ class AffectationTest {
                 .satisfies(c -> assertThat(c.getFiliere().getId()).isEqualTo(rt.getId()));
         mockMvc.perform(get("/api/affectations/" + gl.getId()).with(role(responsable)))
                 .andExpect(jsonPath("$.lancement", nullValue()))
+                .andExpect(jsonPath("$.statistiques", nullValue()))
                 .andExpect(jsonPath("$.lignes", empty()));
+        mockMvc.perform(get("/api/affectations").with(role(responsable)))
+                .andExpect(jsonPath("$.filieres[0].tauxPremierVoeu", nullValue()))
+                .andExpect(jsonPath("$.filieres[0].etudiantsNonAffectes", nullValue()));
     }
 
     @Test
