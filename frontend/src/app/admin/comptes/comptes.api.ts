@@ -18,6 +18,9 @@ export interface Compte {
   departementId: number | null;
   departementNom: string | null;
   capaciteEncadrement: number | null;
+  /** Encadrant externe (US-19). */
+  entreprise: string | null;
+  fonction: string | null;
 }
 
 export interface DemandeCompte {
@@ -30,6 +33,8 @@ export interface DemandeCompte {
   grade: string | null;
   departementId: number | null;
   capaciteEncadrement: number | null;
+  entreprise: string | null;
+  fonction: string | null;
 }
 
 export interface PageComptes {

@@ -48,13 +48,13 @@ export const routes: Routes = [
   {
     path: 'sujets',
     loadComponent: () => import('./sujets/mes-sujets').then((m) => m.MesSujets),
-    canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE')],
+    canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE')],
     title: 'Mes sujets – Plateforme PFE',
   },
   {
     path: 'sujets/nouveau',
     loadComponent: () => import('./sujets/proposer-sujet').then((m) => m.ProposerSujet),
-    canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE')],
+    canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE')],
     title: 'Proposer un sujet – Plateforme PFE',
   },
   {
@@ -72,7 +72,7 @@ export const routes: Routes = [
   {
     path: 'sujets/:id/modifier',
     loadComponent: () => import('./sujets/proposer-sujet').then((m) => m.ProposerSujet),
-    canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE')],
+    canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE')],
     title: 'Modifier un sujet – Plateforme PFE',
   },
   {

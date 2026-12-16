@@ -23,6 +23,8 @@ import td.insta.pfe.compte.ProfilEnseignant;
 import td.insta.pfe.compte.ProfilEnseignantRepository;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.compte.ProfilExterne;
+import td.insta.pfe.compte.ProfilExterneRepository;
 import td.insta.pfe.structure.DepartementRepository;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.FiliereRepository;
@@ -62,6 +64,9 @@ class DonneesFictivesTest {
     private ProfilEnseignantRepository enseignants;
 
     @Autowired
+    private ProfilExterneRepository externes;
+
+    @Autowired
     private AnneeUniversitaireRepository annees;
 
     @Autowired
@@ -90,11 +95,20 @@ class DonneesFictivesTest {
             assertThat(lesEnseignants.stream().filter(p -> p.getUtilisateur().getRole() == Role.RESPONSABLE)).hasSize(6);
 
             List<Utilisateur> comptes = utilisateurs.findAll();
-            assertThat(comptes).hasSize(75).allSatisfy(u -> {
-                assertThat(u.getEmail()).endsWith("@insta.example");
+            assertThat(comptes).hasSize(77).allSatisfy(u -> {
+                assertThat(u.getEmail()).endsWith(".example");
                 assertThat(u.isActif()).isTrue();
             });
-            assertThat(comptes.stream().map(Utilisateur::getEmail).distinct()).hasSize(75);
+            assertThat(comptes.stream().map(Utilisateur::getEmail).distinct()).hasSize(77);
+
+            // US-19 : deux encadrants externes d'entreprises inventées.
+            List<ProfilExterne> lesExternes = externes.findAll();
+            assertThat(lesExternes).extracting(ProfilExterne::getEntreprise)
+                    .containsExactlyInAnyOrder("Exemple Télécom SA", "Exemple Énergie SARL");
+            assertThat(lesExternes).allSatisfy(p -> {
+                assertThat(p.getUtilisateur().getRole()).isEqualTo(Role.ENCADRANT_EXTERNE);
+                assertThat(p.getUtilisateur().getEmail()).doesNotEndWith("@insta.example");
+            });
 
             assertThat(annees.findByActiveTrue()).get().extracting(a -> a.getLibelle()).isEqualTo("2025-2026");
         });
@@ -112,7 +126,7 @@ class DonneesFictivesTest {
     @Test
     void relancerLeGenerateurNeDupliqueRien() throws Exception {
         generateur.run(new DefaultApplicationArguments());
-        assertThat(utilisateurs.count()).isEqualTo(75);
+        assertThat(utilisateurs.count()).isEqualTo(77);
         assertThat(filieres.count()).isEqualTo(6);
     }
 }

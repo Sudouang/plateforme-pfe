@@ -142,6 +142,9 @@ export class Comptes implements OnInit {
     if (c.departementNom) {
       return [c.grade, c.departementNom].filter(Boolean).join(' · ');
     }
+    if (c.entreprise) {
+      return [c.fonction, c.entreprise].filter(Boolean).join(' · ');
+    }
     return '—';
   }
 

@@ -23,6 +23,8 @@ import td.insta.pfe.compte.ProfilEnseignant;
 import td.insta.pfe.compte.ProfilEnseignantRepository;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.compte.ProfilExterne;
+import td.insta.pfe.compte.ProfilExterneRepository;
 import td.insta.pfe.structure.Departement;
 import td.insta.pfe.structure.DepartementRepository;
 import td.insta.pfe.structure.Filiere;
@@ -35,7 +37,7 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
 /**
  * Données fictives pour le développement et les démonstrations (US-07, BNF-11) :
  * 3 départements, 6 filières, 15 enseignants (dont 6 responsables de filière),
- * 60 étudiants et l'année 2025-2026.
+ * 60 étudiants, 2 encadrants externes (US-19) et l'année 2025-2026.
  *
  * <p>Ne s'exécute que si {@code DEMO_PASSWORD} est défini : tous les comptes fictifs
  * reçoivent ce mot de passe, pour pouvoir se connecter sous chaque rôle. Rien ne doit
@@ -78,6 +80,13 @@ public class DonneesFictives implements ApplicationRunner {
             "Abakar", "Adam", "Ahmat", "Ali", "Annadif", "Bechir", "Brahim", "Djibrine", "Haggar", "Haroun",
             "Hassan", "Hissein", "Idriss", "Mahamat", "Moussa", "Nadjib", "Oumar", "Saleh", "Taha", "Youssouf");
 
+    /** Encadrants externes fictifs (US-19) : entreprises inventées, domaine réservé {@code .example}. */
+    private static final List<ExterneFictif> EXTERNES = List.of(
+            new ExterneFictif("Adoum", "Khalil", "khalil.adoum@exemple-telecom.example", "Exemple Télécom SA",
+                    "Chef de projet réseau"),
+            new ExterneFictif("Hissein", "Nour", "nour.hissein@exemple-energie.example", "Exemple Énergie SARL",
+                    "Ingénieure solaire"));
+
     private static final List<String> GRADES = List.of(
             "Professeur", "Maître de conférences", "Maître-assistant", "Maître-assistant", "Assistant");
 
@@ -86,19 +95,22 @@ public class DonneesFictives implements ApplicationRunner {
     private final UtilisateurRepository utilisateurs;
     private final ProfilEtudiantRepository profilsEtudiants;
     private final ProfilEnseignantRepository profilsEnseignants;
+    private final ProfilExterneRepository profilsExternes;
     private final AnneeService annees;
     private final PasswordEncoder encodeur;
     private final String motDePasse;
 
     public DonneesFictives(DepartementRepository departements, FiliereRepository filieres,
             UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants,
-            ProfilEnseignantRepository profilsEnseignants, AnneeService annees, PasswordEncoder encodeur,
+            ProfilEnseignantRepository profilsEnseignants, ProfilExterneRepository profilsExternes,
+            AnneeService annees, PasswordEncoder encodeur,
             @Value("${app.donnees-fictives.mot-de-passe:}") String motDePasse) {
         this.departements = departements;
         this.filieres = filieres;
         this.utilisateurs = utilisateurs;
         this.profilsEtudiants = profilsEtudiants;
         this.profilsEnseignants = profilsEnseignants;
+        this.profilsExternes = profilsExternes;
         this.annees = annees;
         this.encodeur = encodeur;
         this.motDePasse = motDePasse;
@@ -118,9 +130,30 @@ public class DonneesFictives implements ApplicationRunner {
         }
         if (utilisateurs.existsByEmailEndingWith(DOMAINE)) {
             LOG.info("Données fictives déjà présentes : rien à faire.");
-            return;
+        } else {
+            generer();
         }
-        generer();
+        ajouterEncadrantsExternes();
+    }
+
+    /**
+     * Encadrants externes fictifs (US-19), ajoutés à part : une base de démonstration créée avant
+     * US-19 les reçoit aussi. Les entreprises sont inventées et les adresses en {@code .example}.
+     */
+    private void ajouterEncadrantsExternes() {
+        String empreinte = null;
+        for (ExterneFictif e : EXTERNES) {
+            if (utilisateurs.existsByEmail(e.email())) {
+                continue;
+            }
+            if (empreinte == null) {
+                empreinte = encodeur.encode(motDePasse);
+            }
+            Utilisateur u = utilisateurs.save(new Utilisateur(e.nom(), e.prenom(), e.email(), empreinte,
+                    Role.ENCADRANT_EXTERNE));
+            profilsExternes.save(new ProfilExterne(u, e.entreprise(), e.fonction()));
+            LOG.warn("Encadrant externe fictif créé : {} ({}).", e.email(), e.entreprise());
+        }
     }
 
     private void generer() {
@@ -212,6 +245,9 @@ public class DonneesFictives implements ApplicationRunner {
         String[] suivant() {
             return couples.get((position++ * PAS + 41) % couples.size());
         }
+    }
+
+    private record ExterneFictif(String nom, String prenom, String email, String entreprise, String fonction) {
     }
 
     private record DepartementFictif(String code, String nom, List<FiliereFictive> filieres) {

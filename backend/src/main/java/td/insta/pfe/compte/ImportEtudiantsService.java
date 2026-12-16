@@ -84,7 +84,7 @@ public class ImportEtudiantsService {
             // creer() refait les contrôles : si un autre administrateur a pris une adresse entre
             // l'analyse et ici, l'exception annule tout l'import.
             comptes.creer(new DemandeCompte(e.nom(), e.prenom(), e.email(), Role.ETUDIANT, e.matricule(),
-                    e.filiereId(), null, null, null));
+                    e.filiereId(), null, null, null, null, null));
         }
         return new RapportImport(rapport.lignes(), true, rapport.etudiants(), List.of());
     }

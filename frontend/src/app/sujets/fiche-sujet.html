@@ -17,6 +17,11 @@
         Proposé par {{ s.auteur.prenom }} {{ s.auteur.nom }} · année {{ s.annee }} · modifié le
         {{ s.dateModification | date: 'd MMMM y à HH:mm' }}
       </p>
+      @if (s.entreprise) {
+        <p>
+          <span class="entreprise">Sujet d'entreprise · {{ s.entreprise }}</span>
+        </p>
+      }
     </div>
     @if (s.modifiable) {
       <div class="actions">

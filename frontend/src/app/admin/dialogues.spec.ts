@@ -167,6 +167,8 @@ describe('CompteDialog', () => {
     departementId: 1,
     departementNom: 'Génie informatique',
     capaciteEncadrement: 5,
+    entreprise: null,
+    fonction: null,
   };
 
   function creer(compte: Compte | null) {
@@ -205,6 +207,8 @@ describe('CompteDialog', () => {
       grade: null,
       departementId: null,
       capaciteEncadrement: null,
+      entreprise: null,
+      fonction: null,
     });
     req.flush({ ...enseignant, id: 8, role: 'ETUDIANT' });
     await fixture.whenStable();
@@ -232,6 +236,40 @@ describe('CompteDialog', () => {
     f.patchValue({ role: 'ETUDIANT' });
     fixture.detectChanges();
     expect(el.textContent).toContain('Matricule');
+    http.verify();
+  });
+
+  it("exige l'entreprise d'un encadrant externe et l'envoie avec sa fonction", async () => {
+    const { http, fermer, fixture, el, f } = creer(null);
+    f.patchValue({
+      prenom: 'Khalil',
+      nom: 'Adoum',
+      email: 'k.adoum@exemple-telecom.example',
+      role: 'ENCADRANT_EXTERNE',
+    });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Entreprise');
+    expect(el.textContent).not.toContain('Département');
+    soumettre(el);
+    fixture.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('Complétez les informations');
+    http.expectNone('/api/admin/utilisateurs');
+
+    f.patchValue({ entreprise: 'Exemple Télécom SA', fonction: 'Chef de projet' });
+    soumettre(el);
+    const req = http.expectOne({ method: 'POST', url: '/api/admin/utilisateurs' });
+    expect(req.request.body).toEqual(
+      expect.objectContaining({
+        role: 'ENCADRANT_EXTERNE',
+        entreprise: 'Exemple Télécom SA',
+        fonction: 'Chef de projet',
+        departementId: null,
+        matricule: null,
+      }),
+    );
+    req.flush({ ...enseignant, id: 9, role: 'ENCADRANT_EXTERNE' });
+    await fixture.whenStable();
+    expect(fermer).toHaveBeenCalled();
     http.verify();
   });
 });

@@ -14,7 +14,7 @@ import jakarta.validation.constraints.Size;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
-/** Objets échangés pour les sujets (US-14 à US-16). */
+/** Objets échangés pour les sujets (US-14 à US-19). */
 public final class SujetDtos {
 
     static final int MAX_TECHNOLOGIES = 10;
@@ -54,10 +54,12 @@ public final class SujetDtos {
 
     /** Ligne de la liste « Sujets à valider » du responsable de filière (US-16). */
     public record SujetAValider(Long id, String titre, String domaine, int nbEtudiants,
-            List<FiliereCourte> filieres, PersonneCourte auteur, Instant dateSoumission, boolean dejaRefuse) {
+            List<FiliereCourte> filieres, PersonneCourte auteur, String entreprise, Instant dateSoumission,
+            boolean dejaRefuse) {
         static SujetAValider de(Sujet s) {
             return new SujetAValider(s.getId(), s.getTitre(), s.getDomaine(), s.getNbEtudiants(), filieresDe(s),
-                    PersonneCourte.de(s.getAuteur()), s.getDateSoumission(), s.getMotifRefus() != null);
+                    PersonneCourte.de(s.getAuteur()), s.getEntreprise(), s.getDateSoumission(),
+                    s.getMotifRefus() != null);
         }
     }
 
@@ -73,7 +75,7 @@ public final class SujetDtos {
      */
     public record SujetVue(Long id, String titre, String description, String objectifs, String prerequis,
             String domaine, int nbEtudiants, List<String> technologies, List<FiliereCourte> filieres,
-            StatutSujet statut, String motifRefus, String annee, PersonneCourte auteur,
+            StatutSujet statut, String motifRefus, String annee, PersonneCourte auteur, String entreprise,
             Instant dateCreation, Instant dateModification, Instant dateSoumission,
             PersonneCourte decideur, Instant dateDecision,
             boolean modifiable, boolean soumettable, boolean decidable) {
@@ -81,7 +83,7 @@ public final class SujetDtos {
             return new SujetVue(s.getId(), s.getTitre(), s.getDescription(), s.getObjectifs(), s.getPrerequis(),
                     s.getDomaine(), s.getNbEtudiants(), s.getTechnologies(), filieresDe(s), s.getStatut(),
                     s.getMotifRefus(), s.getAnnee().getLibelle(), PersonneCourte.de(s.getAuteur()),
-                    s.getDateCreation(), s.getDateModification(), s.getDateSoumission(),
+                    s.getEntreprise(), s.getDateCreation(), s.getDateModification(), s.getDateSoumission(),
                     PersonneCourte.de(s.getDecideur()), s.getDateDecision(),
                     d.auteur() && s.isModifiable(),
                     d.auteur() && s.getStatut() == StatutSujet.BROUILLON,
@@ -96,12 +98,14 @@ public final class SujetDtos {
 
     /** Carte d'un sujet dans le catalogue (US-17). */
     public record SujetCatalogue(Long id, String titre, String apercu, String domaine, int nbEtudiants,
-            List<FiliereCourte> filieres, List<String> technologies, PersonneCourte encadrant) {
+            List<FiliereCourte> filieres, List<String> technologies, PersonneCourte encadrant,
+            String entreprise) {
         static final int LONGUEUR_APERCU = 280;
 
         static SujetCatalogue de(Sujet s) {
             return new SujetCatalogue(s.getId(), s.getTitre(), apercu(s.getDescription()), s.getDomaine(),
-                    s.getNbEtudiants(), filieresDe(s), s.getTechnologies(), PersonneCourte.de(s.getAuteur()));
+                    s.getNbEtudiants(), filieresDe(s), s.getTechnologies(), PersonneCourte.de(s.getAuteur()),
+                    s.getEntreprise());
         }
 
         /** Début de la description, coupé à la fin d'un mot. */

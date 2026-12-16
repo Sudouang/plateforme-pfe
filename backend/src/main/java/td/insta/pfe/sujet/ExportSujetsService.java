@@ -66,7 +66,7 @@ public class ExportSujetsService {
 
     /** Colonnes du suivi qui ne sont pas reprises à l'import. */
     private static final List<String> COLONNES_SUIVI = List.of("Statut", "Nom de l'encadrant", "Soumis le",
-            "Décidé par", "Décidé le", "Motif du refus");
+            "Décidé par", "Décidé le", "Motif du refus", "Entreprise");
 
     private final SujetRepository sujets;
     private final PerimetreResponsable perimetres;
@@ -114,7 +114,8 @@ public class ExportSujetsService {
                 texte(ligne, c++, s.getDecideur() == null ? ""
                         : s.getDecideur().getPrenom() + " " + s.getDecideur().getNom(), styles.texte);
                 date(ligne, c++, s.getDateDecision(), styles.date);
-                texte(ligne, c, s.getStatut() == StatutSujet.REFUSE ? s.getMotifRefus() : "", styles.texte);
+                texte(ligne, c++, s.getStatut() == StatutSujet.REFUSE ? s.getMotifRefus() : "", styles.texte);
+                texte(ligne, c, s.getEntreprise(), styles.texte);
             }
             finir(feuille, ColonneSujet.values().length + COLONNES_SUIVI.size(), liste.size());
             return new Fichier("sujets-" + p.annee().getLibelle() + ".xlsx", octets(classeur));
@@ -285,7 +286,8 @@ public class ExportSujetsService {
 
         Paragraph corps = new Paragraph();
         corps.add(new Phrase("Encadrant : ", f.gras));
-        corps.add(new Phrase(s.getAuteur().getPrenom() + " " + s.getAuteur().getNom() + "\n", f.normale));
+        corps.add(new Phrase(s.getAuteur().getPrenom() + " " + s.getAuteur().getNom()
+                + (s.getEntreprise() == null ? "" : " (" + s.getEntreprise() + ")") + "\n", f.normale));
         corps.add(new Phrase("Domaine : ", f.gras));
         corps.add(new Phrase(s.getDomaine() + "    ", f.normale));
         corps.add(new Phrase("Étudiants : ", f.gras));

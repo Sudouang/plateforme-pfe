@@ -28,6 +28,13 @@
         }
       </nav>
     }
+    @if (utilisateur.role === 'ENCADRANT_EXTERNE') {
+      <nav class="liens" aria-label="Sujets">
+        <a mat-button routerLink="/sujets" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }"
+          >Mes sujets</a
+        >
+      </nav>
+    }
     <span class="espace"></span>
     @if (annee(); as a) {
       <span class="annee" title="Année universitaire active">{{ a.libelle }}</span>

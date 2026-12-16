@@ -52,6 +52,8 @@ export interface Sujet extends SujetResume {
   technologies: string[];
   motifRefus: string | null;
   auteur: Personne;
+  /** Entreprise de l'encadrant externe qui propose le sujet (US-19) ; null pour un sujet de l'INSTA. */
+  entreprise: string | null;
   dateCreation: string;
   dateSoumission: string | null;
   /** Responsable qui a validé ou refusé le sujet en dernier (US-16). */
@@ -73,6 +75,7 @@ export interface SujetAValider {
   nbEtudiants: number;
   filieres: FiliereCourte[];
   auteur: Personne;
+  entreprise: string | null;
   dateSoumission: string;
   /** Le sujet a déjà été refusé une fois, puis corrigé. */
   dejaRefuse: boolean;
@@ -88,6 +91,7 @@ export interface SujetCatalogue {
   filieres: FiliereCourte[];
   technologies: string[];
   encadrant: Personne;
+  entreprise: string | null;
 }
 
 /** Filtres du catalogue ; un champ vide ou null ne filtre pas. */
