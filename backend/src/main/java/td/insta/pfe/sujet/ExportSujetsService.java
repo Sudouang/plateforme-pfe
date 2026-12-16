@@ -40,6 +40,7 @@ import org.openpdf.text.pdf.PdfWriter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.sujet.PerimetreResponsable.Perimetre;
 
@@ -53,7 +54,7 @@ import td.insta.pfe.sujet.PerimetreResponsable.Perimetre;
 public class ExportSujetsService {
 
     /** Heure légale du Tchad, pour les dates écrites dans les fichiers. */
-    static final ZoneId FUSEAU = ZoneId.of("Africa/Ndjamena");
+    static final ZoneId FUSEAU = Fuseau.TCHAD;
 
     private static final Map<StatutSujet, String> LIBELLES = new EnumMap<>(Map.of(
             StatutSujet.BROUILLON, "Brouillon",

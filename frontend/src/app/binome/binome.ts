@@ -129,7 +129,10 @@ export class Binome implements OnInit {
   protected accepter(i: InvitationVue): void {
     const e = this.etat();
     const nom = this.libelle(i.etudiant);
-    let message = `Former un binôme avec ${nom} ? Ce choix est définitif pour l'année.`;
+    let message =
+      `Former un binôme avec ${nom} ? Ce choix est définitif pour l'année. ` +
+      `Vos vœux éventuels et ceux de ${i.etudiant.prenom} seront effacés : ` +
+      `vous classerez ensemble des sujets pour deux.`;
     const autres = (e?.invitationsRecues.length ?? 1) - 1 + (e?.invitationEnvoyee ? 1 : 0);
     if (autres > 0) {
       message += ` Vos autres invitations en attente seront annulées.`;

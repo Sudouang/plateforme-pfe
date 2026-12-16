@@ -1,6 +1,5 @@
 package td.insta.pfe.binome;
 
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,8 +15,7 @@ import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.binome.BinomeDtos.RegleFiliere;
 import td.insta.pfe.binome.BinomeDtos.Regles;
 import td.insta.pfe.structure.Filiere;
-import td.insta.pfe.structure.FiliereRepository;
-import td.insta.pfe.utilisateur.Role;
+import td.insta.pfe.structure.PerimetreFilieres;
 import td.insta.pfe.utilisateur.Utilisateur;
 import td.insta.pfe.utilisateur.UtilisateurRepository;
 
@@ -32,18 +30,18 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
 public class RegleBinomeService {
 
     private final BinomeInterditRepository interdits;
-    private final FiliereRepository filieres;
+    private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
     private final GroupeRepository groupes;
     private final InvitationRepository invitations;
     private final ApplicationEventPublisher evenements;
 
-    public RegleBinomeService(BinomeInterditRepository interdits, FiliereRepository filieres,
+    public RegleBinomeService(BinomeInterditRepository interdits, PerimetreFilieres perimetre,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs, GroupeRepository groupes,
             InvitationRepository invitations, ApplicationEventPublisher evenements) {
         this.interdits = interdits;
-        this.filieres = filieres;
+        this.perimetre = perimetre;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
         this.groupes = groupes;
@@ -59,13 +57,12 @@ public class RegleBinomeService {
     @Transactional(readOnly = true)
     public Regles regles(Long utilisateurId) {
         AnneeUniversitaire annee = anneeActive();
-        return new Regles(annee.getLibelle(), vues(perimetre(utilisateurId), annee));
+        return new Regles(annee.getLibelle(), vues(perimetre.de(utilisateurId), annee));
     }
 
     public RegleFiliere definir(Long utilisateurId, Long filiereId, boolean autorises) {
         AnneeUniversitaire annee = anneeActive();
-        Filiere filiere = perimetre(utilisateurId).stream().filter(f -> f.getId().equals(filiereId)).findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Filière introuvable."));
+        Filiere filiere = perimetre.filiere(utilisateurId, filiereId);
         var existante = interdits.findByFiliereIdAndAnneeId(filiereId, annee.getId());
         if (autorises) {
             existante.ifPresent(interdits::delete);
@@ -86,22 +83,6 @@ public class RegleBinomeService {
             evenements.publishEvent(new InvitationAnnulee(auteur.getEmail(), auteur.getPrenom(),
                     i.getInvite().getPrenom() + " " + i.getInvite().getNom(), filiere.getCode(), annee.getLibelle()));
         }
-    }
-
-    /** Toutes les filières actives pour l'administrateur ; celles dont il a la charge pour un responsable. */
-    private List<Filiere> perimetre(Long utilisateurId) {
-        Utilisateur u = utilisateurs.findById(utilisateurId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
-        if (u.getRole() == Role.ADMINISTRATEUR) {
-            return filieres.findByActifTrueOrderByDepartementNomAscNomAsc();
-        }
-        List<Filiere> siennes = filieres.findByResponsableIdAndActifTrue(utilisateurId).stream()
-                .sorted(Comparator.comparing(Filiere::getCode)).toList();
-        if (u.getRole() != Role.RESPONSABLE || siennes.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Vous n'êtes responsable d'aucune filière active : l'administrateur doit vous en confier une.");
-        }
-        return siennes;
     }
 
     private List<RegleFiliere> vues(List<Filiere> liste, AnneeUniversitaire annee) {

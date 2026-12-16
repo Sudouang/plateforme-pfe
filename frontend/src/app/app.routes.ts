@@ -70,6 +70,18 @@ export const routes: Routes = [
     title: 'Mon binôme – Plateforme PFE',
   },
   {
+    path: 'voeux',
+    loadComponent: () => import('./voeux/voeux').then((m) => m.Voeux),
+    canActivate: [roleGuard('ETUDIANT')],
+    title: 'Mes vœux – Plateforme PFE',
+  },
+  {
+    path: 'calendrier-voeux',
+    loadComponent: () => import('./voeux/calendrier-voeux').then((m) => m.CalendrierVoeux),
+    canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],
+    title: 'Vœux par filière – Plateforme PFE',
+  },
+  {
     path: 'regles-binome',
     loadComponent: () => import('./binome/regles-binome').then((m) => m.ReglesBinome),
     canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],

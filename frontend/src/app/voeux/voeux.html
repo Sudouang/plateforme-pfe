@@ -1,0 +1,150 @@
+<div class="entete">
+  <div>
+    <h1>Mes vœux</h1>
+    <p>
+      Classez de 1 à {{ max }} sujets par ordre de préférence : l'affectation tiendra compte de ce
+      classement.
+      @if (etat(); as e) {
+        Année {{ e.annee }}, filière {{ e.filiere }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Recharger</button>
+  </p>
+}
+
+@if (etat(); as e) {
+  @if (e.dateLimite === null) {
+    <p class="alerte info" role="status">
+      La date limite des vœux n'est pas encore fixée par le responsable de votre filière : les vœux
+      ne sont pas encore ouverts. Vous pouvez déjà consulter les sujets ci-dessous.
+    </p>
+  } @else if (e.ouverts) {
+    <p class="etat-voeux ouverts" role="status">
+      <mat-icon aria-hidden="true">event</mat-icon>
+      Vos vœux sont modifiables jusqu'au {{ e.dateLimite | date: 'd MMMM y' }} inclus.
+    </p>
+  } @else {
+    <p class="etat-voeux clos" role="status">
+      <mat-icon aria-hidden="true">lock</mat-icon>
+      La date limite ({{ e.dateLimite | date: 'd MMMM y' }}) est passée : vos vœux sont verrouillés.
+    </p>
+  }
+
+  <section class="bloc carte" aria-labelledby="titre-classement">
+    <h2 id="titre-classement">Mon classement</h2>
+    <p class="aide">
+      @if (e.camarade) {
+        Liste commune avec {{ e.camarade }}.
+        @if (e.ouverts) {
+          Chacun de vous peut la modifier, l'autre est prévenu par e-mail.
+        }
+        Seuls les sujets prévus pour un binôme vous sont proposés.
+      } @else {
+        Seuls les sujets de votre filière que vous pouvez réaliser seul vous sont proposés.
+      }
+    </p>
+
+    <ol class="classement" aria-label="Sujets classés par ordre de préférence">
+      @for (s of classement(); track s.id; let i = $index, premier = $first, dernier = $last) {
+        <li>
+          <span class="rang" aria-hidden="true">{{ i + 1 }}</span>
+          <div class="sujet">
+            <a [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
+            <span class="meta"
+              >{{ s.encadrant }} · {{ s.domaine
+              }}{{ s.entreprise ? ' · ' + s.entreprise : '' }}</span
+            >
+          </div>
+          @if (e.ouverts) {
+            <span class="boutons">
+              <button
+                mat-icon-button
+                type="button"
+                (click)="deplacer(i, -1)"
+                [disabled]="premier"
+                [attr.aria-label]="'Monter ' + s.titre"
+                matTooltip="Monter"
+              >
+                <mat-icon>arrow_upward</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="deplacer(i, 1)"
+                [disabled]="dernier"
+                [attr.aria-label]="'Descendre ' + s.titre"
+                matTooltip="Descendre"
+              >
+                <mat-icon>arrow_downward</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="retirer(i)"
+                [attr.aria-label]="'Retirer ' + s.titre"
+                matTooltip="Retirer"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            </span>
+          }
+        </li>
+      } @empty {
+        <li class="vide">Aucun vœu pour l'instant.</li>
+      }
+    </ol>
+
+    @if (e.ouverts) {
+      <mat-form-field appearance="fill" class="ajout">
+        <mat-label>
+          {{
+            classement().length < max ? 'Ajouter un sujet' : 'Vous avez classé ' + max + ' sujets'
+          }}
+        </mat-label>
+        <mat-select
+          [value]="null"
+          (selectionChange)="ajouter($event.value); $event.source.value = null"
+          [disabled]="classement().length >= max || restants().length === 0"
+        >
+          @for (s of restants(); track s.id) {
+            <mat-option [value]="s">{{ s.titre }} · {{ s.encadrant }}</mat-option>
+          }
+        </mat-select>
+        @if (restants().length === 0 && classement().length < max) {
+          <mat-hint>Aucun autre sujet à ajouter.</mat-hint>
+        }
+      </mat-form-field>
+
+      <div class="actions">
+        <button
+          mat-button
+          type="button"
+          (click)="annulerModifications()"
+          [disabled]="!modifie() || envoi()"
+        >
+          Annuler les modifications
+        </button>
+        <button
+          mat-flat-button
+          type="button"
+          (click)="enregistrer()"
+          [disabled]="!modifie() || classement().length === 0 || envoi()"
+        >
+          <mat-icon>save</mat-icon> Enregistrer mes vœux
+        </button>
+      </div>
+    }
+
+    @if (e.modifiePar && e.modifieLe) {
+      <p class="modification">
+        Dernière modification par {{ e.modifiePar }} le
+        {{ e.modifieLe | date: "d MMMM y 'à' HH:mm" }}.
+      </p>
+    }
+  </section>
+}
