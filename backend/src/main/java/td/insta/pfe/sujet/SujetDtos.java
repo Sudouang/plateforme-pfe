@@ -126,9 +126,11 @@ public final class SujetDtos {
     /**
      * Réponse du catalogue. {@code filiereImposee} est la filière de l'étudiant connecté (le filtre
      * par filière ne s'applique alors pas) ; {@code totalVisible} compte les sujets avant filtrage.
+     * {@code binomesAutorises} dit si la filière de l'étudiant permet les binômes cette année (US-20) :
+     * sinon, un sujet prévu pour deux étudiants y est réalisé seul. Null pour le personnel.
      */
     public record Catalogue(String annee, FiliereCourte filiereImposee, int totalVisible,
-            List<SujetCatalogue> sujets, Facettes facettes) {
+            List<SujetCatalogue> sujets, Facettes facettes, Boolean binomesAutorises) {
     }
 
     /** Lien entre la personne qui consulte et le sujet. */

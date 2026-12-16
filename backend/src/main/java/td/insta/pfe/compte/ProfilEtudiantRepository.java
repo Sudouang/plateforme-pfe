@@ -20,4 +20,8 @@ public interface ProfilEtudiantRepository extends JpaRepository<ProfilEtudiant, 
 
     @EntityGraph(attributePaths = "filiere")
     List<ProfilEtudiant> findByIdIn(Collection<Long> ids);
+
+    /** Étudiants inscrits dans une filière (choix d'un binôme, US-20). */
+    @EntityGraph(attributePaths = "utilisateur")
+    List<ProfilEtudiant> findByFiliereId(Long filiereId);
 }

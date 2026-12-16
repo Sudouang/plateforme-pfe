@@ -1,0 +1,43 @@
+.carte {
+  padding: 16px 20px;
+  margin-bottom: 20px;
+
+  h2 {
+    padding: 0;
+    margin: 0 0 12px;
+  }
+}
+
+.membres,
+.recue {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+
+  mat-icon {
+    color: #1f3c88;
+    flex: none;
+  }
+}
+
+.invitation {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+
+  .champ {
+    flex: 1 1 320px;
+  }
+
+  button {
+    margin-top: 8px;
+  }
+}
+
+.matricule {
+  color: rgb(0 0 0 / 60%);
+  font-size: 0.9em;
+}

@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilExterne;
 import td.insta.pfe.compte.ProfilExterneRepository;
 import td.insta.pfe.structure.Filiere;
@@ -272,22 +273,9 @@ public class SujetService {
         return resultat;
     }
 
-    /** Retire les espaces en trop, sans expression régulière (règle Sonar java:S8786). */
+    /** Retire les espaces en trop (voir {@link Textes#espaces}). */
     static String espaces(String texte) {
-        StringBuilder sb = new StringBuilder(texte.length());
-        boolean blanc = false;
-        for (char c : texte.strip().toCharArray()) {
-            if (Character.isWhitespace(c)) {
-                blanc = true;
-            } else {
-                if (blanc) {
-                    sb.append(' ');
-                }
-                sb.append(c);
-                blanc = false;
-            }
-        }
-        return sb.toString();
+        return Textes.espaces(texte);
     }
 
     private static ResponseStatusException introuvable() {

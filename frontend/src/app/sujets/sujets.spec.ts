@@ -639,6 +639,7 @@ describe('Catalogue', () => {
       technologies: ['Angular', 'Spring Boot'],
       encadrants: [{ id: 3, nom: 'Brahim', prenom: 'Ousmane' }],
     },
+    binomesAutorises: null,
   };
 
   function creer() {
@@ -671,6 +672,20 @@ describe('Catalogue', () => {
     expect(el.querySelector('li.carte')!.textContent).toContain('Ousmane Brahim');
     expect(el.querySelector('[role=status]')!.textContent).toContain('2 sujets');
     expect(el.querySelectorAll('li.carte .entreprise').length).toBe(0);
+    expect(el.querySelectorAll('li.carte .seul').length).toBe(0);
+  });
+
+  it('prévient que les sujets pour deux sont réalisés seuls quand la filière interdit les binômes', () => {
+    const fixture = creer();
+    const el = charger(fixture, {
+      ...reponse,
+      filiereImposee: gl,
+      binomesAutorises: false,
+      sujets: [reponse.sujets[0], { ...reponse.sujets[1], nbEtudiants: 1 }],
+    });
+    const mentions = el.querySelectorAll('li.carte .seul');
+    expect(mentions.length).toBe(1);
+    expect(mentions[0].textContent).toContain('Réalisé seul dans votre filière cette année');
   });
 
   it("signale les sujets d'entreprise dans le catalogue", () => {

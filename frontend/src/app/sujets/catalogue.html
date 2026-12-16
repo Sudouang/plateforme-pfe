@@ -93,6 +93,12 @@
             {{ s.encadrant.prenom }} {{ s.encadrant.nom }} · {{ s.domaine }} ·
             {{ s.nbEtudiants === 1 ? 'Un étudiant seul' : 'Un binôme' }}
           </p>
+          @if (s.nbEtudiants === 2 && r.binomesAutorises === false) {
+            <p class="seul">
+              <mat-icon aria-hidden="true">person</mat-icon> Réalisé seul dans votre filière cette
+              année
+            </p>
+          }
           @if (s.entreprise) {
             <p>
               <span class="entreprise">Sujet d'entreprise · {{ s.entreprise }}</span>
