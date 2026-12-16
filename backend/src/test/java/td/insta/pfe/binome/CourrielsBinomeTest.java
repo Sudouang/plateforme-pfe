@@ -7,7 +7,9 @@ import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.Test;
 
+import td.insta.pfe.binome.BinomeService.InvitationCaduque;
 import td.insta.pfe.binome.BinomeService.InvitationEnvoyee;
+import td.insta.pfe.binome.BinomeService.ReponseInvitation;
 import td.insta.pfe.binome.RegleBinomeService.InvitationAnnulee;
 import td.insta.pfe.courriel.CourrielService;
 
@@ -35,5 +37,35 @@ class CourrielsBinomeTest {
         verify(courriels).envoyer(eq("a.haggar@insta.example"), eq("Invitation annulée – Plateforme PFE INSTA"),
                 argThat(t -> t.contains("Bonjour Ali") && t.contains("Votre invitation à Fatimé Ahmat a été annulée")
                         && t.contains("en filière RT pour l'année 2025-2026") && t.contains("http://pfe.test/binome")));
+    }
+
+    @Test
+    void annonceLAcceptation() {
+        envoi.envoyerReponse(new ReponseInvitation("f.haroun@insta.example", "Fatimé", "Brahim Abakar", true, null));
+        verify(courriels).envoyer(eq("f.haroun@insta.example"), eq("Invitation acceptée – Plateforme PFE INSTA"),
+                argThat(t -> t.contains("Bonjour Fatimé") && t.contains("Brahim Abakar a accepté votre invitation")
+                        && t.contains("http://pfe.test/binome")));
+    }
+
+    @Test
+    void annonceLeRefusAvecOuSansMotif() {
+        envoi.envoyerReponse(new ReponseInvitation("f.haroun@insta.example", "Fatimé", "Brahim Abakar", false,
+                "Je travaille déjà avec Zara."));
+        verify(courriels).envoyer(eq("f.haroun@insta.example"), eq("Invitation déclinée – Plateforme PFE INSTA"),
+                argThat(t -> t.contains("Brahim Abakar a décliné votre invitation")
+                        && t.contains("« Je travaille déjà avec Zara. »")));
+        envoi.envoyerReponse(new ReponseInvitation("z.mahamat@insta.example", "Zara", "Yacoub Ali", false, null));
+        verify(courriels).envoyer(eq("z.mahamat@insta.example"), eq("Invitation déclinée – Plateforme PFE INSTA"),
+                argThat(t -> t.contains("Yacoub Ali a décliné votre invitation à former un binôme.")
+                        && !t.contains("«")));
+    }
+
+    @Test
+    void annonceUneInvitationCaduque() {
+        envoi.envoyerCaducite(new InvitationCaduque("m.saleh@insta.example", "Moussa", "L'invitation de Brahim "
+                + "Abakar n'est plus valable : Brahim Abakar a formé un binôme avec Fatimé Haroun."));
+        verify(courriels).envoyer(eq("m.saleh@insta.example"), eq("Invitation retirée – Plateforme PFE INSTA"),
+                argThat(t -> t.contains("Bonjour Moussa") && t.contains("n'est plus valable")
+                        && t.contains("http://pfe.test/binome")));
     }
 }

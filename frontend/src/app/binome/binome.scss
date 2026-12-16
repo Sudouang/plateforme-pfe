@@ -9,7 +9,7 @@
 }
 
 .membres,
-.recue {
+.recue > p {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -40,4 +40,41 @@
 .matricule {
   color: rgb(0 0 0 / 60%);
   font-size: 0.9em;
+}
+
+.recue {
+  padding: 8px 0;
+  border-bottom: 1px solid rgb(0 0 0 / 8%);
+
+  &:last-of-type {
+    border-bottom: none;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
+.refus {
+  color: #8a4b00;
+
+  mat-icon {
+    color: #8a4b00;
+  }
+
+  q {
+    font-style: italic;
+  }
+}
+
+.refus-form {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+
+  .champ {
+    width: 100%;
+  }
 }

@@ -17,7 +17,17 @@ export interface InvitationVue {
   dateEnvoi: string;
 }
 
-/** État du binôme de l'étudiant connecté (US-20). */
+/** Dernier refus reçu par l'auteur d'une invitation (US-21). */
+export interface Refus {
+  etudiant: Etudiant;
+  date: string;
+  motif: string | null;
+}
+
+/** Longueur maximale du motif d'un refus. */
+export const MOTIF_MAX = 500;
+
+/** État du binôme de l'étudiant connecté (US-20, US-21). */
 export interface MonBinome {
   annee: string;
   filiere: string;
@@ -26,6 +36,8 @@ export interface MonBinome {
   membres: Etudiant[];
   complet: boolean;
   invitationEnvoyee: InvitationVue | null;
+  /** Dernier refus reçu, tant que l'étudiant est seul et n'attend aucune réponse. */
+  dernierRefus: Refus | null;
   invitationsRecues: InvitationVue[];
 }
 
@@ -47,6 +59,16 @@ export class BinomeApi {
 
   annuler(): Observable<MonBinome> {
     return this.http.delete<MonBinome>('/api/binome/invitation');
+  }
+
+  accepter(invitationId: number): Observable<MonBinome> {
+    return this.http.post<MonBinome>(`/api/binome/invitations/${invitationId}/acceptation`, null);
+  }
+
+  refuser(invitationId: number, motif: string): Observable<MonBinome> {
+    return this.http.post<MonBinome>(`/api/binome/invitations/${invitationId}/refus`, {
+      motif: motif.trim() === '' ? null : motif.trim(),
+    });
   }
 }
 
