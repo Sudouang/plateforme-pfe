@@ -14,6 +14,7 @@
         <a mat-button routerLink="/regles-binome" routerLinkActive="actif">Binômes</a>
         <a mat-button routerLink="/calendrier-voeux" routerLinkActive="actif">Vœux</a>
         <a mat-button routerLink="/affectation" routerLinkActive="actif">Affectation</a>
+        <a mat-button routerLink="/jalons/filieres" routerLinkActive="actif">Jalons</a>
         <a mat-button routerLink="/catalogue" routerLinkActive="actif">Catalogue des sujets</a>
       </nav>
     }
@@ -22,6 +23,7 @@
         <a mat-button routerLink="/catalogue" routerLinkActive="actif">Catalogue des sujets</a>
         <a mat-button routerLink="/binome" routerLinkActive="actif">Mon binôme</a>
         <a mat-button routerLink="/voeux" routerLinkActive="actif">Mes vœux</a>
+        <a mat-button routerLink="/jalons" routerLinkActive="actif">Jalons</a>
       </nav>
     }
     @if (utilisateur.role === 'ENSEIGNANT' || utilisateur.role === 'RESPONSABLE') {
@@ -39,6 +41,9 @@
           <a mat-button routerLink="/regles-binome" routerLinkActive="actif">Binômes</a>
           <a mat-button routerLink="/calendrier-voeux" routerLinkActive="actif">Vœux</a>
           <a mat-button routerLink="/affectation" routerLinkActive="actif">Affectation</a>
+          <a mat-button routerLink="/jalons/filieres" routerLinkActive="actif">Jalons</a>
+        } @else {
+          <a mat-button routerLink="/jalons" routerLinkActive="actif">Jalons</a>
         }
       </nav>
     }
@@ -51,6 +56,7 @@
           [routerLinkActiveOptions]="{ exact: true }"
           >Mes sujets</a
         >
+        <a mat-button routerLink="/jalons" routerLinkActive="actif">Jalons</a>
       </nav>
     }
     <span class="espace"></span>

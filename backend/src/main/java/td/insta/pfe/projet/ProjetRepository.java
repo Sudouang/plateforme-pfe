@@ -1,12 +1,30 @@
 package td.insta.pfe.projet;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ProjetRepository extends JpaRepository<Projet, Long> {
 
     @EntityGraph(attributePaths = {"sujet", "encadrant"})
     Optional<Projet> findByGroupeId(Long groupeId);
+
+    /** Projets d'une filière pour une année, avec sujet et encadrant (jalons, US-26). */
+    @Query("select p from Projet p join fetch p.sujet join fetch p.encadrant join fetch p.groupe g"
+            + " where g.filiere.id = :filiereId and g.annee.id = :anneeId")
+    List<Projet> deLaFiliere(@Param("filiereId") Long filiereId, @Param("anneeId") Long anneeId);
+
+    /** Projets qu'un encadrant suit pendant une année. */
+    @Query("select p from Projet p join fetch p.sujet join fetch p.groupe g join fetch g.filiere"
+            + " where p.encadrant.id = :encadrantId and g.annee.id = :anneeId")
+    List<Projet> encadresPar(@Param("encadrantId") Long encadrantId, @Param("anneeId") Long anneeId);
+
+    /** Nombre de projets de chaque filière : [filiereId, projets]. */
+    @Query("select p.groupe.filiere.id, count(p) from Projet p where p.groupe.annee.id = :anneeId"
+            + " group by p.groupe.filiere.id")
+    List<Object[]> parFiliere(@Param("anneeId") Long anneeId);
 }

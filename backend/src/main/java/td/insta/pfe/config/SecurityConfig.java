@@ -92,6 +92,10 @@ public class SecurityConfig {
                         // US-23 : moyennes et affectation automatique, par filière.
                         .requestMatchers("/api/moyennes/**", "/api/affectations", "/api/affectations/**")
                                 .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
+                        // US-26 : jalons définis par filière, suivis par étudiants et encadrants.
+                        .requestMatchers(HttpMethod.GET, "/api/jalons/mes-jalons")
+                                .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
+                        .requestMatchers("/api/jalons", "/api/jalons/**").hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))

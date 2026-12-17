@@ -1,0 +1,47 @@
+.code {
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.meta {
+  font-size: 13px;
+  color: #5b6270;
+}
+
+.note {
+  margin: 0 16px 8px;
+  color: #5b6270;
+}
+
+.champ {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid rgb(0 0 0 / 30%);
+  border-radius: 6px;
+
+  &.nom {
+    width: min(100%, 360px);
+  }
+}
+
+td .statut {
+  margin-left: 8px;
+}
+
+.pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid #edf0f5;
+}
+
+.espace {
+  flex: 1;
+}
+
+.probleme {
+  color: #8a4b00;
+  font-size: 13px;
+}
