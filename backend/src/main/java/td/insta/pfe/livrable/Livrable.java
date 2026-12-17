@@ -1,6 +1,7 @@
 package td.insta.pfe.livrable;
 
 import java.time.Instant;
+import java.util.Objects;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,7 +20,8 @@ import td.insta.pfe.projet.Projet;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
- * Une version d'un livrable (US-27) : le fichier qu'un membre du groupe a déposé pour un jalon.
+ * Une version d'un livrable (US-27) : le fichier qu'un membre du groupe a déposé pour un jalon,
+ * et la relecture de l'encadrant (US-29).
  * Le fichier lui-même est rangé dans le stockage S3 sous {@link #getCleStockage()}.
  */
 @Entity
@@ -61,6 +63,20 @@ public class Livrable {
     @Column(name = "depose_le", nullable = false)
     private Instant deposeLe = Instant.now();
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private StatutRelecture statut = StatutRelecture.EN_ATTENTE;
+
+    @Column(length = 2000)
+    private String commentaire;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "relu_par")
+    private Utilisateur reluPar;
+
+    @Column(name = "relu_le")
+    private Instant reluLe;
+
     protected Livrable() {
         // requis par JPA
     }
@@ -75,6 +91,22 @@ public class Livrable {
         this.taille = taille;
         this.cleStockage = cleStockage;
         this.deposePar = deposePar;
+    }
+
+    /**
+     * L'encadrant pose son statut (US-29) ; « commentaire » est déjà nettoyé et vaut null s'il est vide.
+     *
+     * @return faux si rien ne change (même statut, même commentaire)
+     */
+    public boolean relire(StatutRelecture nouveau, String texte, Utilisateur encadrant) {
+        if (nouveau == statut && Objects.equals(texte, commentaire)) {
+            return false;
+        }
+        statut = nouveau;
+        commentaire = texte;
+        reluPar = encadrant;
+        reluLe = Instant.now();
+        return true;
     }
 
     /** Déposé après la fin du jour limite du jalon, heure de N'Djamena. */
@@ -120,5 +152,21 @@ public class Livrable {
 
     public Instant getDeposeLe() {
         return deposeLe;
+    }
+
+    public StatutRelecture getStatut() {
+        return statut;
+    }
+
+    public String getCommentaire() {
+        return commentaire;
+    }
+
+    public Utilisateur getReluPar() {
+        return reluPar;
+    }
+
+    public Instant getReluLe() {
+        return reluLe;
     }
 }

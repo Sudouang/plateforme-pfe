@@ -9,8 +9,12 @@ import org.junit.jupiter.api.Test;
 
 import td.insta.pfe.courriel.CourrielService;
 import td.insta.pfe.livrable.LivrableDtos.LivrableDepose;
+import td.insta.pfe.livrable.LivrableDtos.LivrableRelu;
 
-/** US-27 : l'encadrant et le camarade de binôme apprennent qu'un livrable a été déposé. */
+/**
+ * US-27 : l'encadrant et le camarade de binôme apprennent qu'un livrable a été déposé ; US-29 : le
+ * groupe apprend que l'encadrant l'a relu.
+ */
 class CourrielsLivrablesTest {
 
     private final CourrielService courriels = mock(CourrielService.class);
@@ -35,5 +39,27 @@ class CourrielsLivrablesTest {
                 eq("Livrable déposé : Conception (en retard) – Plateforme PFE INSTA"),
                 argThat(t -> t.contains("Ali Haggar a déposé une nouvelle version (v3) du livrable « Conception » "
                         + "de votre projet.") && t.contains("après la date limite du jalon")));
+    }
+
+    @Test
+    void annonceUnLivrableARevoirAvecLeCommentaire() {
+        envoi.envoyer(new LivrableRelu("rt-001@insta.example", "Ali", "Hawa Ahmat", "Supervision d'un réseau",
+                "Conception", 2, "conception.pdf", StatutRelecture.A_REVOIR, "Complétez le diagramme de classes."));
+        verify(courriels).envoyer(eq("rt-001@insta.example"),
+                eq("Livrable à revoir : Conception – Plateforme PFE INSTA"),
+                argThat(t -> t.contains("Bonjour Ali") && t.contains("Hawa Ahmat demande de revoir la version 2 du "
+                        + "livrable « Conception » de votre projet « Supervision d'un réseau ».")
+                        && t.contains("Son commentaire :\nComplétez le diagramme de classes.")
+                        && t.contains("nouvelle version corrigée") && t.contains("http://pfe.test/jalons")));
+    }
+
+    @Test
+    void annonceUnLivrableValideSansCommentaire() {
+        envoi.envoyer(new LivrableRelu("rt-002@insta.example", "Fatimé", "Hawa Ahmat", "Supervision d'un réseau",
+                "Conception", 1, "conception.pdf", StatutRelecture.VALIDE, null));
+        verify(courriels).envoyer(eq("rt-002@insta.example"),
+                eq("Livrable validé : Conception – Plateforme PFE INSTA"),
+                argThat(t -> t.contains("Hawa Ahmat a validé la version 1 du livrable « Conception »")
+                        && !t.contains("commentaire") && !t.contains("nouvelle version")));
     }
 }

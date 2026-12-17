@@ -41,7 +41,13 @@ export interface LigneJalon {
   dateLimite: string;
 }
 
-/** Une version déposée pour un jalon (US-27). */
+/** Le commentaire de relecture compte 2 000 caractères au plus (US-29). */
+export const COMMENTAIRE_MAX = 2000;
+
+/** Relecture d'une version par l'encadrant (US-29). */
+export type StatutRelecture = 'EN_ATTENTE' | 'A_REVOIR' | 'VALIDE';
+
+/** Une version déposée pour un jalon (US-27), et sa relecture (US-29). */
 export interface LivrableVue {
   id: number;
   jalonId: number;
@@ -53,6 +59,11 @@ export interface LivrableVue {
   deposeLe: string;
   /** Déposée après la date limite du jalon. */
   enRetard: boolean;
+  statut: StatutRelecture;
+  /** Commentaire, auteur et date de la relecture ; nuls tant que la version attend. */
+  commentaire: string | null;
+  reluPar: string | null;
+  reluLe: string | null;
 }
 
 export interface ProjetSuivi {
@@ -98,6 +109,18 @@ export class JalonsApi {
         'Content-Type': 'application/octet-stream',
         'X-Nom-Fichier': encodeURIComponent(fichier.name),
       },
+    });
+  }
+
+  /** L'encadrant marque la dernière version « à revoir » ou « validée » (US-29). */
+  relire(
+    livrableId: number,
+    statut: StatutRelecture,
+    commentaire: string | null,
+  ): Observable<LivrableVue> {
+    return this.http.put<LivrableVue>(`/api/livrables/${livrableId}/relecture`, {
+      statut,
+      commentaire,
     });
   }
 

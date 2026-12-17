@@ -8,8 +8,12 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import td.insta.pfe.auth.CourrielsMotDePasse;
 import td.insta.pfe.courriel.CourrielService;
 import td.insta.pfe.livrable.LivrableDtos.LivrableDepose;
+import td.insta.pfe.livrable.LivrableDtos.LivrableRelu;
 
-/** Annonce un dépôt de livrable à l'encadrant du projet et au camarade de binôme (US-27). */
+/**
+ * Annonce un dépôt de livrable à l'encadrant du projet et au camarade de binôme (US-27), et sa
+ * relecture aux membres du groupe (US-29).
+ */
 @Component
 public class CourrielsLivrables {
 
@@ -36,5 +40,25 @@ public class CourrielsLivrables {
 
                 %s/jalons
                 """.formatted(d.prenom(), d.auteur(), quoi, d.jalon(), pour, d.nomFichier(), retard, urlPublique));
+    }
+
+    /** US-29 : la relecture d'une version, annoncée à chaque membre du groupe. */
+    @Async
+    @TransactionalEventListener
+    public void envoyer(LivrableRelu r) {
+        boolean valide = r.statut() == StatutRelecture.VALIDE;
+        String objet = "Livrable " + (valide ? "validé" : "à revoir") + " : " + r.jalon();
+        String verdict = valide ? "a validé" : "demande de revoir";
+        String commentaire = r.commentaire() == null ? "" : "\n\nSon commentaire :\n" + r.commentaire();
+        String suite = valide ? "" : "\n\nDéposez une nouvelle version corrigée depuis la page Jalons.";
+        courriels.envoyer(r.email(), objet + " – Plateforme PFE INSTA", """
+                Bonjour %s,
+
+                %s %s la version %d du livrable « %s » de votre projet « %s ».
+                Fichier : %s%s%s
+
+                %s/jalons
+                """.formatted(r.prenom(), r.encadrant(), verdict, r.version(), r.jalon(), r.projet(),
+                r.nomFichier(), commentaire, suite, urlPublique));
     }
 }

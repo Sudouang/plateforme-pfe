@@ -47,6 +47,7 @@ import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.jalon.Jalon;
 import td.insta.pfe.jalon.JalonRepository;
 import td.insta.pfe.livrable.LivrableDtos.LivrableDepose;
+import td.insta.pfe.livrable.LivrableDtos.LivrableRelu;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.stockage.StockageMemoire;
@@ -228,6 +229,106 @@ class LivrableTest {
         assertThat(livrables.findAll()).allMatch(l -> stockage.contient(l.getCleStockage()));
     }
 
+    /** US-29 : une version déposée attend la relecture ; l'encadrant la marque « à revoir » puis « validée ». */
+    @Test
+    void lEncadrantRelitLaDerniereVersionEtLeGroupeEstPrevenu() throws Exception {
+        deposer(ali, conception, "conception.pdf", PDF).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("EN_ATTENTE"))
+                .andExpect(jsonPath("$.reluPar").doesNotExist());
+        Long id = livrables.findAll().getFirst().getId();
+
+        relire(hawa, id, "A_REVOIR", "  Complétez le diagramme de classes.  ")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("A_REVOIR"))
+                .andExpect(jsonPath("$.commentaire").value("Complétez le diagramme de classes."))
+                .andExpect(jsonPath("$.reluPar").value("Hawa Ahmat"))
+                .andExpect(jsonPath("$.reluLe").exists());
+        assertThat(evenements.stream(LivrableRelu.class))
+                .extracting(LivrableRelu::email, LivrableRelu::statut, LivrableRelu::version)
+                .containsExactlyInAnyOrder(tuple("rt-001@insta.example", StatutRelecture.A_REVOIR, 1),
+                        tuple("rt-002@insta.example", StatutRelecture.A_REVOIR, 1));
+
+        // Même statut, même commentaire : rien ne change, personne n'est prévenu à nouveau.
+        relire(hawa, id, "A_REVOIR", "Complétez le diagramme de classes.").andExpect(status().isOk());
+        assertThat(evenements.stream(LivrableRelu.class)).hasSize(2);
+
+        // L'encadrant corrige son statut tant qu'aucune version plus récente n'existe.
+        relire(hawa, id, "VALIDE", " ").andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("VALIDE"))
+                .andExpect(jsonPath("$.commentaire").doesNotExist());
+        assertThat(evenements.stream(LivrableRelu.class).skip(2))
+                .extracting(LivrableRelu::statut, LivrableRelu::commentaire)
+                .containsOnly(tuple(StatutRelecture.VALIDE, null));
+
+        // La page « Jalons » montre la relecture à l'étudiant comme à l'encadrant.
+        for (Utilisateur u : List.of(ali, hawa)) {
+            mockMvc.perform(get("/api/jalons/mes-jalons").with(role(u)))
+                    .andExpect(jsonPath("$.filieres[0].projets[0].livrables[0].statut").value("VALIDE"))
+                    .andExpect(jsonPath("$.filieres[0].projets[0].livrables[0].reluPar").value("Hawa Ahmat"));
+        }
+    }
+
+    @Test
+    void uneVersionRemplaceeNeSeRelitPlus() throws Exception {
+        deposer(ali, conception, "conception.pdf", PDF).andExpect(status().isOk());
+        Long v1 = livrables.findAll().getFirst().getId();
+        relire(hawa, v1, "A_REVOIR", "Ajoutez les cas d'utilisation.").andExpect(status().isOk());
+        deposer(fatime, conception, "conception-v2.pdf", PDF).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("EN_ATTENTE"));
+
+        relire(hawa, v1, "VALIDE", null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail", containsString("Une version plus récente a été déposée")));
+        Livrable premiere = livrables.findById(v1).orElseThrow();
+        assertThat(premiere.getStatut()).isEqualTo(StatutRelecture.A_REVOIR);
+        assertThat(premiere.getCommentaire()).isEqualTo("Ajoutez les cas d'utilisation.");
+    }
+
+    @Test
+    void laRelectureExigeUnStatutEtUnCommentairePourARevoir() throws Exception {
+        deposer(ali, conception, "conception.pdf", PDF).andExpect(status().isOk());
+        Long id = livrables.findAll().getFirst().getId();
+
+        relire(hawa, id, "A_REVOIR", "   ").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Expliquez dans le commentaire ce qu'il faut revoir."));
+        relire(hawa, id, "EN_ATTENTE", null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Choisissez « à revoir » ou « validé »."));
+        mockMvc.perform(put("/api/livrables/" + id + "/relecture").with(role(hawa))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"commentaire\":\"Bien\"}"))
+                .andExpect(status().isBadRequest());
+        relire(hawa, id, "VALIDE", "x".repeat(LivrableService.COMMENTAIRE_MAX + 1))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Le commentaire dépasse 2000 caractères."));
+        relire(hawa, id, "VALIDE", "x".repeat(LivrableService.COMMENTAIRE_MAX)).andExpect(status().isOk());
+    }
+
+    @Test
+    void seulLEncadrantDuProjetRelit() throws Exception {
+        deposer(ali, conception, "conception.pdf", PDF).andExpect(status().isOk());
+        Long id = livrables.findAll().getFirst().getId();
+        Utilisateur autreEnseignant = utilisateurs.save(new Utilisateur("Abakar", "Adoum", "a.abakar@insta.example",
+                "x", Role.ENSEIGNANT));
+
+        relire(ali, id, "VALIDE", null).andExpect(status().isForbidden());
+        relire(responsable, id, "VALIDE", null).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("Seul l'encadrant du projet relit ses livrables."));
+        relire(autreEnseignant, id, "VALIDE", null).andExpect(status().isNotFound());
+        relire(hawa, 999999L, "VALIDE", null).andExpect(status().isNotFound());
+        assertThat(livrables.findById(id).orElseThrow().getStatut()).isEqualTo(StatutRelecture.EN_ATTENTE);
+        assertThat(evenements.stream(LivrableRelu.class)).isEmpty();
+    }
+
+    @Test
+    void unLivrableDUneAnneeCloseNeSeRelitPlus() throws Exception {
+        deposer(ali, conception, "conception.pdf", PDF).andExpect(status().isOk());
+        Long id = livrables.findAll().getFirst().getId();
+        LocalDate debut = annee.getDateFin().plusDays(1);
+        anneeService.activer(anneeService.creer(new DemandeAnnee(debut.getYear() + "-" + (debut.getYear() + 1),
+                debut, debut.plusYears(1).minusDays(1))).id());
+
+        relire(hawa, id, "VALIDE", null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Ce livrable appartient à une année universitaire close."));
+    }
+
     @Test
     void seulsLesPdfEtZipDeVingtMoAuPlusSontAcceptes() throws Exception {
         deposer(ali, conception, "rapport.docx", PDF).andExpect(status().isBadRequest())
@@ -298,6 +399,14 @@ class LivrableTest {
         assertThat(Format.de("x.PDF", PDF)).contains(Format.PDF);
         assertThat(Format.de("x.zip", new byte[] {'P', 'K', 5, 6})).contains(Format.ZIP);
         assertThat(Format.de("x.zip", new byte[] {'P'})).isEmpty();
+    }
+
+    private ResultActions relire(Utilisateur u, Long livrableId, String statut, String commentaire)
+            throws Exception {
+        String texte = commentaire == null ? "null" : "\"" + commentaire + "\"";
+        return mockMvc.perform(put("/api/livrables/" + livrableId + "/relecture").with(role(u))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"statut\":\"" + statut + "\",\"commentaire\":" + texte + "}"));
     }
 
     private ResultActions deposer(Utilisateur u, Jalon j, String nom, byte[] contenu) throws Exception {
