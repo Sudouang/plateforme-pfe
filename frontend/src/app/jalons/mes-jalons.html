@@ -7,6 +7,7 @@
         Déposez chaque livrable en PDF ou en ZIP, 20 Mo au plus ; votre encadrant est prévenu.
       } @else {
         Les échéances des projets que vous encadrez, fixées par le responsable de chaque filière.
+        Relisez la dernière version de chaque livrable : le groupe est prévenu de votre statut.
       }
       @if (suivi(); as s) {
         Année {{ s.annee }}.
@@ -83,6 +84,7 @@
                     @if (v[0].enRetard) {
                       <span class="statut retard">En retard</span>
                     }
+                    <span [class]="'statut ' + classeStatut(v[0])">{{ libelleStatut(v[0]) }}</span>
                     @if (v.length > 1) {
                       <button
                         type="button"
@@ -94,6 +96,38 @@
                         <mat-icon>{{ ouvert(p, j) ? 'expand_less' : 'expand_more' }}</mat-icon>
                         Historique ({{ v.length }} versions)
                       </button>
+                    }
+                    @if (!etudiant()) {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="relire"
+                        (click)="relire(p, j, v[0])"
+                        [attr.aria-label]="
+                          (v[0].statut === 'EN_ATTENTE' ? 'Relire' : 'Modifier la relecture de') +
+                          ' la version ' +
+                          v[0].version +
+                          ' de ' +
+                          j.nom
+                        "
+                      >
+                        <mat-icon>rate_review</mat-icon>
+                        {{ v[0].statut === 'EN_ATTENTE' ? 'Relire' : 'Modifier la relecture' }}
+                      </button>
+                    }
+                    @if (v[0].reluPar) {
+                      <div class="relecture">
+                        <span class="auteur">
+                          Relu par {{ v[0].reluPar }} le
+                          {{ v[0].reluLe | date: "d MMM y 'à' HH:mm" }}
+                          @if (!v[0].commentaire) {
+                            : pas de commentaire.
+                          }
+                        </span>
+                        @if (v[0].commentaire; as c) {
+                          <blockquote>{{ c }}</blockquote>
+                        }
+                      </div>
                     }
                   } @else {
                     <span class="details">Aucun livrable déposé</span>
@@ -115,6 +149,7 @@
                           <th scope="col">Déposé le</th>
                           <th scope="col">Par</th>
                           <th scope="col"><span class="invisible">Délai</span></th>
+                          <th scope="col">Relecture</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -143,6 +178,13 @@
                               @if (l.enRetard) {
                                 <span class="statut retard">En retard</span>
                               }
+                            </td>
+                            <td>
+                              <span
+                                [class]="'statut ' + classeStatut(l)"
+                                [attr.title]="l.commentaire"
+                                >{{ libelleStatut(l) }}</span
+                              >
                             </td>
                           </tr>
                         }

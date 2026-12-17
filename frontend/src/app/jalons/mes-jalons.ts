@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { messageErreurApi } from '../admin/messages';
 import { AuthService } from '../core/auth/auth.service';
@@ -12,8 +13,16 @@ import {
   LivrableVue,
   MesJalons as Suivi,
   ProjetSuivi,
+  StatutRelecture,
   TAILLE_MAX_LIVRABLE,
 } from './jalons.api';
+import { DonneesRelecture, RelectureDialog } from './relecture-dialog';
+
+const LIBELLES_STATUT: Record<StatutRelecture, string> = {
+  EN_ATTENTE: 'En attente de relecture',
+  A_REVOIR: 'À revoir',
+  VALIDE: 'Validé',
+};
 
 /** Nombre de jours entre aujourd'hui (heure locale) et une date aaaa-mm-jj. */
 export function joursAvant(date: string, maintenant: Date = new Date()): number {
@@ -49,7 +58,9 @@ export function refus(fichier: File): string | null {
 /**
  * « Jalons » : l'étudiant voit les jalons de sa filière et y dépose ses livrables (US-26, US-27) ;
  * l'encadrant voit les jalons des projets qu'il suit et télécharge leurs livrables. Chacun peut
- * déplier l'historique des versions (US-28). La prochaine échéance est mise en avant.
+ * déplier l'historique des versions (US-28). L'encadrant relit la dernière version, « à revoir »
+ * ou « validée », et chacun voit ce statut et son commentaire (US-29). La prochaine échéance est
+ * mise en avant.
  */
 @Component({
   selector: 'app-mes-jalons',
@@ -61,6 +72,7 @@ export class MesJalons implements OnInit {
   private readonly api = inject(JalonsApi);
   private readonly auth = inject(AuthService);
   private readonly notification = inject(MatSnackBar);
+  private readonly dialogue = inject(MatDialog);
 
   protected readonly suivi = signal<Suivi | null>(null);
   protected readonly erreur = signal<string | null>(null);
@@ -117,6 +129,52 @@ export class MesJalons implements OnInit {
     });
   }
 
+  protected libelleStatut(l: LivrableVue): string {
+    return LIBELLES_STATUT[l.statut];
+  }
+
+  protected classeStatut(l: LivrableVue): string {
+    return { EN_ATTENTE: 'off attente', A_REVOIR: 'revoir', VALIDE: 'valide' }[l.statut];
+  }
+
+  /** US-29 : l'encadrant pose ou corrige son statut sur la dernière version. */
+  protected relire(p: ProjetSuivi, j: JalonVue, l: LivrableVue): void {
+    this.dialogue
+      .open<RelectureDialog, DonneesRelecture, LivrableVue>(RelectureDialog, {
+        data: { livrable: l, jalon: j.nom, projet: p.titre },
+      })
+      .afterClosed()
+      .subscribe((relu) => {
+        if (!relu) {
+          return;
+        }
+        this.remplacer(p, (livrables) => livrables.map((x) => (x.id === relu.id ? relu : x)));
+        this.notification.open(
+          `Version ${relu.version} marquée « ${LIBELLES_STATUT[relu.statut]} ». ` +
+            'Le groupe est prévenu par e-mail.',
+          'OK',
+          { duration: 6000 },
+        );
+      });
+  }
+
+  /** Met à jour les versions d'un projet dans la page. */
+  private remplacer(p: ProjetSuivi, changer: (livrables: LivrableVue[]) => LivrableVue[]): void {
+    this.suivi.update((s) =>
+      s
+        ? {
+            ...s,
+            filieres: s.filieres.map((f) => ({
+              ...f,
+              projets: f.projets.map((x) =>
+                x.id === p.id ? { ...x, livrables: changer(x.livrables) } : x,
+              ),
+            })),
+          }
+        : s,
+    );
+  }
+
   protected choisir(j: JalonVue, p: ProjetSuivi, champ: HTMLInputElement): void {
     const fichier = champ.files?.[0];
     champ.value = '';
@@ -132,19 +190,7 @@ export class MesJalons implements OnInit {
     this.api.deposer(j.id, fichier).subscribe({
       next: (l) => {
         this.envoi.set(null);
-        this.suivi.update((s) =>
-          s
-            ? {
-                ...s,
-                filieres: s.filieres.map((f) => ({
-                  ...f,
-                  projets: f.projets.map((x) =>
-                    x.id === p.id ? { ...x, livrables: [l, ...x.livrables] } : x,
-                  ),
-                })),
-              }
-            : s,
-        );
+        this.remplacer(p, (livrables) => [l, ...livrables]);
         this.notification.open(
           `« ${l.nomFichier} » déposé (version ${l.version})` +
             (l.enRetard ? ', en retard' : '') +

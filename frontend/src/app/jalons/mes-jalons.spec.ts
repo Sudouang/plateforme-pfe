@@ -4,10 +4,13 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { MesJalons as Suivi } from './jalons.api';
 import { joursAvant, MesJalons, refus, taille } from './mes-jalons';
+import { RelectureDialog } from './relecture-dialog';
 
 registerLocaleData(localeFr);
 
@@ -44,6 +47,10 @@ const suivi: Suivi = {
               deposePar: 'Fatimé Ahmat',
               deposeLe: '2026-12-10T09:30:00Z',
               enRetard: true,
+              statut: 'EN_ATTENTE',
+              commentaire: null,
+              reluPar: null,
+              reluLe: null,
             },
             {
               id: 30,
@@ -55,6 +62,10 @@ const suivi: Suivi = {
               deposePar: 'Ali Haggar',
               deposeLe: '2026-12-01T09:30:00Z',
               enRetard: false,
+              statut: 'A_REVOIR',
+              commentaire: 'Ajoutez les cas d’utilisation.',
+              reluPar: 'Hawa Ahmat',
+              reluLe: '2026-12-03T10:00:00Z',
             },
           ],
         },
@@ -146,6 +157,10 @@ describe('MesJalons', () => {
       deposePar: 'Ali Haggar',
       deposeLe: new Date().toISOString(),
       enRetard: false,
+      statut: 'EN_ATTENTE',
+      commentaire: null,
+      reluPar: null,
+      reluLe: null,
     });
     dernier.detectChanges();
     const ligne = el.querySelectorAll('ol.jalons > li')[1];
@@ -207,6 +222,87 @@ describe('MesJalons', () => {
     bouton.click();
     dernier.detectChanges();
     expect(el.querySelector('table.versions')).toBeNull();
+  });
+
+  it('montre à l’étudiant le statut et le commentaire de l’encadrant', () => {
+    const relue: Suivi = structuredClone(suivi);
+    Object.assign(relue.filieres[0].projets[0].livrables[0], {
+      statut: 'A_REVOIR',
+      commentaire: 'Complétez le diagramme de classes.\nAjoutez la bibliographie.',
+      reluPar: 'Hawa Ahmat',
+      reluLe: '2026-12-12T08:00:00Z',
+    });
+    const el = ouvrir('ETUDIANT', relue);
+    const ligne = el.querySelectorAll('ol.jalons > li')[0];
+    expect(ligne.querySelector('.statut.revoir')?.textContent).toContain('À revoir');
+    expect(ligne.querySelector('.relecture')?.textContent).toContain(
+      'Relu par Hawa Ahmat le 12 déc. 2026',
+    );
+    expect(ligne.querySelector('.relecture blockquote')?.textContent).toContain(
+      'Complétez le diagramme de classes.',
+    );
+    expect(ligne.querySelector('button.relire')).toBeNull();
+    // Le jalon suivant n'a pas de livrable, donc pas de statut.
+    expect(el.querySelectorAll('ol.jalons > li')[1].querySelector('.statut.attente')).toBeNull();
+  });
+
+  it('indique la relecture de chaque version dans l’historique', () => {
+    const el = ouvrir('ETUDIANT', suivi);
+    (el.querySelector('button.historique') as HTMLButtonElement).click();
+    dernier.detectChanges();
+    const rangees = el.querySelectorAll('table.versions tbody tr');
+    expect(rangees[0].textContent).toContain('En attente de relecture');
+    expect(rangees[1].querySelector('.statut.revoir')?.textContent).toContain('À revoir');
+    expect(rangees[1].querySelector('.statut.revoir')?.getAttribute('title')).toBe(
+      'Ajoutez les cas d’utilisation.',
+    );
+  });
+
+  it('l’encadrant relit la dernière version et la page affiche son statut', () => {
+    const el = ouvrir('ENSEIGNANT', suivi);
+    const ligne = el.querySelectorAll('ol.jalons > li')[0];
+    expect(ligne.querySelector('.statut.attente')?.textContent).toContain(
+      'En attente de relecture',
+    );
+    const bouton = ligne.querySelector('button.relire') as HTMLButtonElement;
+    expect(bouton.textContent).toContain('Relire');
+    expect(bouton.getAttribute('aria-label')).toBe('Relire la version 2 de Cahier des charges');
+    const relue = {
+      ...suivi.filieres[0].projets[0].livrables[0],
+      statut: 'A_REVOIR' as const,
+      commentaire: 'Complétez le diagramme de classes.',
+      reluPar: 'Hawa Ahmat',
+      reluLe: '2026-12-17T10:00:00Z',
+    };
+    const dialogue = TestBed.inject(MatDialog);
+    vi.spyOn(dialogue, 'open').mockReturnValue({ afterClosed: () => of(relue) } as never);
+
+    bouton.click();
+    dernier.detectChanges();
+    expect(dialogue.open).toHaveBeenCalledWith(RelectureDialog, {
+      data: {
+        livrable: suivi.filieres[0].projets[0].livrables[0],
+        jalon: 'Cahier des charges',
+        projet: "Supervision d'un réseau",
+      },
+    });
+    expect(ligne.querySelector('.statut.revoir')?.textContent).toContain('À revoir');
+    expect(bouton.textContent).toContain('Modifier la relecture');
+    expect(ligne.querySelector('.relecture blockquote')?.textContent).toContain(
+      'Complétez le diagramme de classes.',
+    );
+    expect(document.body.textContent).toContain(
+      'Version 2 marquée « À revoir ». Le groupe est prévenu par e-mail.',
+    );
+  });
+
+  it('ne change rien quand l’encadrant ferme la relecture sans enregistrer', () => {
+    const el = ouvrir('ENSEIGNANT', suivi);
+    const dialogue = TestBed.inject(MatDialog);
+    vi.spyOn(dialogue, 'open').mockReturnValue({ afterClosed: () => of(undefined) } as never);
+    (el.querySelector('button.relire') as HTMLButtonElement).click();
+    dernier.detectChanges();
+    expect(el.querySelector('ol.jalons > li .statut.attente')).not.toBeNull();
   });
 
   it('n’affiche pas d’historique pour une seule version', () => {

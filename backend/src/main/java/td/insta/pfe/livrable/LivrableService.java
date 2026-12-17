@@ -21,7 +21,9 @@ import td.insta.pfe.binome.GroupeRepository;
 import td.insta.pfe.binome.MembreGroupe;
 import td.insta.pfe.jalon.Jalon;
 import td.insta.pfe.jalon.JalonRepository;
+import td.insta.pfe.livrable.LivrableDtos.DemandeRelecture;
 import td.insta.pfe.livrable.LivrableDtos.LivrableDepose;
+import td.insta.pfe.livrable.LivrableDtos.LivrableRelu;
 import td.insta.pfe.livrable.LivrableDtos.LivrableVue;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
@@ -35,6 +37,7 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
  * Dépôt des livrables (US-27). Un membre du groupe dépose, pour un jalon de sa filière, un PDF ou
  * un ZIP de 20 Mo au plus ; chaque dépôt crée une nouvelle version. Après la date limite, le dépôt
  * reste possible mais compte en retard. L'encadrant et le camarade de binôme sont prévenus.
+ * L'encadrant relit ensuite chaque version (US-29).
  */
 @Service
 @Transactional
@@ -42,6 +45,9 @@ public class LivrableService {
 
     /** BNF-02 : 20 Mo au plus par livrable. */
     public static final long TAILLE_MAX = 20L * 1024 * 1024;
+
+    /** Longueur maximale du commentaire de relecture (US-29). */
+    public static final int COMMENTAIRE_MAX = 2000;
 
     private final LivrableRepository livrables;
     private final JalonRepository jalons;
@@ -108,6 +114,54 @@ public class LivrableService {
                 .filter(e -> !e.getId().equals(auteur.getId()) && e.isActif())
                 .forEach(e -> evenements.publishEvent(new LivrableDepose(e.getEmail(), e.getPrenom(), false,
                         nomAuteur, titre, l.getJalon().getNom(), l.getVersion(), l.getNomFichier(), l.isEnRetard())));
+    }
+
+    /**
+     * US-29 : l'encadrant du projet marque la dernière version d'un jalon « à revoir » (commentaire
+     * obligatoire) ou « validée » (commentaire facultatif). Il peut corriger son statut tant
+     * qu'aucune version plus récente n'est déposée. Chaque membre actif du groupe est prévenu,
+     * sauf si rien n'a changé.
+     */
+    public LivrableVue relire(Long encadrantId, Long livrableId, DemandeRelecture demande) {
+        Utilisateur encadrant = utilisateurs.findById(encadrantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        Livrable l = livrables.findById(livrableId).filter(x -> autorise(encadrant, x.getProjet()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Livrable introuvable."));
+        if (!l.getProjet().getEncadrant().getId().equals(encadrantId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Seul l'encadrant du projet relit ses livrables.");
+        }
+        StatutRelecture statut = demande == null ? null : demande.statut();
+        if (statut == null || statut == StatutRelecture.EN_ATTENTE) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choisissez « à revoir » ou « validé ».");
+        }
+        String commentaire = demande.commentaire() == null || demande.commentaire().isBlank() ? null
+                : demande.commentaire().strip();
+        if (statut == StatutRelecture.A_REVOIR && commentaire == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Expliquez dans le commentaire ce qu'il faut revoir.");
+        }
+        if (commentaire != null && commentaire.length() > COMMENTAIRE_MAX) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Le commentaire dépasse " + COMMENTAIRE_MAX + " caractères.");
+        }
+        if (!l.getJalon().getAnnee().isActive()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ce livrable appartient à une année universitaire close.");
+        }
+        if (livrables.derniereVersion(l.getProjet().getId(), l.getJalon().getId()) != l.getVersion()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Une version plus récente a été déposée : relisez-la à la place de celle-ci.");
+        }
+        if (l.relire(statut, commentaire, encadrant)) {
+            String nomEncadrant = encadrant.getPrenom() + " " + encadrant.getNom();
+            l.getProjet().getGroupe().getMembres().stream().map(MembreGroupe::getEtudiant)
+                    .filter(Utilisateur::isActif)
+                    .forEach(e -> evenements.publishEvent(new LivrableRelu(e.getEmail(), e.getPrenom(),
+                            nomEncadrant, l.getProjet().getSujet().getTitre(), l.getJalon().getNom(),
+                            l.getVersion(), l.getNomFichier(), statut, commentaire)));
+        }
+        return LivrableVue.de(l);
     }
 
     /**

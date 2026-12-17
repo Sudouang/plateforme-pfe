@@ -83,8 +83,23 @@
     color: #5b6270;
   }
 
-  .deposer {
+  .deposer,
+  .relire {
     margin-left: auto;
+  }
+}
+
+.relecture {
+  flex-basis: 100%;
+  color: #5b6270;
+
+  blockquote {
+    margin: 4px 0 0;
+    padding: 6px 12px;
+    border-left: 3px solid #c9d2e3;
+    background: #f7f8fb;
+    color: #1d2330;
+    white-space: pre-line;
   }
 }
 
@@ -150,6 +165,11 @@
 .statut.retard {
   background: #fdecec;
   color: #8a1c1c;
+}
+
+.statut.revoir {
+  background: #fff1dc;
+  color: #7a4100;
 }
 
 @media (max-width: 700px) {

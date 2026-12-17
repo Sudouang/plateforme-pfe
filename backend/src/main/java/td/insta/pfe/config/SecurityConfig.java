@@ -98,6 +98,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/jalons", "/api/jalons/**").hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-27 : dépôt des livrables par l'étudiant ; téléchargement vérifié par le service.
                         .requestMatchers(HttpMethod.POST, "/api/livrables/jalons/*").hasRole("ETUDIANT")
+                        // US-29 : relecture par l'encadrant du projet, vérifié par le service.
+                        .requestMatchers(HttpMethod.PUT, "/api/livrables/*/relecture").hasAnyRole(AUTEURS_SUJETS)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))

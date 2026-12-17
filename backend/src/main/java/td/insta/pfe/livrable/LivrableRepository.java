@@ -15,7 +15,7 @@ public interface LivrableRepository extends JpaRepository<Livrable, Long> {
     int derniereVersion(@Param("projetId") Long projetId, @Param("jalonId") Long jalonId);
 
     /** Toutes les versions déposées pour ces projets, les plus récentes d'abord. */
-    @EntityGraph(attributePaths = {"jalon", "deposePar"})
+    @EntityGraph(attributePaths = {"jalon", "deposePar", "reluPar"})
     List<Livrable> findByProjetIdInOrderByJalonDateLimiteAscVersionDesc(Collection<Long> projets);
 
     /** Parmi ces jalons, ceux qui ont reçu au moins un livrable. */
