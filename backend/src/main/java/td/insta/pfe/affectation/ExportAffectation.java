@@ -14,6 +14,7 @@ import td.insta.pfe.affectation.AffectationDtos.LigneAffectation;
 import td.insta.pfe.affectation.AffectationDtos.ResultatAffectation;
 import td.insta.pfe.affectation.AffectationDtos.SansVoeux;
 import td.insta.pfe.structure.PerimetreFilieres;
+import td.insta.pfe.sujet.ExportSujetsService.Fichier;
 
 /**
  * Export CSV du résultat de l'affectation d'une filière (US-25) : une ligne par étudiant, au format
@@ -26,10 +27,6 @@ public class ExportAffectation {
     static final String ENTETE = "Ordre;Matricule;Étudiant;Binôme avec;Moyenne;Sujet;Encadrant;Entreprise;"
             + "Vœu obtenu;Ajusté";
 
-    /** Fichier à télécharger : son nom et son contenu. */
-    public record FichierCsv(String nom, byte[] contenu) {
-    }
-
     private final AffectationService affectation;
     private final PerimetreFilieres perimetre;
 
@@ -38,14 +35,14 @@ public class ExportAffectation {
         this.perimetre = perimetre;
     }
 
-    public FichierCsv csv(Long utilisateurId, Long filiereId) {
+    public Fichier csv(Long utilisateurId, Long filiereId) {
         ResultatAffectation r = affectation.resultat(perimetre.filiere(utilisateurId, filiereId),
                 affectation.anneeActive());
         if (r.lancement() == null) {
             throw AffectationService.conflit("L'affectation de " + r.code() + " n'est pas encore lancée : "
                     + "rien à exporter.");
         }
-        StringBuilder csv = new StringBuilder("﻿").append(ENTETE).append("\r\n");
+        StringBuilder csv = new StringBuilder("\uFEFF").append(ENTETE).append("\r\n");
         for (LigneAffectation l : r.lignes()) {
             for (Etudiant e : l.membres()) {
                 ligne(csv, String.valueOf(l.ordre()), e, camarade(l.membres(), e), moyenne(l.moyenne()),
@@ -59,7 +56,7 @@ public class ExportAffectation {
                 ligne(csv, "", e, camarade(s.membres(), e), "", "", "", "", "Sans vœux", "Non");
             }
         }
-        return new FichierCsv("affectation-" + r.code() + "-" + r.annee() + ".csv",
+        return new Fichier("affectation-" + r.code() + "-" + r.annee() + ".csv",
                 csv.toString().getBytes(StandardCharsets.UTF_8));
     }
 

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import td.insta.pfe.affectation.AffectationDtos.DemandeAjustement;
 import td.insta.pfe.affectation.AffectationDtos.Filieres;
 import td.insta.pfe.affectation.AffectationDtos.ResultatAffectation;
-import td.insta.pfe.affectation.ExportAffectation.FichierCsv;
+import td.insta.pfe.sujet.ExportSujetsService.Fichier;
 
 /** Affectation des sujets (US-23 à US-25) : responsables de filière et administrateur. */
 @RestController
@@ -76,7 +76,7 @@ public class AffectationController {
     /** Résultat au format CSV, une ligne par étudiant. */
     @GetMapping("/{filiereId}/export")
     public ResponseEntity<byte[]> exporter(@PathVariable Long filiereId, @AuthenticationPrincipal Jwt jwt) {
-        FichierCsv f = export.csv(Long.valueOf(jwt.getSubject()), filiereId);
+        Fichier f = export.csv(Long.valueOf(jwt.getSubject()), filiereId);
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
