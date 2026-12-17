@@ -133,7 +133,9 @@ describe('MesJalons', () => {
     champ.dispatchEvent(new Event('change'));
     const requete = http.expectOne('/api/livrables/jalons/2');
     expect(requete.request.method).toBe('POST');
-    expect((requete.request.body as FormData).get('fichier')).toBe(pdf);
+    expect(requete.request.body).toBe(pdf);
+    expect(requete.request.headers.get('Content-Type')).toBe('application/octet-stream');
+    expect(requete.request.headers.get('X-Nom-Fichier')).toBe('conception.pdf');
     requete.flush({
       id: 40,
       jalonId: 2,
@@ -157,6 +159,7 @@ describe('MesJalons', () => {
     Object.defineProperty(champ, 'files', { value: [new File(['x'], 'rapport.docx')] });
     champ.dispatchEvent(new Event('change'));
     http.expectNone('/api/livrables/jalons/2');
+    expect(document.body.textContent).toContain('Seuls les fichiers PDF ou ZIP sont acceptés.');
   });
 
   it('télécharge la dernière version', () => {

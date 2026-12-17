@@ -36,6 +36,6 @@ public class GestionnaireErreurs {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ProblemDetail fichierTropGros(MaxUploadSizeExceededException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE,
-                "Le fichier est trop volumineux (20 Mo au maximum).");
+                "Le fichier est trop volumineux (2 Mo au maximum).");
     }
 }

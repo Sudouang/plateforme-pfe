@@ -1,6 +1,9 @@
 package td.insta.pfe.livrable;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -9,7 +12,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.annee.AnneeUniversitaire;
@@ -67,7 +69,7 @@ public class LivrableService {
     public record Telechargement(Fichier fichier, Format format) {
     }
 
-    public LivrableVue deposer(Long etudiantId, Long jalonId, MultipartFile fichier) {
+    public LivrableVue deposer(Long etudiantId, Long jalonId, String nomEncode, InputStream flux) {
         AnneeUniversitaire annee = annees.findByActiveTrue().orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.CONFLICT, "Aucune année universitaire n'est active."));
         Groupe groupe = groupes.deLEtudiant(etudiantId, annee.getId()).orElseThrow(LivrableService::sansProjet);
@@ -77,8 +79,8 @@ public class LivrableService {
                         && j.getFiliere().getId().equals(groupe.getFiliere().getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Jalon introuvable."));
 
-        String nom = nomFichier(fichier.getOriginalFilename());
-        byte[] contenu = contenu(fichier);
+        String nom = nomFichier(decode(nomEncode));
+        byte[] contenu = contenu(flux);
         Format format = Format.de(nom, contenu).orElseThrow(() -> formatRefuse(nom));
         Utilisateur auteur = utilisateurs.findById(etudiantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
@@ -152,18 +154,32 @@ public class LivrableService {
         return nom.isEmpty() ? "livrable" : nom;
     }
 
-    private static byte[] contenu(MultipartFile fichier) {
-        if (fichier.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le fichier est vide.");
-        }
-        if (fichier.getSize() > TAILLE_MAX) {
-            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "Le fichier dépasse 20 Mo.");
+    private static String decode(String nomEncode) {
+        if (nomEncode == null) {
+            return null;
         }
         try {
-            return fichier.getBytes();
+            return URLDecoder.decode(nomEncode, StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le nom du fichier est mal encodé.", e);
+        }
+    }
+
+    /** Lit au plus 20 Mo et un octet : au-delà, le dépôt est refusé sans garder le reste en mémoire. */
+    private static byte[] contenu(InputStream flux) {
+        byte[] contenu;
+        try {
+            contenu = flux.readNBytes((int) TAILLE_MAX + 1);
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le fichier n'a pas pu être lu.", e);
         }
+        if (contenu.length == 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le fichier est vide.");
+        }
+        if (contenu.length > TAILLE_MAX) {
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "Le fichier dépasse 20 Mo.");
+        }
+        return contenu;
     }
 
     private static ResponseStatusException formatRefuse(String nom) {

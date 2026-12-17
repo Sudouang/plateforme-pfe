@@ -91,10 +91,14 @@ export class JalonsApi {
     return this.http.get<MesJalons>('/api/jalons/mes-jalons');
   }
 
+  /** Envoi brut (pas de formulaire multipart) : le serveur lit le flux et s'arrête à 20 Mo. */
   deposer(jalonId: number, fichier: File): Observable<LivrableVue> {
-    const donnees = new FormData();
-    donnees.append('fichier', fichier);
-    return this.http.post<LivrableVue>(`/api/livrables/jalons/${jalonId}`, donnees);
+    return this.http.post<LivrableVue>(`/api/livrables/jalons/${jalonId}`, fichier, {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-Nom-Fichier': encodeURIComponent(fichier.name),
+      },
+    });
   }
 
   telecharger(livrableId: number): Observable<Blob> {

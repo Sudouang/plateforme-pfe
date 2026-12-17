@@ -5,9 +5,9 @@ import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Binôme formé directement, pour les tests des autres paquets. */
-public final class GroupesDeTest {
+public final class GroupesEssai {
 
-    private GroupesDeTest() {
+    private GroupesEssai() {
     }
 
     public static Groupe binome(AnneeUniversitaire annee, Filiere filiere, Utilisateur premier, Utilisateur second) {

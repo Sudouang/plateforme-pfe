@@ -1,5 +1,6 @@
 package td.insta.pfe.livrable;
 
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 import org.springframework.http.ContentDisposition;
@@ -12,9 +13,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.multipart.MultipartFile;
 
 import td.insta.pfe.livrable.LivrableDtos.LivrableVue;
 import td.insta.pfe.livrable.LivrableService.Telechargement;
@@ -30,10 +30,15 @@ public class LivrableController {
         this.service = service;
     }
 
-    @PostMapping(path = "/jalons/{jalonId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public LivrableVue deposer(@PathVariable Long jalonId, @RequestParam("fichier") MultipartFile fichier,
+    /**
+     * Le fichier arrive brut, son nom (encodé comme une composante d'URL) dans l'en-tête X-Nom-Fichier :
+     * le service le lit par flux et s'arrête à 20 Mo, sans relever la limite des formulaires multipart.
+     */
+    @PostMapping(path = "/jalons/{jalonId}", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    public LivrableVue deposer(@PathVariable Long jalonId,
+            @RequestHeader(name = "X-Nom-Fichier", required = false) String nom, InputStream flux,
             @AuthenticationPrincipal Jwt jwt) {
-        return service.deposer(Long.valueOf(jwt.getSubject()), jalonId, fichier);
+        return service.deposer(Long.valueOf(jwt.getSubject()), jalonId, nom, flux);
     }
 
     @GetMapping("/{livrableId}/fichier")

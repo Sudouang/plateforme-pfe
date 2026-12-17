@@ -6,13 +6,14 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
@@ -23,12 +24,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +39,7 @@ import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.binome.Groupe;
 import td.insta.pfe.binome.GroupeRepository;
-import td.insta.pfe.binome.GroupesDeTest;
+import td.insta.pfe.binome.GroupesEssai;
 import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
@@ -142,7 +143,7 @@ class LivrableTest {
                 ? LocalDate.of(debut.getYear() + 1, 12, 31) : aujourdhui.plusDays(200);
         anneeService.creer(new DemandeAnnee(debut.getYear() + "-" + (debut.getYear() + 1), debut, fin));
         annee = annees.findByActiveTrue().orElseThrow();
-        Groupe binome = groupes.save(GroupesDeTest.binome(annee, rt, ali, fatime));
+        Groupe binome = groupes.save(GroupesEssai.binome(annee, rt, ali, fatime));
         projets.save(new Projet(binome, sujet("Supervision d'un réseau")));
         conception = jalons.save(new Jalon(rt, annee, "Conception", aujourdhui.plusDays(10), responsable));
     }
@@ -239,10 +240,12 @@ class LivrableTest {
         Jalon ailleurs = jalons.save(new Jalon(gl, annee, "Conception", aujourdhui.plusDays(10), responsable));
         deposer(ali, ailleurs, "c.pdf", PDF).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("Jalon introuvable."));
-        mockMvc.perform(multipart("/api/livrables/jalons/999999").file(fichier("c.pdf", PDF)).with(role(ali)))
-                .andExpect(status().isNotFound());
-        mockMvc.perform(multipart("/api/livrables/jalons/" + conception.getId()).file(fichier("c.pdf", PDF))
-                .with(role(hawa))).andExpect(status().isForbidden());
+        mockMvc.perform(depot(999999L, "c.pdf", PDF).with(role(ali))).andExpect(status().isNotFound());
+        mockMvc.perform(depot(conception.getId(), "c.pdf", PDF).with(role(hawa))).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/livrables/jalons/" + conception.getId())
+                .contentType(MediaType.APPLICATION_OCTET_STREAM).content(PDF).header("X-Nom-Fichier", "c%2.pdf")
+                .with(role(ali))).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Le nom du fichier est mal encodé."));
     }
 
     @Test
@@ -275,12 +278,14 @@ class LivrableTest {
     }
 
     private ResultActions deposer(Utilisateur u, Jalon j, String nom, byte[] contenu) throws Exception {
-        return mockMvc.perform(multipart("/api/livrables/jalons/" + j.getId()).file(fichier(nom, contenu))
-                .with(role(u)));
+        return mockMvc.perform(depot(j.getId(), nom, contenu).with(role(u)));
     }
 
-    private static MockMultipartFile fichier(String nom, byte[] contenu) {
-        return new MockMultipartFile("fichier", nom, "application/octet-stream", contenu);
+    /** Envoi brut, nom encodé comme le fait le navigateur avec encodeURIComponent. */
+    private static MockHttpServletRequestBuilder depot(Long jalonId, String nom, byte[] contenu) {
+        return post("/api/livrables/jalons/" + jalonId).contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .content(contenu)
+                .header("X-Nom-Fichier", URLEncoder.encode(nom, StandardCharsets.UTF_8).replace("+", "%20"));
     }
 
     private Sujet sujet(String titre) {
