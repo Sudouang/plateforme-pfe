@@ -1,0 +1,48 @@
+<div class="entete">
+  <div>
+    <h1>Notifications</h1>
+    <p>
+      Les avis de la plateforme, doublant les e-mails. Les notifications lues sont effacées six mois
+      après leur lecture.
+    </p>
+  </div>
+  @if (service.nonLues() > 0) {
+    <button mat-stroked-button type="button" (click)="toutMarquerLu()">
+      <mat-icon>done_all</mat-icon> Tout marquer comme lu
+    </button>
+  }
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger(0)">Réessayer</button>
+  </p>
+}
+
+@if (liste(); as l) {
+  @if (l.length === 0) {
+    <p class="vide">Aucune notification pour le moment.</p>
+  } @else {
+    <ul class="liste">
+      @for (x of l; track x.id) {
+        <li>
+          <button type="button" class="avis" [class.non-lue]="!x.lue" (click)="ouvrir(x)">
+            <span class="point" [class.visible]="!x.lue"></span>
+            @if (!x.lue) {
+              <span class="cdk-visually-hidden">Non lue :</span>
+            }
+            <span class="texte">
+              <span class="sujet">{{ x.titre }}</span>
+              <span class="message">{{ x.message }}</span>
+            </span>
+            <span class="quand">{{ x.creeLe | date: "d MMMM y 'à' HH:mm" }}</span>
+            <mat-icon class="aller" aria-hidden="true">chevron_right</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+    @if (suivante()) {
+      <button mat-button type="button" class="plus" (click)="plus()">Afficher plus</button>
+    }
+  }
+}

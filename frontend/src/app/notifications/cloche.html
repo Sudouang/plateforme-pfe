@@ -1,0 +1,49 @@
+@let n = service.nonLues();
+<button
+  mat-icon-button
+  type="button"
+  class="cloche"
+  [matMenuTriggerFor]="menu"
+  (menuOpened)="charger()"
+  [attr.aria-label]="libelle(n)"
+  [matBadge]="n > 99 ? '99+' : n"
+  [matBadgeHidden]="n === 0"
+  matBadgeColor="warn"
+  matBadgeSize="medium"
+>
+  <mat-icon>{{ n > 0 ? 'notifications_active' : 'notifications' }}</mat-icon>
+</button>
+
+<mat-menu #menu="matMenu" xPosition="before" class="menu-notifications">
+  <div class="haut" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+    <span class="titre">Notifications</span>
+    @if (n > 0) {
+      <button mat-button type="button" (click)="toutMarquerLu()">Tout marquer comme lu</button>
+    }
+  </div>
+  @if (erreur(); as message) {
+    <p class="alerte" role="alert">{{ message }}</p>
+  }
+  @if (liste(); as l) {
+    @for (x of l; track x.id) {
+      <button mat-menu-item type="button" class="avis" [class.non-lue]="!x.lue" (click)="ouvrir(x)">
+        <span class="ligne">
+          <span class="point" [class.visible]="!x.lue"></span>
+          @if (!x.lue) {
+            <span class="cdk-visually-hidden">Non lue :</span>
+          }
+          <span class="texte">
+            <span class="sujet">{{ x.titre }}</span>
+            <span class="message">{{ x.message }}</span>
+            <span class="quand">{{ x.creeLe | date: "d MMM 'à' HH:mm" }}</span>
+          </span>
+        </span>
+      </button>
+    } @empty {
+      <p class="vide">Aucune notification.</p>
+    }
+  } @else if (!erreur()) {
+    <p class="vide">Chargement…</p>
+  }
+  <a mat-menu-item routerLink="/notifications" class="tout">Voir toutes les notifications</a>
+</mat-menu>

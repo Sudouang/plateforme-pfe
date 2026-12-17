@@ -70,6 +70,20 @@
     }
     <span class="role">{{ libellesRoles[utilisateur.role] }}</span>
     <span class="nom">{{ utilisateur.prenom }} {{ utilisateur.nom }}</span>
+    <!-- Le menu des notifications est chargé après l'affichage, hors du bundle initial. -->
+    @defer (on idle) {
+      <app-cloche />
+    } @placeholder {
+      <button
+        mat-icon-button
+        type="button"
+        class="cloche-attente"
+        disabled
+        aria-label="Notifications"
+      >
+        <mat-icon>notifications</mat-icon>
+      </button>
+    }
     <button mat-icon-button type="button" (click)="seDeconnecter()" aria-label="Se déconnecter">
       <mat-icon>logout</mat-icon>
     </button>

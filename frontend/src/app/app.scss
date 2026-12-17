@@ -35,6 +35,10 @@
   }
 }
 
+.cloche-attente.mat-mdc-icon-button:disabled {
+  color: rgb(255 255 255 / 70%);
+}
+
 .espace {
   flex: 1;
 }
