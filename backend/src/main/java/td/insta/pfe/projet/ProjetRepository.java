@@ -27,4 +27,8 @@ public interface ProjetRepository extends JpaRepository<Projet, Long> {
     @Query("select p.groupe.filiere.id, count(p) from Projet p where p.groupe.annee.id = :anneeId"
             + " group by p.groupe.filiere.id")
     List<Object[]> parFiliere(@Param("anneeId") Long anneeId);
+
+    /** Vrai si le groupe a déposé au moins un livrable pour ce projet (US-27). */
+    @Query("select count(l) > 0 from Livrable l where l.projet.id = :projetId")
+    boolean aDesLivrables(@Param("projetId") Long projetId);
 }

@@ -23,10 +23,9 @@ spring:
     port: ${SMTP_PORT:1025}
   servlet:
     multipart:
-      # Seul envoi de fichier pour l'instant : l'import CSV (1 Mo au plus). Les livrables
-      # (BNF-02, 20 Mo) auront leur propre limite au sprint 4.
-      max-file-size: 2MB
-      max-request-size: 2MB
+      # Les livrables (BNF-02, US-27) pèsent 20 Mo au plus ; les imports vérifient leur propre limite.
+      max-file-size: 21MB
+      max-request-size: 22MB
 
 server:
   port: 8080

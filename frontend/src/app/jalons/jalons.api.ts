@@ -1,9 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { catchError, Observable } from 'rxjs';
+import { erreurLisible } from '../sujets/sujets.api';
 
 /** Une filière compte au plus 12 jalons (US-26). */
 export const MAX_JALONS = 12;
+
+/** Un livrable pèse 20 Mo au plus (US-27, BNF-02). */
+export const TAILLE_MAX_LIVRABLE = 20 * 1024 * 1024;
 
 export interface JalonVue {
   id: number;
@@ -37,10 +41,26 @@ export interface LigneJalon {
   dateLimite: string;
 }
 
+/** Une version déposée pour un jalon (US-27). */
+export interface LivrableVue {
+  id: number;
+  jalonId: number;
+  version: number;
+  nomFichier: string;
+  format: 'PDF' | 'ZIP';
+  taille: number;
+  deposePar: string;
+  deposeLe: string;
+  /** Déposée après la date limite du jalon. */
+  enRetard: boolean;
+}
+
 export interface ProjetSuivi {
   id: number;
   titre: string;
   etudiants: string;
+  /** Toutes les versions, les plus récentes d'abord pour chaque jalon. */
+  livrables: LivrableVue[];
 }
 
 export interface SuiviFiliere {
@@ -69,5 +89,17 @@ export class JalonsApi {
 
   mesJalons(): Observable<MesJalons> {
     return this.http.get<MesJalons>('/api/jalons/mes-jalons');
+  }
+
+  deposer(jalonId: number, fichier: File): Observable<LivrableVue> {
+    const donnees = new FormData();
+    donnees.append('fichier', fichier);
+    return this.http.post<LivrableVue>(`/api/livrables/jalons/${jalonId}`, donnees);
+  }
+
+  telecharger(livrableId: number): Observable<Blob> {
+    return this.http
+      .get(`/api/livrables/${livrableId}/fichier`, { responseType: 'blob' })
+      .pipe(catchError((e: unknown) => erreurLisible(e)));
   }
 }

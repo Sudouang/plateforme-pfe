@@ -29,6 +29,11 @@ management:
                        # les envois ratés sont journalisés par CourrielService
 
 app:
+  stockage:                      # remplacé par StockageMemoire : aucun appel réseau
+    endpoint: http://localhost:8333
+    access-key: test
+    secret-key: test
+    bucket: livrables
   cors:
     origines-autorisees: http://localhost:4200
   jwt:

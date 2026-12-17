@@ -27,11 +27,17 @@
 
   li {
     display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid #edf0f5;
+  }
+
+  .ligne {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 12px;
-    padding: 12px 16px;
-    border-top: 1px solid #edf0f5;
   }
 
   .date {
@@ -52,5 +58,63 @@
   li.prochain {
     background: #f3f6fc;
     box-shadow: inset 3px 0 0 #1f3c88;
+  }
+}
+
+.note {
+  margin: 0 16px 12px;
+  color: #5b6270;
+}
+
+.depot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-left: 162px;
+  font-size: 13px;
+
+  .projet {
+    font-weight: 500;
+    min-width: 200px;
+  }
+
+  .details {
+    color: #5b6270;
+  }
+
+  .deposer {
+    margin-left: auto;
+  }
+}
+
+.fichier {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1f3c88;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.statut.retard {
+  background: #fdecec;
+  color: #8a1c1c;
+}
+
+@media (max-width: 700px) {
+  .depot {
+    padding-left: 0;
   }
 }

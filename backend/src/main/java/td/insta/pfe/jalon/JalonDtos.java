@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import td.insta.pfe.livrable.LivrableDtos.LivrableVue;
 
 /** Jalons des filières (US-26). */
 public final class JalonDtos {
@@ -36,8 +37,11 @@ public final class JalonDtos {
             List<JalonsFiliere> filieres) {
     }
 
-    /** Un projet qui suit les jalons : celui de l'étudiant, ou ceux de l'encadrant. */
-    public record ProjetSuivi(Long id, String titre, String etudiants) {
+    /**
+     * Un projet qui suit les jalons : celui de l'étudiant, ou ceux de l'encadrant, avec toutes les
+     * versions déposées (US-27), les plus récentes d'abord pour chaque jalon.
+     */
+    public record ProjetSuivi(Long id, String titre, String etudiants, List<LivrableVue> livrables) {
     }
 
     public record SuiviFiliere(String code, String nom, List<JalonVue> jalons, List<ProjetSuivi> projets) {

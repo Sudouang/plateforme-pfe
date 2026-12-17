@@ -3,11 +3,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { MesJalons as Suivi } from './jalons.api';
-import { joursAvant, MesJalons } from './mes-jalons';
+import { joursAvant, MesJalons, refus, taille } from './mes-jalons';
 
 registerLocaleData(localeFr);
 
@@ -29,7 +29,35 @@ const suivi: Suivi = {
         { id: 3, nom: 'Rapport final', dateLimite: dans(40), passe: false },
       ],
       projets: [
-        { id: 7, titre: "Supervision d'un réseau", etudiants: 'Ali Haggar et Fatimé Ahmat' },
+        {
+          id: 7,
+          titre: "Supervision d'un réseau",
+          etudiants: 'Ali Haggar et Fatimé Ahmat',
+          livrables: [
+            {
+              id: 31,
+              jalonId: 1,
+              version: 2,
+              nomFichier: 'cdc-v2.pdf',
+              format: 'PDF',
+              taille: 1_468_006,
+              deposePar: 'Fatimé Ahmat',
+              deposeLe: '2026-12-10T09:30:00Z',
+              enRetard: true,
+            },
+            {
+              id: 30,
+              jalonId: 1,
+              version: 1,
+              nomFichier: 'cdc.pdf',
+              format: 'PDF',
+              taille: 800_000,
+              deposePar: 'Ali Haggar',
+              deposeLe: '2026-12-01T09:30:00Z',
+              enRetard: false,
+            },
+          ],
+        },
       ],
     },
   ],
@@ -37,6 +65,7 @@ const suivi: Suivi = {
 
 describe('MesJalons', () => {
   let http: HttpTestingController;
+  let dernier: ComponentFixture<MesJalons>;
 
   function ouvrir(role: string, s: Suivi) {
     TestBed.configureTestingModule({
@@ -53,6 +82,7 @@ describe('MesJalons', () => {
     fixture.detectChanges();
     http.expectOne('/api/jalons/mes-jalons').flush(s);
     fixture.detectChanges();
+    dernier = fixture;
     return fixture.nativeElement as HTMLElement;
   }
   afterEach(() => http.verify());
@@ -62,8 +92,16 @@ describe('MesJalons', () => {
     expect(el.textContent).toContain('Les échéances de votre projet');
     expect(el.textContent).toContain("Supervision d'un réseau");
     expect(el.textContent).not.toContain('Ali Haggar');
-    const lignes = el.querySelectorAll('ol.jalons li');
+    const lignes = el.querySelectorAll('ol.jalons > li');
     expect(lignes.length).toBe(3);
+    expect(lignes[0].textContent).toContain('cdc-v2.pdf');
+    expect(lignes[0].textContent).toContain('v2 · 1,4 Mo');
+    expect(lignes[0].textContent).toContain('par Fatimé Ahmat');
+    expect(lignes[0].textContent).toContain('2 versions');
+    expect(lignes[0].textContent).toContain('En retard');
+    expect(lignes[0].textContent).toContain('Nouvelle version');
+    expect(lignes[1].textContent).toContain('Aucun livrable déposé');
+    expect(lignes[1].querySelector('button.deposer')?.textContent).toContain('Déposer');
     expect(lignes[0].classList).toContain('passe');
     expect(lignes[0].textContent).toContain('Date passée');
     expect(lignes[1].classList).toContain('prochain');
@@ -85,6 +123,67 @@ describe('MesJalons', () => {
     expect(ouvrir('ENCADRANT_EXTERNE', { annee: '2026-2027', filieres: [] }).textContent).toContain(
       "Vous n'encadrez aucun projet cette année.",
     );
+  });
+
+  it('dépose un livrable et l’ajoute en tête des versions', () => {
+    const el = ouvrir('ETUDIANT', suivi);
+    const champ = el.querySelectorAll<HTMLInputElement>('input[type=file]')[1];
+    const pdf = new File(['%PDF-1.7'], 'conception.pdf', { type: 'application/pdf' });
+    Object.defineProperty(champ, 'files', { value: [pdf] });
+    champ.dispatchEvent(new Event('change'));
+    const requete = http.expectOne('/api/livrables/jalons/2');
+    expect(requete.request.method).toBe('POST');
+    expect((requete.request.body as FormData).get('fichier')).toBe(pdf);
+    requete.flush({
+      id: 40,
+      jalonId: 2,
+      version: 1,
+      nomFichier: 'conception.pdf',
+      format: 'PDF',
+      taille: 8,
+      deposePar: 'Ali Haggar',
+      deposeLe: new Date().toISOString(),
+      enRetard: false,
+    });
+    dernier.detectChanges();
+    const ligne = el.querySelectorAll('ol.jalons > li')[1];
+    expect(ligne.textContent).toContain('conception.pdf');
+    expect(ligne.textContent).toContain('Nouvelle version');
+  });
+
+  it('refuse un fichier ni PDF ni ZIP sans l’envoyer', () => {
+    const el = ouvrir('ETUDIANT', suivi);
+    const champ = el.querySelectorAll<HTMLInputElement>('input[type=file]')[1];
+    Object.defineProperty(champ, 'files', { value: [new File(['x'], 'rapport.docx')] });
+    champ.dispatchEvent(new Event('change'));
+    http.expectNone('/api/livrables/jalons/2');
+  });
+
+  it('télécharge la dernière version', () => {
+    const el = ouvrir('ENSEIGNANT', suivi);
+    const lien = el.querySelector('button.fichier') as HTMLButtonElement;
+    expect(lien.textContent).toContain('cdc-v2.pdf');
+    expect(el.textContent).toContain("Supervision d'un réseau");
+    expect(el.querySelector('button.deposer')).toBeNull();
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = () => undefined;
+    lien.click();
+    const requete = http.expectOne('/api/livrables/31/fichier');
+    expect(requete.request.responseType).toBe('blob');
+    requete.flush(new Blob(['%PDF']));
+  });
+
+  it('vérifie le fichier et affiche sa taille', () => {
+    expect(refus(new File(['%PDF'], 'a.PDF'))).toBeNull();
+    expect(refus(new File(['PK'], 'a.zip'))).toBeNull();
+    expect(refus(new File(['x'], 'a.docx'))).toContain('PDF ou ZIP');
+    expect(refus(new File([], 'a.pdf'))).toBe('Le fichier est vide.');
+    const gros = new File(['x'], 'gros.pdf');
+    Object.defineProperty(gros, 'size', { value: 20 * 1024 * 1024 + 1 });
+    expect(refus(gros)).toBe('Le fichier dépasse 20 Mo.');
+    expect(taille(500)).toBe('1 Ko');
+    expect(taille(850 * 1024)).toBe('850 Ko');
+    expect(taille(1_468_006)).toBe('1,4 Mo');
   });
 
   it('compte les jours avant une échéance', () => {
