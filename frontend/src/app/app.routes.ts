@@ -112,6 +112,12 @@ export const routes: Routes = [
     title: 'Jalons par filière – Plateforme PFE',
   },
   {
+    path: 'notifications',
+    loadComponent: () => import('./notifications/notifications').then((m) => m.Notifications),
+    canActivate: [connecteGuard],
+    title: 'Notifications – Plateforme PFE',
+  },
+  {
     path: 'avancement',
     loadComponent: () => import('./avancement/avancement').then((m) => m.Avancement),
     canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],
