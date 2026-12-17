@@ -96,6 +96,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/jalons/mes-jalons")
                                 .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
                         .requestMatchers("/api/jalons", "/api/jalons/**").hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
+                        // US-27 : dépôt des livrables par l'étudiant ; téléchargement vérifié par le service.
+                        .requestMatchers(HttpMethod.POST, "/api/livrables/jalons/*").hasRole("ETUDIANT")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))

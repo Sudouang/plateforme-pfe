@@ -46,6 +46,11 @@ import td.insta.pfe.compte.ProfilEnseignant;
 import td.insta.pfe.compte.ProfilEnseignantRepository;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.jalon.Jalon;
+import td.insta.pfe.jalon.JalonRepository;
+import td.insta.pfe.livrable.Format;
+import td.insta.pfe.livrable.Livrable;
+import td.insta.pfe.livrable.LivrableRepository;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.structure.Departement;
@@ -114,6 +119,12 @@ class PublicationTest {
 
     @Autowired
     private ProjetRepository projets;
+
+    @Autowired
+    private JalonRepository jalons;
+
+    @Autowired
+    private LivrableRepository livrables;
 
     @Autowired
     private ApplicationEvents evenements;
@@ -242,6 +253,15 @@ class PublicationTest {
         // Inchangé : rien à faire, personne n'est prévenu.
         ajuster(fatime, paie, false).andExpect(status().isOk());
         assertThat(avisEncadrants()).hasSize(6);
+
+        // US-27 : un groupe qui a déposé des livrables change de sujet, mais ne perd pas le sien.
+        Jalon jalon = jalons.save(new Jalon(gl, annee, "Conception", Fuseau.aujourdhui().plusDays(20), responsable));
+        livrables.save(new Livrable(projet, jalon, 1, "conception.pdf", Format.PDF, 10, "cle-test", fatime));
+        ajuster(fatime, null, false).andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value(
+                "Ce groupe a déjà déposé des livrables : choisissez-lui un autre sujet plutôt que de lui retirer "
+                        + "le sien."));
+        ajuster(fatime, biblio, true).andExpect(status().isOk());
+        assertThat(projets.count()).isEqualTo(2);
     }
 
     @Test

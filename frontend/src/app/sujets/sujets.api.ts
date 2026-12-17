@@ -181,7 +181,7 @@ export function enregistrer(f: FichierTelecharge): void {
 }
 
 /** En téléchargement, le corps d'une erreur est un Blob : on le relit en JSON pour son « detail ». */
-function erreurLisible(e: unknown): Observable<never> {
+export function erreurLisible(e: unknown): Observable<never> {
   if (!(e instanceof HttpErrorResponse) || !(e.error instanceof Blob)) {
     return throwError(() => e);
   }

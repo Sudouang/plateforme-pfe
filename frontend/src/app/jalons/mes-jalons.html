@@ -4,6 +4,7 @@
     <p>
       @if (etudiant()) {
         Les échéances de votre projet de fin d'études, fixées par le responsable de votre filière.
+        Déposez chaque livrable en PDF ou en ZIP, 20 Mo au plus ; votre encadrant est prévenu.
       } @else {
         Les échéances des projets que vous encadrez, fixées par le responsable de chaque filière.
       }
@@ -42,15 +43,78 @@
         <p class="vide">Le responsable de la filière n'a pas encore fixé les jalons.</p>
       } @else {
         @let suivant = prochain(f.jalons);
+        @if (etudiant() && f.projets.length === 0) {
+          <p class="note">Vous déposerez vos livrables une fois votre sujet affecté.</p>
+        }
         <ol class="jalons">
           @for (j of f.jalons; track j.id) {
             <li [class.passe]="j.passe" [class.prochain]="j === suivant">
-              <span class="date">{{ j.dateLimite | date: 'd MMMM y' }}</span>
-              <span class="nom">{{ j.nom }}</span>
-              @if (j === suivant) {
-                <span class="statut">Prochaine échéance, {{ echeance(j) }}</span>
-              } @else if (j.passe) {
-                <span class="statut off">Date passée</span>
+              <div class="ligne">
+                <span class="date">{{ j.dateLimite | date: 'd MMMM y' }}</span>
+                <span class="nom">{{ j.nom }}</span>
+                @if (j === suivant) {
+                  <span class="statut">Prochaine échéance, {{ echeance(j) }}</span>
+                } @else if (j.passe) {
+                  <span class="statut off">Date passée</span>
+                }
+              </div>
+              @for (p of f.projets; track p.id) {
+                @let v = versions(p, j);
+                <div class="depot">
+                  @if (!etudiant()) {
+                    <span class="projet">{{ p.titre }}</span>
+                  }
+                  @if (v.length > 0) {
+                    <button
+                      type="button"
+                      class="fichier"
+                      (click)="telecharger(v[0])"
+                      [attr.aria-label]="'Télécharger ' + v[0].nomFichier"
+                    >
+                      <mat-icon>{{
+                        v[0].format === 'PDF' ? 'picture_as_pdf' : 'folder_zip'
+                      }}</mat-icon>
+                      {{ v[0].nomFichier }}
+                    </button>
+                    <span class="details">
+                      v{{ v[0].version }} · {{ taille(v[0].taille) }} · déposé le
+                      {{ v[0].deposeLe | date: "d MMM y 'à' HH:mm" }} par {{ v[0].deposePar }}
+                      @if (v.length > 1) {
+                        · {{ v.length }} versions
+                      }
+                    </span>
+                    @if (v[0].enRetard) {
+                      <span class="statut retard">En retard</span>
+                    }
+                  } @else {
+                    <span class="details">Aucun livrable déposé</span>
+                  }
+                  @if (etudiant()) {
+                    <input
+                      #champ
+                      type="file"
+                      class="invisible"
+                      accept=".pdf,.zip,application/pdf,application/zip"
+                      (change)="choisir(j, p, champ)"
+                      [attr.aria-label]="'Fichier du livrable ' + j.nom"
+                    />
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      class="deposer"
+                      (click)="champ.click()"
+                      [disabled]="envoi() === j.id"
+                      [attr.aria-label]="
+                        (v.length > 0 ? 'Nouvelle version pour ' : 'Déposer pour ') + j.nom
+                      "
+                    >
+                      <mat-icon>upload</mat-icon>
+                      {{
+                        envoi() === j.id ? 'Envoi…' : v.length > 0 ? 'Nouvelle version' : 'Déposer'
+                      }}
+                    </button>
+                  }
+                </div>
               }
             </li>
           }

@@ -218,6 +218,11 @@ public class PublicationService {
         Projet projet = projets.findByGroupeId(groupe.getId()).orElse(null);
         if (nouveau == null) {
             if (projet != null) {
+                // US-27 : le travail déposé reste attaché au projet ; on change de sujet, sans le retirer.
+                if (projets.aDesLivrables(projet.getId())) {
+                    throw AffectationService.conflit("Ce groupe a déjà déposé des livrables : choisissez-lui un "
+                            + "autre sujet plutôt que de lui retirer le sien.");
+                }
                 projets.delete(projet);
             }
             avisGroupe(groupe, filiere, Avis.RETIRE, ancien);

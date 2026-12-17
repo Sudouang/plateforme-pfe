@@ -35,6 +35,8 @@ import td.insta.pfe.jalon.JalonDtos.LigneJalon;
 import td.insta.pfe.jalon.JalonDtos.MesJalons;
 import td.insta.pfe.jalon.JalonDtos.ProjetSuivi;
 import td.insta.pfe.jalon.JalonDtos.SuiviFiliere;
+import td.insta.pfe.livrable.LivrableDtos.LivrableVue;
+import td.insta.pfe.livrable.LivrableRepository;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.structure.Filiere;
@@ -61,6 +63,7 @@ public class JalonService {
     static final int MAX = 12;
 
     private final JalonRepository jalons;
+    private final LivrableRepository livrables;
     private final ProjetRepository projets;
     private final ProfilEtudiantRepository profils;
     private final GroupeRepository groupes;
@@ -69,10 +72,11 @@ public class JalonService {
     private final UtilisateurRepository utilisateurs;
     private final ApplicationEventPublisher evenements;
 
-    public JalonService(JalonRepository jalons, ProjetRepository projets, ProfilEtudiantRepository profils,
+    public JalonService(JalonRepository jalons, LivrableRepository livrables, ProjetRepository projets, ProfilEtudiantRepository profils,
             GroupeRepository groupes, PerimetreFilieres perimetre, AnneeUniversitaireRepository annees,
             UtilisateurRepository utilisateurs, ApplicationEventPublisher evenements) {
         this.jalons = jalons;
+        this.livrables = livrables;
         this.projets = projets;
         this.profils = profils;
         this.groupes = groupes;
@@ -118,15 +122,28 @@ public class JalonService {
             }
             calendrier.add(new LigneCalendrier(l.nom(), l.dateLimite(), changement));
         }
-        List<String> supprimes = actuels.stream().filter(j -> !gardes.contains(j.getId())).map(Jalon::getNom)
-                .toList();
-        actuels.stream().filter(j -> !gardes.contains(j.getId())).forEach(jalons::delete);
+        List<Jalon> retires = actuels.stream().filter(j -> !gardes.contains(j.getId())).toList();
+        refuserSiLivrables(retires);
+        List<String> supprimes = retires.stream().map(Jalon::getNom).toList();
+        retires.forEach(jalons::delete);
         jalons.flush();
 
         if (!supprimes.isEmpty() || calendrier.stream().anyMatch(c -> c.changement() != null)) {
             prevenir(filiere, annee, actuels.isEmpty(), calendrier, supprimes);
         }
         return vues(List.of(filiere), annee).getFirst();
+    }
+
+    /** US-27 : un jalon qui a reçu des livrables ne peut plus être supprimé. */
+    private void refuserSiLivrables(List<Jalon> retires) {
+        if (retires.isEmpty()) {
+            return;
+        }
+        List<Long> avecLivrables = livrables.jalonsAvecLivrables(retires.stream().map(Jalon::getId).toList());
+        retires.stream().filter(j -> avecLivrables.contains(j.getId())).findFirst().ifPresent(j -> {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Le jalon « " + j.getNom()
+                    + " » a déjà reçu des livrables : il ne peut plus être supprimé, mais reste modifiable.");
+        });
     }
 
     private static void verifier(List<LigneJalon> lignes, Map<Long, Jalon> parId, AnneeUniversitaire annee) {
@@ -190,11 +207,11 @@ public class JalonService {
         Utilisateur u = utilisateurs.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         Map<Long, Filiere> filieres = new LinkedHashMap<>();
-        Map<Long, List<ProjetSuivi>> parFiliere = new HashMap<>();
+        Map<Long, List<Projet>> parFiliere = new HashMap<>();
         if (u.getRole() == Role.ETUDIANT) {
             profils.findById(utilisateurId).ifPresent(p -> {
-                List<ProjetSuivi> sien = groupes.deLEtudiant(utilisateurId, annee.getId())
-                        .flatMap(g -> projets.findByGroupeId(g.getId())).map(JalonService::suivi).stream().toList();
+                List<Projet> sien = groupes.deLEtudiant(utilisateurId, annee.getId())
+                        .flatMap(g -> projets.findByGroupeId(g.getId())).stream().toList();
                 filieres.put(p.getFiliere().getId(), p.getFiliere());
                 parFiliere.put(p.getFiliere().getId(), sien);
             });
@@ -205,21 +222,27 @@ public class JalonService {
                     .forEach(p -> {
                         Filiere f = p.getGroupe().getFiliere();
                         filieres.putIfAbsent(f.getId(), f);
-                        parFiliere.computeIfAbsent(f.getId(), id -> new ArrayList<>()).add(suivi(p));
+                        parFiliere.computeIfAbsent(f.getId(), id -> new ArrayList<>()).add(p);
                     });
         }
+        List<Long> ids = parFiliere.values().stream().flatMap(List::stream).map(Projet::getId).toList();
+        Map<Long, List<LivrableVue>> deposes = ids.isEmpty() ? Map.of()
+                : livrables.findByProjetIdInOrderByJalonDateLimiteAscVersionDesc(ids).stream()
+                        .collect(Collectors.groupingBy(l -> l.getProjet().getId(),
+                                Collectors.mapping(LivrableVue::de, Collectors.toList())));
         Map<Long, List<JalonVue>> calendriers = calendriers(filieres.keySet(), annee);
         return new MesJalons(annee.getLibelle(), filieres.values().stream()
                 .map(f -> new SuiviFiliere(f.getCode(), f.getNom(), calendriers.getOrDefault(f.getId(), List.of()),
-                        parFiliere.get(f.getId())))
+                        parFiliere.get(f.getId()).stream()
+                                .map(p -> suivi(p, deposes.getOrDefault(p.getId(), List.of()))).toList()))
                 .toList());
     }
 
-    private static ProjetSuivi suivi(Projet p) {
+    private static ProjetSuivi suivi(Projet p, List<LivrableVue> deposes) {
         String etudiants = p.getGroupe().getMembres().stream()
                 .map(m -> m.getEtudiant().getPrenom() + " " + m.getEtudiant().getNom())
                 .collect(Collectors.joining(" et "));
-        return new ProjetSuivi(p.getId(), p.getSujet().getTitre(), etudiants);
+        return new ProjetSuivi(p.getId(), p.getSujet().getTitre(), etudiants, deposes);
     }
 
     private List<JalonsFiliere> vues(List<Filiere> liste, AnneeUniversitaire annee) {
