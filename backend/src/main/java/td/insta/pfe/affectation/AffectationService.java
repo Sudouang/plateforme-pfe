@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -28,6 +29,8 @@ import td.insta.pfe.affectation.AffectationDtos.Lancement;
 import td.insta.pfe.affectation.AffectationDtos.LigneAffectation;
 import td.insta.pfe.affectation.AffectationDtos.Publication;
 import td.insta.pfe.affectation.AffectationDtos.ResultatAffectation;
+import td.insta.pfe.affectation.AffectationDtos.SansVoeux;
+import td.insta.pfe.affectation.AffectationDtos.Statistiques;
 import td.insta.pfe.affectation.AffectationDtos.SujetAffecte;
 import td.insta.pfe.affectation.AffectationDtos.SujetLibre;
 import td.insta.pfe.affectation.AlgorithmeAffectation.Candidat;
@@ -37,6 +40,7 @@ import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.binome.BinomeInterditRepository;
 import td.insta.pfe.binome.Groupe;
+import td.insta.pfe.binome.GroupeRepository;
 import td.insta.pfe.binome.MembreGroupe;
 import td.insta.pfe.commun.Formats;
 import td.insta.pfe.commun.Textes;
@@ -65,7 +69,8 @@ import td.insta.pfe.voeu.VoeuxRouverts;
  * l'administrateur) une fois la date limite des vœux passée. Les groupes passent par ordre de
  * mérite ; chacun reçoit son meilleur vœu encore libre, dans la limite de la capacité d'encadrement
  * de l'enseignant, comptée sur toutes les filières. Un sujet d'entreprise n'est limité que par
- * lui-même. Relancer remplace le résultat précédent ; rouvrir les vœux l'efface.
+ * lui-même. Relancer remplace le résultat précédent ; rouvrir les vœux l'efface. Le résultat porte
+ * ses statistiques (US-25) : rang de vœu obtenu, groupes et étudiants restés sans sujet.
  */
 @Service
 @Transactional
@@ -76,6 +81,9 @@ public class AffectationService {
 
     /** Nombre de noms cités quand des moyennes manquent. */
     static final int NOMS_CITES = 5;
+
+    /** Un groupe classe au plus 5 sujets. */
+    static final int RANGS = 5;
 
     private static final Comparator<ProfilEtudiant> ORDRE_ALPHABETIQUE = Comparator
             .comparing((ProfilEtudiant p) -> Textes.normaliser(p.getUtilisateur().getNom()))
@@ -94,6 +102,7 @@ public class AffectationService {
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
     private final BinomeInterditRepository interdits;
+    private final GroupeRepository groupes;
     private final SecureRandom hasard = new SecureRandom();
 
     public AffectationService(CampagneAffectationRepository campagnes, AffectationRepository affectations,
@@ -101,7 +110,7 @@ public class AffectationService {
             MoyenneEtudiantRepository moyennes, ProfilEtudiantRepository profilsEtudiants,
             ProfilEnseignantRepository profilsEnseignants, PerimetreFilieres perimetre,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
-            BinomeInterditRepository interdits) {
+            BinomeInterditRepository interdits, GroupeRepository groupes) {
         this.campagnes = campagnes;
         this.affectations = affectations;
         this.listes = listes;
@@ -114,6 +123,7 @@ public class AffectationService {
         this.annees = annees;
         this.utilisateurs = utilisateurs;
         this.interdits = interdits;
+        this.groupes = groupes;
     }
 
     @Transactional(readOnly = true)
@@ -126,16 +136,23 @@ public class AffectationService {
         Map<Long, CampagneAffectation> lancees = campagnes.findByAnneeId(annee.getId()).stream()
                 .collect(Collectors.toMap(c -> c.getFiliere().getId(), Function.identity()));
         Map<Long, long[]> bilans = new HashMap<>();
-        affectations.bilans(annee.getId())
-                .forEach(b -> bilans.put((Long) b[0], new long[] {(Long) b[1], (Long) b[2]}));
+        affectations.bilans(annee.getId()).forEach(b -> bilans.put((Long) b[0],
+                new long[] {(Long) b[1], (Long) b[2], (Long) b[3], (Long) b[4]}));
+        Map<Long, Long> pourvus = new HashMap<>();
+        affectations.etudiantsAffectes(annee.getId()).forEach(e -> pourvus.put((Long) e[0], (Long) e[1]));
+        Map<Long, Long> effectifs = new HashMap<>();
+        profilsEtudiants.effectifs().forEach(e -> effectifs.put((Long) e[0], (Long) e[1]));
         return new Filieres(annee.getLibelle(), perimetre.de(utilisateurId).stream().map(f -> {
             CalendrierVoeux c = parFiliere.get(f.getId());
             CampagneAffectation campagne = lancees.get(f.getId());
-            long[] bilan = campagne == null ? new long[2] : bilans.getOrDefault(campagne.getId(), new long[2]);
+            long[] bilan = campagne == null ? new long[4] : bilans.getOrDefault(campagne.getId(), new long[4]);
             return new FiliereAffectation(f.getId(), f.getCode(), f.getNom(), c == null ? null : c.getDateLimite(),
                     CalendrierVoeuxService.clos(c), avecVoeux.getOrDefault(f.getId(), 0L),
                     campagne == null ? null : campagne.getLanceeLe(), bilan[0], bilan[1] - bilan[0],
-                    campagne == null ? null : campagne.getPublieeLe());
+                    campagne == null ? null : campagne.getPublieeLe(),
+                    campagne == null ? null : pourcentage(bilan[3], (int) bilan[2]),
+                    campagne == null ? null
+                            : effectifs.getOrDefault(f.getId(), 0L) - pourvus.getOrDefault(campagne.getId(), 0L));
         }).toList());
     }
 
@@ -271,7 +288,7 @@ public class AffectationService {
                     && confies.getOrDefault(encadrant, 0L) > capacites.get(encadrant);
             return new LigneAffectation(a.getOrdre(), a.getGroupe().getId(), membres(a.getGroupe(), etudiants),
                     a.getMoyenne(), sujet(a.getSujet()), a.getRangVoeu(),
-                    nbVoeux.getOrDefault(a.getGroupe().getId(), 0), a.isManuel(), depassement);
+                    nbVoeux.getOrDefault(a.getGroupe().getId(), 0), a.isManuel(), depassement, a.isSansVoeux());
         }).toList();
         List<SujetLibre> sujetsLibres = libres.stream().map(l -> {
             Long encadrant = l.getAuteur().getId();
@@ -281,14 +298,73 @@ public class AffectationService {
             return new SujetLibre(l.getId(), l.getTitre(), l.getNbEtudiants(), encadrant, nomComplet(l.getAuteur()),
                     l.getEntreprise(), places);
         }).toList();
-        Set<Long> avecVoeux = candidates.stream().flatMap(l -> l.getGroupe().getMembres().stream())
-                .map(m -> m.getEtudiant().getId()).collect(Collectors.toSet());
-        List<Etudiant> sansVoeux = etudiants.values().stream().filter(p -> !avecVoeux.contains(p.getId()))
-                .sorted(ORDRE_ALPHABETIQUE).map(AffectationService::etudiant).toList();
+        Set<Long> places = new HashSet<>();
+        candidates.forEach(l -> l.getGroupe().getMembres().forEach(m -> places.add(m.getEtudiant().getId())));
+        obtenues.forEach(a -> a.getGroupe().getMembres().forEach(m -> places.add(m.getEtudiant().getId())));
         return new ResultatAffectation(annee.getLibelle(), filiere.getId(), filiere.getCode(), filiere.getNom(),
                 calendrier == null ? null : calendrier.getDateLimite(), CalendrierVoeuxService.clos(calendrier),
-                candidates.size(), manquantes(candidates, notes, etudiants), lancement, publication, lignes, sansVoeux,
+                candidates.size(), manquantes(candidates, notes, etudiants), lancement, publication, lignes,
+                sansVoeux(filiere, annee, etudiants, places), campagne == null ? null : statistiques(lignes, etudiants),
                 interdits.existsByFiliereIdAndAnneeId(filiere.getId(), annee.getId()), sujetsLibres);
+    }
+
+    /**
+     * Étudiants de la filière absents du résultat, faute de vœux : un binôme forme une seule entrée,
+     * désignée par son premier membre ; par ordre alphabétique.
+     */
+    private List<SansVoeux> sansVoeux(Filiere filiere, AnneeUniversitaire annee, Map<Long, ProfilEtudiant> etudiants,
+            Set<Long> places) {
+        Map<Long, Groupe> groupeDe = new HashMap<>();
+        groupes.deLaFiliere(filiere.getId(), annee.getId())
+                .forEach(g -> g.getMembres().forEach(m -> groupeDe.put(m.getEtudiant().getId(), g)));
+        Set<Long> vus = new HashSet<>();
+        List<SansVoeux> liste = new ArrayList<>();
+        etudiants.values().stream().filter(p -> !places.contains(p.getId())).sorted(ORDRE_ALPHABETIQUE)
+                .forEach(p -> {
+                    if (!vus.add(p.getId())) {
+                        return;
+                    }
+                    Groupe g = groupeDe.get(p.getId());
+                    if (g == null) {
+                        liste.add(new SansVoeux(p.getId(), List.of(etudiant(p))));
+                        return;
+                    }
+                    g.getMembres().forEach(m -> vus.add(m.getEtudiant().getId()));
+                    liste.add(new SansVoeux(p.getId(), membres(g, etudiants)));
+                });
+        return liste;
+    }
+
+    /** Statistiques d'une affectation lancée : rangs obtenus par les groupes ayant classé des sujets. */
+    static Statistiques statistiques(List<LigneAffectation> lignes, Map<Long, ProfilEtudiant> etudiants) {
+        int[] parRang = new int[RANGS];
+        int horsVoeux = 0;
+        int sansSujet = 0;
+        int groupesAvecVoeux = 0;
+        int affectes = 0;
+        for (LigneAffectation l : lignes) {
+            if (l.sujet() != null) {
+                affectes += l.membres().size();
+            }
+            if (l.sansVoeux()) {
+                continue;
+            }
+            groupesAvecVoeux++;
+            if (l.sujet() == null) {
+                sansSujet++;
+            } else if (l.rangVoeu() == null) {
+                horsVoeux++;
+            } else {
+                parRang[l.rangVoeu() - 1]++;
+            }
+        }
+        return new Statistiques(groupesAvecVoeux, Arrays.stream(parRang).boxed().toList(), horsVoeux,
+                sansSujet, pourcentage(parRang[0], groupesAvecVoeux), etudiants.size(), affectes);
+    }
+
+    /** Part en pourcentage entier, null quand il n'y a personne à compter. */
+    static Integer pourcentage(long part, int total) {
+        return total == 0 ? null : (int) Math.round(100.0 * part / total);
     }
 
     /** Sujets validés de la filière que personne n'a obtenus cette année, par titre. */
@@ -319,7 +395,7 @@ public class AffectationService {
                 .sorted(Comparator.comparing(l -> l.getGroupe().getId())).toList();
     }
 
-    private Map<Long, ProfilEtudiant> etudiants(Long filiereId) {
+    Map<Long, ProfilEtudiant> etudiants(Long filiereId) {
         return profilsEtudiants.findByFiliereId(filiereId).stream()
                 .collect(Collectors.toMap(ProfilEtudiant::getId, Function.identity()));
     }
@@ -351,6 +427,14 @@ public class AffectationService {
                 + (n > NOMS_CITES ? " et " + (n - NOMS_CITES) + " autre" + (n - NOMS_CITES > 1 ? "s" : "") : "")
                 + (n == 1 ? ". Saisissez-la ou importez-la" : ". Saisissez-les ou importez-les")
                 + " avant de lancer l'affectation.";
+    }
+
+    /** Moyenne du groupe pour cette année, null si l'un de ses membres n'en a pas. */
+    BigDecimal moyenne(Groupe groupe, AnneeUniversitaire annee) {
+        List<Long> membres = groupe.getMembres().stream().map(m -> m.getEtudiant().getId()).toList();
+        Map<Long, BigDecimal> notes = moyennes.deLAnnee(annee.getId(), membres).stream()
+                .collect(Collectors.toMap(MoyenneEtudiant::getEtudiantId, MoyenneEtudiant::getMoyenne));
+        return notes.keySet().containsAll(membres) ? moyenne(groupe, notes) : null;
     }
 
     /** Moyenne du groupe : celle de ses membres, à trois décimales (un binôme peut tomber sur un demi-centième). */

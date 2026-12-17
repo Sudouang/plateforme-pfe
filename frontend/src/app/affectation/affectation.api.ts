@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
+import { FichierTelecharge, nomDuFichier } from '../sujets/sujets.api';
 
-/** État de l'affectation d'une filière (US-23, US-24). */
+/** État de l'affectation d'une filière (US-23 à US-25). */
 export interface FiliereAffectation {
   filiereId: number;
   code: string;
@@ -16,6 +17,10 @@ export interface FiliereAffectation {
   nonAffectes: number;
   /** Publication ; null tant que l'affectation n'est pas publiée. */
   publieeLe: string | null;
+  /** Une fois lancée : part (%) des groupes ayant classé des sujets qui ont leur 1er vœu. */
+  tauxPremierVoeu: number | null;
+  /** Une fois lancée : étudiants de la filière sans sujet, vœux ou non. */
+  etudiantsNonAffectes: number | null;
 }
 
 export interface FilieresAffectation {
@@ -55,12 +60,34 @@ export interface LigneAffectation {
   ordre: number;
   groupeId: number;
   membres: EtudiantAffecte[];
-  moyenne: number;
+  /** null pour un groupe sans vœux dont un membre n'a pas de moyenne. */
+  moyenne: number | null;
   sujet: SujetAffecte | null;
   rangVoeu: number | null;
   nbVoeux: number;
   manuel: boolean;
   depassement: boolean;
+  /** Groupe qui n'avait classé aucun sujet, ajouté au résultat par le responsable. */
+  sansVoeux: boolean;
+}
+
+/** Étudiant seul ou binôme sans vœux, hors du résultat ; on le désigne par l'un de ses membres. */
+export interface SansVoeux {
+  etudiantId: number;
+  membres: EtudiantAffecte[];
+}
+
+/** Statistiques d'une affectation lancée (US-25). */
+export interface Statistiques {
+  /** Groupes ayant classé des sujets : la base des rangs et du taux. */
+  groupesAvecVoeux: number;
+  /** Groupes ayant obtenu leur 1er, 2e… 5e vœu. */
+  parRang: number[];
+  horsVoeux: number;
+  sansSujet: number;
+  tauxPremierVoeu: number | null;
+  etudiants: number;
+  etudiantsAffectes: number;
 }
 
 export interface Publication {
@@ -88,7 +115,9 @@ export interface ResultatAffectation {
   lancement: Lancement | null;
   publication: Publication | null;
   lignes: LigneAffectation[];
-  sansVoeux: EtudiantAffecte[];
+  sansVoeux: SansVoeux[];
+  /** null tant que l'affectation n'est pas lancée. */
+  statistiques: Statistiques | null;
   /** Binômes interdits cette année dans la filière : un étudiant seul peut prendre un sujet pour deux. */
   binomesInterdits: boolean;
   sujetsLibres: SujetLibre[];
@@ -163,6 +192,31 @@ export class AffectationApi {
       `/api/affectations/${filiereId}/groupes/${groupeId}`,
       { sujetId, forcer },
     );
+  }
+
+  /** Donne un sujet à un étudiant sans vœux (seul ou en binôme), ou retire le sien (null). */
+  attribuer(
+    filiereId: number,
+    etudiantId: number,
+    sujetId: number | null,
+    forcer: boolean,
+  ): Observable<ResultatAffectation> {
+    return this.http.put<ResultatAffectation>(
+      `/api/affectations/${filiereId}/etudiants/${etudiantId}`,
+      { sujetId, forcer },
+    );
+  }
+
+  /** Résultat au format CSV, une ligne par étudiant. */
+  exporter(filiereId: number, code: string): Observable<FichierTelecharge> {
+    return this.http
+      .get(`/api/affectations/${filiereId}/export`, { responseType: 'blob', observe: 'response' })
+      .pipe(
+        map((r) => ({
+          nom: nomDuFichier(r, `affectation-${code}.csv`),
+          contenu: r.body ?? new Blob(),
+        })),
+      );
   }
 
   /** Publie l'affectation : projets créés, étudiants et encadrants prévenus. */

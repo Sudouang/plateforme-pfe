@@ -43,9 +43,23 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
             group by a.sujet.auteur.id""")
     List<Object[]> encadrements(@Param("anneeId") Long anneeId);
 
-    /** Groupes affectés et non affectés par campagne de l'année : [campagneId, affectés, total]. */
+    /**
+     * Bilan de chaque campagne de l'année : [campagneId, groupes affectés, groupes, groupes ayant
+     * classé des sujets, groupes ayant obtenu leur 1er vœu].
+     */
     @Query("""
-            select a.campagne.id, sum(case when a.sujet is null then 0L else 1L end), count(a) from Affectation a
-            where a.campagne.annee.id = :anneeId group by a.campagne.id""")
+            select a.campagne.id, sum(case when a.sujet is null then 0L else 1L end), count(a),
+                   sum(case when a.sansVoeux = false then 1L else 0L end),
+                   sum(case when a.rangVoeu = 1 then 1L else 0L end)
+            from Affectation a where a.campagne.annee.id = :anneeId group by a.campagne.id""")
     List<Object[]> bilans(@Param("anneeId") Long anneeId);
+
+    /** Étudiants pourvus d'un sujet par campagne de l'année : [campagneId, étudiants]. */
+    @Query("""
+            select a.campagne.id, count(m) from Affectation a join a.groupe.membres m
+            where a.campagne.annee.id = :anneeId and a.sujet is not null group by a.campagne.id""")
+    List<Object[]> etudiantsAffectes(@Param("anneeId") Long anneeId);
+
+    @Query("select coalesce(max(a.ordre), 0) from Affectation a where a.campagne.id = :campagneId")
+    int dernierOrdre(@Param("campagneId") Long campagneId);
 }
