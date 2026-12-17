@@ -103,6 +103,8 @@ public class SecurityConfig {
                         // US-30 : réunions du groupe et de son encadrant, vérifié par le service.
                         .requestMatchers("/api/reunions", "/api/reunions/**")
                                 .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
+                        // US-31 : avancement des projets de chaque filière.
+                        .requestMatchers("/api/avancement").hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))

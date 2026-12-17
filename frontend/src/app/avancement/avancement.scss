@@ -1,0 +1,144 @@
+.code {
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  vertical-align: -4px;
+}
+
+.alerte-retard {
+  background: #fdecec;
+  color: #8a1c1c;
+}
+
+.jalons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0 16px 16px;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border: 1px solid #e3e7ef;
+    border-radius: 10px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+  }
+
+  .haut {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nom {
+    font-weight: 500;
+  }
+
+  .date,
+  .details,
+  .sans-projet {
+    color: #5b6270;
+    font-size: 13px;
+  }
+
+  li.passe .date::after {
+    content: ' · passé';
+  }
+
+  .pourcentage {
+    font-size: 26px;
+  }
+
+  .barre {
+    height: 8px;
+    border-radius: 4px;
+    background: #edf0f5;
+    overflow: hidden;
+  }
+
+  .rempli {
+    height: 100%;
+    border-radius: 4px;
+    background: #1b6b3a;
+  }
+
+  .en-retard {
+    color: #8a1c1c;
+    font-weight: 500;
+  }
+}
+
+.sous {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #5b6270;
+}
+
+.tableau {
+  th[scope='row'] {
+    min-width: 240px;
+    border-left: 4px solid transparent;
+  }
+
+  .titre {
+    display: block;
+  }
+
+  tr.ligne-retard th[scope='row'] {
+    border-left-color: #c62828;
+  }
+
+  .nb-retards {
+    display: inline-block;
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #8a1c1c;
+  }
+
+  td.etat {
+    min-width: 150px;
+    font-size: 13px;
+  }
+
+  td.valide {
+    color: #1b6b3a;
+    font-weight: 500;
+  }
+
+  td.revoir {
+    color: #8a4b00;
+  }
+
+  td.aucun {
+    color: #7a8190;
+  }
+
+  td.retard {
+    background: #fdecec;
+    color: #8a1c1c;
+
+    .sous {
+      color: #8a1c1c;
+    }
+  }
+
+  .mention {
+    display: block;
+    font-weight: 600;
+  }
+}

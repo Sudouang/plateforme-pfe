@@ -1,5 +1,6 @@
 package td.insta.pfe.projet;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,6 +18,11 @@ public interface ProjetRepository extends JpaRepository<Projet, Long> {
     @Query("select p from Projet p join fetch p.sujet join fetch p.encadrant join fetch p.groupe g"
             + " where g.filiere.id = :filiereId and g.annee.id = :anneeId")
     List<Projet> deLaFiliere(@Param("filiereId") Long filiereId, @Param("anneeId") Long anneeId);
+
+    /** Projets de plusieurs filières pour une année, avec sujet et encadrant (avancement, US-31). */
+    @Query("select p from Projet p join fetch p.sujet join fetch p.encadrant join fetch p.groupe g"
+            + " join fetch g.filiere where g.filiere.id in :filieres and g.annee.id = :anneeId")
+    List<Projet> desFilieres(@Param("filieres") Collection<Long> filieres, @Param("anneeId") Long anneeId);
 
     /** Projets qu'un encadrant suit pendant une année. */
     @Query("select p from Projet p join fetch p.sujet join fetch p.groupe g join fetch g.filiere"

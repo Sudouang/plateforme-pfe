@@ -112,6 +112,12 @@ export const routes: Routes = [
     title: 'Jalons par filière – Plateforme PFE',
   },
   {
+    path: 'avancement',
+    loadComponent: () => import('./avancement/avancement').then((m) => m.Avancement),
+    canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],
+    title: 'Avancement – Plateforme PFE',
+  },
+  {
     path: 'sujets/a-valider',
     loadComponent: () => import('./sujets/sujets-a-valider').then((m) => m.SujetsAValider),
     canActivate: [roleGuard('RESPONSABLE')],
