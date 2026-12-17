@@ -100,6 +100,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/livrables/jalons/*").hasRole("ETUDIANT")
                         // US-29 : relecture par l'encadrant du projet, vérifié par le service.
                         .requestMatchers(HttpMethod.PUT, "/api/livrables/*/relecture").hasAnyRole(AUTEURS_SUJETS)
+                        // US-30 : réunions du groupe et de son encadrant, vérifié par le service.
+                        .requestMatchers("/api/reunions", "/api/reunions/**")
+                                .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))
