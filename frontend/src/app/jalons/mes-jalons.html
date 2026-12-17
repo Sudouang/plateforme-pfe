@@ -1,0 +1,69 @@
+<div class="entete">
+  <div>
+    <h1>Jalons</h1>
+    <p>
+      @if (etudiant()) {
+        Les échéances de votre projet de fin d'études, fixées par le responsable de votre filière.
+      } @else {
+        Les échéances des projets que vous encadrez, fixées par le responsable de chaque filière.
+      }
+      @if (suivi(); as s) {
+        Année {{ s.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (suivi(); as s) {
+  @for (f of s.filieres; track f.code) {
+    <section class="bloc" [attr.aria-labelledby]="'titre-' + f.code">
+      <h2 [id]="'titre-' + f.code">
+        <span class="code">{{ f.code }}</span> {{ f.nom }}
+      </h2>
+      @if (f.projets.length > 0) {
+        <ul class="projets">
+          @for (p of f.projets; track p.id) {
+            <li>
+              <strong>{{ p.titre }}</strong>
+              @if (!etudiant()) {
+                <span class="etudiants"> – {{ p.etudiants }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (f.jalons.length === 0) {
+        <p class="vide">Le responsable de la filière n'a pas encore fixé les jalons.</p>
+      } @else {
+        @let suivant = prochain(f.jalons);
+        <ol class="jalons">
+          @for (j of f.jalons; track j.id) {
+            <li [class.passe]="j.passe" [class.prochain]="j === suivant">
+              <span class="date">{{ j.dateLimite | date: 'd MMMM y' }}</span>
+              <span class="nom">{{ j.nom }}</span>
+              @if (j === suivant) {
+                <span class="statut">Prochaine échéance, {{ echeance(j) }}</span>
+              } @else if (j.passe) {
+                <span class="statut off">Date passée</span>
+              }
+            </li>
+          }
+        </ol>
+      }
+    </section>
+  } @empty {
+    <p class="vide">
+      @if (etudiant()) {
+        Vous n'êtes inscrit dans aucune filière cette année.
+      } @else {
+        Vous n'encadrez aucun projet cette année.
+      }
+    </p>
+  }
+}

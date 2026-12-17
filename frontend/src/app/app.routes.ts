@@ -94,6 +94,18 @@ export const routes: Routes = [
     title: 'Binômes par filière – Plateforme PFE',
   },
   {
+    path: 'jalons',
+    loadComponent: () => import('./jalons/mes-jalons').then((m) => m.MesJalons),
+    canActivate: [roleGuard('ETUDIANT', 'ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE')],
+    title: 'Jalons – Plateforme PFE',
+  },
+  {
+    path: 'jalons/filieres',
+    loadComponent: () => import('./jalons/jalons-filieres').then((m) => m.JalonsFilieres),
+    canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],
+    title: 'Jalons par filière – Plateforme PFE',
+  },
+  {
     path: 'sujets/a-valider',
     loadComponent: () => import('./sujets/sujets-a-valider').then((m) => m.SujetsAValider),
     canActivate: [roleGuard('RESPONSABLE')],

@@ -1,0 +1,126 @@
+<div class="entete">
+  <div>
+    <h1>Jalons par filière</h1>
+    <p>
+      Fixez les échéances communes à tous les projets de la filière, dans l'ordre et dans l'année
+      universitaire. Étudiants et encadrants sont prévenus par e-mail de chaque changement.
+      @if (jalons(); as j) {
+        Année {{ j.annee }}.
+      }
+    </p>
+  </div>
+  <a mat-stroked-button routerLink="/jalons">Jalons de mes projets encadrés</a>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (jalons(); as j) {
+  @for (f of j.filieres; track f.filiereId) {
+    <section class="bloc" [attr.aria-labelledby]="'titre-' + f.filiereId">
+      <div class="bloc-entete">
+        <h2 [id]="'titre-' + f.filiereId">
+          <span class="code">{{ f.code }}</span> {{ f.nom }}
+        </h2>
+        <span class="meta">
+          {{ f.projets }} projet{{ f.projets > 1 ? 's' : '' }}
+          @if (f.modifiePar) {
+            · modifiés par {{ f.modifiePar }}, le {{ f.modifieLe | date: 'd MMMM y' }}
+          }
+        </span>
+      </div>
+      @if (proposition(f)) {
+        <p class="note">
+          Jalons proposés : renommez-les, retirez-en ou ajoutez-en, puis fixez leurs dates.
+        </p>
+      }
+      <div class="defilement">
+        <table class="tableau">
+          <thead>
+            <tr>
+              <th scope="col">Jalon</th>
+              <th scope="col">Date limite</th>
+              <th scope="col"><span class="invisible">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of lignes(f); track l.cle; let i = $index) {
+              <tr>
+                <td>
+                  <input
+                    type="text"
+                    class="champ nom"
+                    maxlength="100"
+                    [value]="l.nom"
+                    (input)="saisirNom(f, l.cle, $any($event.target).value)"
+                    [attr.aria-label]="'Nom du jalon ' + (i + 1) + ' de ' + f.code"
+                  />
+                </td>
+                <td>
+                  <input
+                    type="date"
+                    class="champ"
+                    [min]="aujourdhui > j.debutAnnee ? aujourdhui : j.debutAnnee"
+                    [max]="j.finAnnee"
+                    [value]="l.dateLimite"
+                    (input)="saisirDate(f, l.cle, $any($event.target).value)"
+                    [attr.aria-label]="'Date limite du jalon ' + (l.nom || i + 1) + ' de ' + f.code"
+                  />
+                  @if (passe(f, l)) {
+                    <span class="statut off">Date passée</span>
+                  }
+                </td>
+                <td class="boutons">
+                  <button
+                    mat-icon-button
+                    type="button"
+                    (click)="retirer(f, l.cle)"
+                    [attr.aria-label]="'Retirer le jalon ' + (l.nom || i + 1) + ' de ' + f.code"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="vide">Aucun jalon.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pied">
+        <button
+          mat-button
+          type="button"
+          (click)="ajouter(f)"
+          [disabled]="lignes(f).length >= max"
+          [attr.aria-label]="'Ajouter un jalon à ' + f.code"
+        >
+          <mat-icon>add</mat-icon> Ajouter un jalon
+        </button>
+        <span class="espace"></span>
+        @if (modifiee(f) && probleme(f); as p) {
+          <span class="probleme" role="status">{{ p }}</span>
+        }
+        @if (modifiee(f)) {
+          <button mat-button type="button" (click)="annuler(f)">Annuler</button>
+        }
+        <button
+          mat-flat-button
+          type="button"
+          (click)="enregistrer(f)"
+          [disabled]="!modifiee(f) || probleme(f) !== null || envoi() === f.filiereId"
+          [attr.aria-label]="'Enregistrer les jalons de ' + f.code"
+        >
+          Enregistrer
+        </button>
+      </div>
+    </section>
+  } @empty {
+    <p class="vide">Aucune filière active.</p>
+  }
+}
