@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -203,6 +204,28 @@ class LivrableTest {
             mockMvc.perform(get("/api/livrables/" + id + "/fichier").with(role(u))).andExpect(status().isNotFound());
         }
         mockMvc.perform(get("/api/livrables/999999/fichier").with(role(ali))).andExpect(status().isNotFound());
+    }
+
+    /** US-28 : chaque version reste téléchargeable par ceux qui suivent le projet et n'est jamais supprimée. */
+    @Test
+    void lesVersionsPrecedentesRestentTelechargeablesEtNeSeSupprimentPas() throws Exception {
+        deposer(ali, conception, "conception.pdf", PDF).andExpect(status().isOk());
+        deposer(fatime, conception, "conception.zip", ZIP).andExpect(status().isOk());
+        Livrable premiere = livrables.findAll().stream().filter(l -> l.getVersion() == 1).findFirst().orElseThrow();
+
+        for (Utilisateur u : List.of(ali, fatime, hawa)) {
+            mockMvc.perform(get("/api/livrables/" + premiere.getId() + "/fichier").with(role(u)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().bytes(PDF));
+        }
+        for (Utilisateur u : List.of(ali, hawa, responsable)) {
+            mockMvc.perform(delete("/api/livrables/" + premiere.getId()).with(role(u)))
+                    .andExpect(status().is4xxClientError());
+            mockMvc.perform(delete("/api/livrables/" + premiere.getId() + "/fichier").with(role(u)))
+                    .andExpect(status().is4xxClientError());
+        }
+        assertThat(livrables.count()).isEqualTo(2);
+        assertThat(livrables.findAll()).allMatch(l -> stockage.contient(l.getCleStockage()));
     }
 
     @Test

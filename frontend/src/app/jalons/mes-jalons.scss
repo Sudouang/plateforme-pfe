@@ -108,6 +108,45 @@
   }
 }
 
+.historique {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1f3c88;
+  font: inherit;
+  cursor: pointer;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.versions {
+  flex-basis: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 4px 12px 4px 0;
+    text-align: left;
+    border-bottom: 1px solid #edf0f5;
+  }
+
+  th {
+    font-weight: 500;
+    color: #5b6270;
+  }
+
+  tbody tr:first-child td:first-child {
+    font-weight: 600;
+  }
+}
+
 .statut.retard {
   background: #fdecec;
   color: #8a1c1c;

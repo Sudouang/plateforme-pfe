@@ -48,8 +48,8 @@ export function refus(fichier: File): string | null {
 
 /**
  * « Jalons » : l'étudiant voit les jalons de sa filière et y dépose ses livrables (US-26, US-27) ;
- * l'encadrant voit les jalons des projets qu'il suit et télécharge leurs livrables. La prochaine
- * échéance est mise en avant.
+ * l'encadrant voit les jalons des projets qu'il suit et télécharge leurs livrables. Chacun peut
+ * déplier l'historique des versions (US-28). La prochaine échéance est mise en avant.
  */
 @Component({
   selector: 'app-mes-jalons',
@@ -64,6 +64,8 @@ export class MesJalons implements OnInit {
 
   protected readonly suivi = signal<Suivi | null>(null);
   protected readonly erreur = signal<string | null>(null);
+  /** Historiques dépliés, repérés par « projet-jalon ». */
+  private readonly deplies = signal<ReadonlySet<string>>(new Set());
   /** Jalon dont le dépôt est en cours d'envoi. */
   protected readonly envoi = signal<number | null>(null);
   protected readonly etudiant = computed(() => this.auth.utilisateur()?.role === 'ETUDIANT');
@@ -97,6 +99,22 @@ export class MesJalons implements OnInit {
   /** Versions déposées par ce projet pour ce jalon, la plus récente d'abord. */
   protected versions(p: ProjetSuivi, j: JalonVue): LivrableVue[] {
     return p.livrables.filter((l) => l.jalonId === j.id);
+  }
+
+  protected ouvert(p: ProjetSuivi, j: JalonVue): boolean {
+    return this.deplies().has(`${p.id}-${j.id}`);
+  }
+
+  /** Déplie ou replie l'historique des versions (US-28). */
+  protected basculer(p: ProjetSuivi, j: JalonVue): void {
+    const cle = `${p.id}-${j.id}`;
+    this.deplies.update((d) => {
+      const suite = new Set(d);
+      if (!suite.delete(cle)) {
+        suite.add(cle);
+      }
+      return suite;
+    });
   }
 
   protected choisir(j: JalonVue, p: ProjetSuivi, champ: HTMLInputElement): void {

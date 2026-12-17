@@ -176,6 +176,46 @@ describe('MesJalons', () => {
     requete.flush(new Blob(['%PDF']));
   });
 
+  it('déplie l’historique des versions et télécharge une version précédente', () => {
+    const el = ouvrir('ENSEIGNANT', suivi);
+    const bouton = el.querySelector('button.historique') as HTMLButtonElement;
+    expect(bouton.textContent).toContain('Historique (2 versions)');
+    expect(bouton.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('table.versions')).toBeNull();
+
+    bouton.click();
+    dernier.detectChanges();
+    expect(bouton.getAttribute('aria-expanded')).toBe('true');
+    const table = el.querySelector('table.versions') as HTMLTableElement;
+    expect(bouton.getAttribute('aria-controls')).toBe(table.id);
+    const rangees = table.querySelectorAll('tbody tr');
+    expect(rangees.length).toBe(2);
+    expect(rangees[0].textContent).toContain('v2');
+    expect(rangees[0].textContent).toContain('Fatimé Ahmat');
+    expect(rangees[0].querySelector('.retard')).not.toBeNull();
+    expect(rangees[1].textContent).toContain('v1');
+    expect(rangees[1].textContent).toContain('cdc.pdf');
+    expect(rangees[1].textContent).toContain('781 Ko');
+    expect(rangees[1].querySelector('.retard')).toBeNull();
+    expect(table.querySelector('button.supprimer')).toBeNull();
+
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = () => undefined;
+    (rangees[1].querySelector('button.fichier') as HTMLButtonElement).click();
+    http.expectOne('/api/livrables/30/fichier').flush(new Blob(['%PDF']));
+
+    bouton.click();
+    dernier.detectChanges();
+    expect(el.querySelector('table.versions')).toBeNull();
+  });
+
+  it('n’affiche pas d’historique pour une seule version', () => {
+    const el = ouvrir('ETUDIANT', suivi);
+    const lignes = el.querySelectorAll('ol.jalons > li');
+    expect(lignes[0].querySelector('button.historique')).not.toBeNull();
+    expect(lignes[1].querySelector('button.historique')).toBeNull();
+  });
+
   it('vérifie le fichier et affiche sa taille', () => {
     expect(refus(new File(['%PDF'], 'a.PDF'))).toBeNull();
     expect(refus(new File(['PK'], 'a.zip'))).toBeNull();
