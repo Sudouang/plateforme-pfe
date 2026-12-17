@@ -1,0 +1,90 @@
+:host {
+  max-width: 900px;
+}
+
+.bloc {
+  margin-bottom: 16px;
+}
+
+.code {
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.qui {
+  margin: -8px 16px 12px;
+  color: #5b6270;
+  font-size: 14px;
+}
+
+.reste {
+  color: #8a4b00;
+  font-weight: 500;
+}
+
+.reunion {
+  padding: 12px 16px;
+  border-top: 1px solid #edf0f5;
+
+  .ligne {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .auteur {
+    color: #5b6270;
+    font-size: 13px;
+  }
+
+  .actions-reunion {
+    margin-left: auto;
+  }
+}
+
+.resume {
+  margin: 8px 0;
+  white-space: pre-line;
+}
+
+.taches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+  }
+
+  li.faite mat-checkbox {
+    text-decoration: line-through;
+    color: #7a8190;
+  }
+
+  .echeance,
+  .faite-par {
+    color: #5b6270;
+    font-size: 13px;
+  }
+}
+
+.statut.retard {
+  background: #fdecec;
+  color: #8a1c1c;
+}
+
+.sans-tache {
+  margin: 0;
+  color: #7a8190;
+  font-size: 13px;
+}

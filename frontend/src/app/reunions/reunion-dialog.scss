@@ -1,0 +1,36 @@
+.date {
+  max-width: 220px;
+}
+
+.taches {
+  border: 0;
+  margin: 4px 0 0;
+  padding: 0;
+
+  legend {
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+}
+
+.tache {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  .libelle {
+    flex: 1;
+  }
+
+  .echeance {
+    flex: 0 0 190px;
+  }
+
+  button {
+    margin-top: 8px;
+  }
+}
+
+.ajouter {
+  margin-top: 4px;
+}

@@ -24,6 +24,7 @@
         <a mat-button routerLink="/binome" routerLinkActive="actif">Mon binôme</a>
         <a mat-button routerLink="/voeux" routerLinkActive="actif">Mes vœux</a>
         <a mat-button routerLink="/jalons" routerLinkActive="actif">Jalons</a>
+        <a mat-button routerLink="/reunions" routerLinkActive="actif">Réunions</a>
       </nav>
     }
     @if (utilisateur.role === 'ENSEIGNANT' || utilisateur.role === 'RESPONSABLE') {
@@ -45,6 +46,7 @@
         } @else {
           <a mat-button routerLink="/jalons" routerLinkActive="actif">Jalons</a>
         }
+        <a mat-button routerLink="/reunions" routerLinkActive="actif">Réunions</a>
       </nav>
     }
     @if (utilisateur.role === 'ENCADRANT_EXTERNE') {
@@ -57,6 +59,7 @@
           >Mes sujets</a
         >
         <a mat-button routerLink="/jalons" routerLinkActive="actif">Jalons</a>
+        <a mat-button routerLink="/reunions" routerLinkActive="actif">Réunions</a>
       </nav>
     }
     <span class="espace"></span>

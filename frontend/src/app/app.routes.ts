@@ -100,6 +100,12 @@ export const routes: Routes = [
     title: 'Jalons – Plateforme PFE',
   },
   {
+    path: 'reunions',
+    loadComponent: () => import('./reunions/reunions').then((m) => m.Reunions),
+    canActivate: [roleGuard('ETUDIANT', 'ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE')],
+    title: 'Réunions – Plateforme PFE',
+  },
+  {
     path: 'jalons/filieres',
     loadComponent: () => import('./jalons/jalons-filieres').then((m) => m.JalonsFilieres),
     canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],

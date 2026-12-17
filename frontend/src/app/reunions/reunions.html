@@ -1,0 +1,120 @@
+<div class="entete">
+  <div>
+    <h1>Réunions</h1>
+    <p>
+      @if (etudiant()) {
+        Les comptes rendus des réunions avec votre encadrant : ce qui a été décidé et les tâches à
+        mener. Cochez une tâche quand elle est faite.
+      } @else {
+        Consignez chaque réunion tenue avec un groupe : date, résumé et tâches décidées. Le groupe
+        reçoit le compte rendu par e-mail et coche les tâches faites.
+      }
+      @if (suivi(); as s) {
+        Année {{ s.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (suivi(); as s) {
+  @for (p of s.projets; track p.id) {
+    <section class="bloc" [attr.aria-labelledby]="'projet-' + p.id">
+      <div class="bloc-entete">
+        <div>
+          <h2 [id]="'projet-' + p.id">
+            <span class="code">{{ p.filiere }}</span> {{ p.titre }}
+          </h2>
+          <p class="qui">
+            {{ p.etudiants }} – encadré par {{ p.encadrant }}
+            @if (resteAFaire(p); as reste) {
+              · <span class="reste">{{ reste }}</span>
+            }
+          </p>
+        </div>
+        @if (!etudiant()) {
+          <button mat-flat-button type="button" class="consigner" (click)="saisir(p)">
+            <mat-icon>add</mat-icon> Consigner une réunion
+          </button>
+        }
+      </div>
+      @for (r of p.reunions; track r.id) {
+        @let date = r.date | date: 'd MMMM y';
+        <article class="reunion" [attr.aria-label]="'Réunion du ' + date">
+          <div class="ligne">
+            <h3>Réunion du {{ date }}</h3>
+            <span class="auteur"
+              >consignée par {{ r.creePar
+              }}{{ r.modifieLe ? ', corrigée le ' + (r.modifieLe | date: 'd MMMM y') : '' }}</span
+            >
+            @if (!etudiant()) {
+              <span class="actions-reunion">
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="modifier"
+                  (click)="saisir(p, r)"
+                  [attr.aria-label]="'Corriger la réunion du ' + date"
+                >
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="supprimer"
+                  (click)="supprimer(p, r, date ?? r.date)"
+                  [attr.aria-label]="'Supprimer la réunion du ' + date"
+                >
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </span>
+            }
+          </div>
+          <p class="resume">{{ r.resume }}</p>
+          @if (r.taches.length > 0) {
+            <ul class="taches" [attr.aria-label]="'Tâches de la réunion du ' + date">
+              @for (t of r.taches; track t.id) {
+                <li [class.faite]="t.faite">
+                  <mat-checkbox
+                    [checked]="t.faite"
+                    [disabled]="envois().has(t.id)"
+                    (change)="marquer(p, t, $event)"
+                    >{{ t.libelle }}</mat-checkbox
+                  >
+                  @if (t.echeance) {
+                    <span class="echeance">pour le {{ t.echeance | date: 'd MMMM y' }}</span>
+                  }
+                  @if (t.enRetard) {
+                    <span class="statut retard">En retard</span>
+                  }
+                  @if (t.faite && t.faitePar) {
+                    <span class="faite-par"
+                      >faite par {{ t.faitePar }} le {{ t.faiteLe | date: 'd MMMM' }}</span
+                    >
+                  }
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="sans-tache">Aucune tâche fixée.</p>
+          }
+        </article>
+      } @empty {
+        <p class="vide">Aucune réunion consignée pour ce projet.</p>
+      }
+    </section>
+  } @empty {
+    <p class="vide bloc">
+      @if (etudiant()) {
+        Vos réunions apparaîtront ici une fois votre sujet affecté.
+      } @else {
+        Vous n'encadrez aucun projet cette année.
+      }
+    </p>
+  }
+}
