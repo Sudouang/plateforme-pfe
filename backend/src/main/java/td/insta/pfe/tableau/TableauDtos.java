@@ -1,0 +1,58 @@
+package td.insta.pfe.tableau;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+import td.insta.pfe.livrable.StatutRelecture;
+import td.insta.pfe.reunion.ReunionDtos.TacheVue;
+
+/** Le tableau de bord de l'étudiant (US-34). */
+public final class TableauDtos {
+
+    private TableauDtos() {
+    }
+
+    /** Où en est le livrable d'un jalon, d'après sa dernière version. */
+    public enum Etat {
+        AUCUN,
+        EN_ATTENTE,
+        A_REVOIR,
+        VALIDE
+    }
+
+    /** Le projet de l'étudiant, une fois l'affectation publiée. */
+    public record ProjetResume(Long id, String titre, String encadrant, String entreprise, String etudiants) {
+    }
+
+    /**
+     * Avant l'affectation : binôme (camarade, invitation envoyée, invitations reçues) et vœux
+     * (nombre classé, date limite, campagne ouverte).
+     */
+    public record Etapes(boolean binomesAutorises, boolean binomeComplet, String camarade, String invitationEnvoyee,
+            int invitationsRecues, int voeux, LocalDate dateLimiteVoeux, boolean voeuxOuverts) {
+    }
+
+    /** Un jalon : jours restants (négatifs s'il est passé) et état de son livrable. */
+    public record Echeance(Long jalonId, String nom, LocalDate dateLimite, long jours, Etat etat, Integer version) {
+    }
+
+    /** La relecture d'une version par l'encadrant. */
+    public record Relecture(String jalon, int version, StatutRelecture statut, String commentaire, String reluPar,
+            Instant reluLe) {
+    }
+
+    /** La dernière réunion consignée et ses tâches encore à faire. */
+    public record DerniereReunion(Long id, LocalDate date, String resume, String encadrant, int taches,
+            List<TacheVue> aFaire) {
+    }
+
+    /**
+     * {@code projet} null avant l'affectation, et {@code etapes} null après. {@code prochaine} :
+     * le prochain jalon (date limite aujourd'hui ou plus tard) ; {@code retards} : jalons passés
+     * sans version validée.
+     */
+    public record TableauEtudiant(String annee, String filiere, ProjetResume projet, Etapes etapes,
+            Echeance prochaine, List<Echeance> retards, List<Relecture> relectures, DerniereReunion reunion) {
+    }
+}
