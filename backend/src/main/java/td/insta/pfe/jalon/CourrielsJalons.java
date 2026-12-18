@@ -43,7 +43,7 @@ public class CourrielsJalons {
                     .append(".");
         }
         texte.append("\n\n").append(urlPublique).append("/jalons\n");
-        courriels.envoyer(a.email(), objet + " – Plateforme PFE INSTA", texte.toString());
+        courriels.envoyerSecondaire(a.email(), objet + " – Plateforme PFE INSTA", texte.toString());
     }
 
     static String ligne(LigneCalendrier l, boolean premiere) {

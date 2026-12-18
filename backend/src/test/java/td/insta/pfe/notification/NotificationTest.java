@@ -42,6 +42,7 @@ import td.insta.pfe.jalon.EvenementsJalons.LigneCalendrier;
 import td.insta.pfe.livrable.LivrableDtos.LivrableDepose;
 import td.insta.pfe.livrable.LivrableDtos.LivrableRelu;
 import td.insta.pfe.livrable.StatutRelecture;
+import td.insta.pfe.rappel.EcheanceProche;
 import td.insta.pfe.reunion.ReunionDtos.ReunionConsignee;
 import td.insta.pfe.reunion.ReunionDtos.TacheAnnoncee;
 import td.insta.pfe.sujet.SujetService.SujetDecide;
@@ -61,6 +62,8 @@ class NotificationTest {
 
     private static final String ALI = "ali.n@insta.example";
     private static final String HAWA = "hawa.n@insta.example";
+    private static final String DEBUT_RAPPEL = "Votre projet « Supervision » n'a encore déposé aucun livrable "
+            + "pour ce jalon, ";
 
     @Autowired
     private MockMvc mockMvc;
@@ -175,6 +178,20 @@ class NotificationTest {
                         "Projet de PFE retiré")))
                 .andExpect(jsonPath("$.notifications[1].message").value(
                         "Le responsable de RT a retiré « Supervision » des projets que vous encadrez."));
+    }
+
+    @Test
+    void unRappelDEcheanceLaisseUneNotification() throws Exception {
+        evenements.publishEvent(new EcheanceProche(ALI, "Ali", "Supervision", "Cahier des charges",
+                LocalDate.of(2027, 1, 15), 3));
+        evenements.publishEvent(new EcheanceProche(ALI, "Ali", "Supervision", "Conception",
+                LocalDate.of(2027, 1, 13), 1));
+        mockMvc.perform(get("/api/notifications").with(role(ali)))
+                .andExpect(jsonPath("$.notifications[*].titre").value(contains(
+                        "Échéance le 13 janvier 2027 : Conception", "Échéance le 15 janvier 2027 : Cahier des charges")))
+                .andExpect(jsonPath("$.notifications[*].message").value(contains(
+                        DEBUT_RAPPEL + "attendu demain.", DEBUT_RAPPEL + "attendu dans 3 jours.")))
+                .andExpect(jsonPath("$.notifications[0].lien").value("/jalons"));
     }
 
     @Test

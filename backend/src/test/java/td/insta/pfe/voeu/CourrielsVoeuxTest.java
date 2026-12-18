@@ -22,7 +22,8 @@ class CourrielsVoeuxTest {
     void annonceLeNouveauClassement() {
         envoi.envoyerModification(new VoeuxModifies("b.abakar@insta.example", "Brahim", "Fatimé Haroun",
                 List.of("Suivi des stages", "Plateforme de covoiturage")));
-        verify(courriels).envoyer(eq("b.abakar@insta.example"), eq("Vœux modifiés par votre binôme – Plateforme PFE INSTA"),
+        verify(courriels).envoyerSecondaire(eq("b.abakar@insta.example"),
+                eq("Vœux modifiés par votre binôme – Plateforme PFE INSTA"),
                 argThat(t -> t.contains("Bonjour Brahim") && t.contains("Fatimé Haroun a modifié vos vœux")
                         && t.contains("1. Suivi des stages\n2. Plateforme de covoiturage")
                         && t.contains("http://pfe.test/voeux")));

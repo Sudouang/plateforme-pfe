@@ -1,0 +1,70 @@
+:host {
+  max-width: 760px;
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px;
+  border: 1px solid #dfe3ea;
+  border-radius: 12px;
+  background: #fff;
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0;
+
+  dt {
+    color: #5b6270;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.importants {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  mat-icon {
+    color: #1f3c88;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.aide {
+  padding-left: 40px;
+  font-size: 14px;
+  color: #5b6270;
+}
+
+.succes {
+  color: #1b6b3a;
+  font-size: 14px;
+}

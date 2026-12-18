@@ -41,6 +41,10 @@ public class Utilisateur {
     @Column(nullable = false)
     private boolean actif = true;
 
+    /** US-33 : recevoir aussi par e-mail les avis secondaires ; les importants partent toujours. */
+    @Column(name = "courriels_secondaires", nullable = false)
+    private boolean courrielsSecondaires = true;
+
     @Column(name = "date_creation", nullable = false, updatable = false)
     private Instant dateCreation = Instant.now();
 
@@ -109,6 +113,14 @@ public class Utilisateur {
 
     public void activer() {
         this.actif = true;
+    }
+
+    public boolean isCourrielsSecondaires() {
+        return courrielsSecondaires;
+    }
+
+    public void choisirCourrielsSecondaires(boolean recevoir) {
+        this.courrielsSecondaires = recevoir;
     }
 
     public Instant getDateCreation() {

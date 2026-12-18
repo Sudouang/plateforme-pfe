@@ -69,7 +69,9 @@
       <span class="annee" title="Année universitaire active">{{ a.libelle }}</span>
     }
     <span class="role">{{ libellesRoles[utilisateur.role] }}</span>
-    <span class="nom">{{ utilisateur.prenom }} {{ utilisateur.nom }}</span>
+    <a class="nom" routerLink="/profil" title="Mon profil"
+      >{{ utilisateur.prenom }} {{ utilisateur.nom }}</a
+    >
     <!-- Le menu des notifications est chargé après l'affichage, hors du bundle initial. -->
     @defer (on idle) {
       <app-cloche />

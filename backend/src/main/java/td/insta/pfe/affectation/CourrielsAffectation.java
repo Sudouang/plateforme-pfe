@@ -58,7 +58,7 @@ public class CourrielsAffectation {
             }
         }
         texte.append("\n\n").append(urlPublique).append("/voeux\n");
-        courriels.envoyer(a.email(), objet + SIGNATURE, texte.toString());
+        courriels.envoyerSecondaire(a.email(), objet + SIGNATURE, texte.toString());
     }
 
     @Async
@@ -72,7 +72,7 @@ public class CourrielsAffectation {
         String debut = a.retrait()
                 ? "Le responsable de " + a.filiere() + " a retiré ce projet de ceux que vous encadrez :"
                 : "Vous encadrez " + (n > 1 ? "ces projets" : "ce projet") + " de " + a.filiere() + " :";
-        courriels.envoyer(a.email(), objet + SIGNATURE, """
+        courriels.envoyerSecondaire(a.email(), objet + SIGNATURE, """
                 Bonjour %s,
 
                 %s

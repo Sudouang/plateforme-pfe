@@ -1,0 +1,45 @@
+<div class="entete">
+  <div>
+    <h1>Mon profil</h1>
+    <p>Votre compte et la façon dont la plateforme vous prévient.</p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (vue(); as v) {
+  <section class="carte compte" aria-label="Compte">
+    <dl>
+      <dt>Nom</dt>
+      <dd>{{ v.prenom }} {{ v.nom }}</dd>
+      <dt>Adresse e-mail</dt>
+      <dd>{{ v.email }}</dd>
+      <dt>Rôle</dt>
+      <dd>{{ libellesRoles[v.role] }}</dd>
+    </dl>
+  </section>
+
+  <section class="carte" aria-labelledby="titre-avis">
+    <h2 id="titre-avis">E-mails</h2>
+    <p>Ces avis importants vous sont toujours envoyés par e-mail :</p>
+    <ul class="importants">
+      @for (a of importants; track a) {
+        <li><mat-icon aria-hidden="true">mark_email_unread</mat-icon>{{ a }}</li>
+      }
+    </ul>
+    <mat-checkbox [checked]="v.courrielsSecondaires" [disabled]="envoi()" (change)="choisir($event)"
+      >Recevoir aussi par e-mail les autres notifications</mat-checkbox
+    >
+    <p class="aide">
+      Invitations de binôme, vœux, affectation des sujets, calendrier des jalons, dépôts de
+      livrables et réunions. Décochée, ces avis restent dans vos notifications, sans e-mail.
+    </p>
+    @if (enregistre()) {
+      <p class="succes" role="status">Préférence enregistrée.</p>
+    }
+  </section>
+}

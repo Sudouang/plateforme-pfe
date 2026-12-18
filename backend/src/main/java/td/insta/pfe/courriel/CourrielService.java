@@ -8,9 +8,16 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import td.insta.pfe.utilisateur.Utilisateur;
+import td.insta.pfe.utilisateur.UtilisateurRepository;
+
 /**
  * Envoi des e-mails de la plateforme. Un échec d'envoi est journalisé sans faire échouer
  * l'opération qui l'a déclenché : l'administrateur peut renvoyer une invitation.
+ * <p>
+ * US-33 : {@link #envoyer} sert aux e-mails importants (validation, commentaire, rappel
+ * d'échéance, liens de mot de passe), qui partent toujours ; {@link #envoyerSecondaire} aux autres
+ * avis, que l'utilisateur peut choisir de ne recevoir que dans l'application.
  */
 @Service
 public class CourrielService {
@@ -20,10 +27,25 @@ public class CourrielService {
     private final JavaMailSender expediteur;
     private final String adresseExpediteur;
 
+    private final UtilisateurRepository utilisateurs;
+
     public CourrielService(JavaMailSender expediteur,
-            @Value("${app.courriel.expediteur:plateforme-pfe@insta.td}") String adresseExpediteur) {
+            @Value("${app.courriel.expediteur:plateforme-pfe@insta.td}") String adresseExpediteur,
+            UtilisateurRepository utilisateurs) {
         this.expediteur = expediteur;
         this.adresseExpediteur = adresseExpediteur;
+        this.utilisateurs = utilisateurs;
+    }
+
+    /** Un avis secondaire : envoyé sauf si son destinataire a choisi de ne pas le recevoir par e-mail. */
+    public void envoyerSecondaire(String destinataire, String sujet, String texte) {
+        boolean refuse = utilisateurs.findByEmail(Utilisateur.normaliserEmail(destinataire))
+                .map(u -> !u.isCourrielsSecondaires()).orElse(false);
+        if (refuse) {
+            LOG.debug("E-mail « {} » non envoyé : le destinataire ne reçoit que les avis importants.", sujet);
+            return;
+        }
+        envoyer(destinataire, sujet, texte);
     }
 
     public void envoyer(String destinataire, String sujet, String texte) {
