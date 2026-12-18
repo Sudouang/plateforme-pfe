@@ -1,0 +1,146 @@
+<div class="entete">
+  <div>
+    <h1>Bonjour {{ utilisateur()?.prenom }}</h1>
+    <p>
+      Votre projet de fin d'études en un coup d'œil.
+      @if (vue(); as v) {
+        Filière {{ v.filiere }}, année {{ v.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (vue(); as v) {
+  @if (v.etapes; as e) {
+    <section class="carte" aria-labelledby="titre-etapes">
+      <h2 id="titre-etapes">En attendant votre sujet</h2>
+      <p>L'affectation des sujets n'est pas encore publiée pour vous. Où vous en êtes :</p>
+      <ul class="etapes">
+        <li>
+          <mat-icon aria-hidden="true">group</mat-icon>
+          <span class="texte">
+            <strong>Binôme</strong>
+            <span>{{ etatBinome(e) }}</span>
+          </span>
+          <a mat-button routerLink="/binome">Mon binôme</a>
+        </li>
+        <li>
+          <mat-icon aria-hidden="true">format_list_numbered</mat-icon>
+          <span class="texte">
+            <strong>Vœux</strong>
+            <span
+              >{{ etatVoeux(e) }}
+              @if (e.dateLimiteVoeux) {
+                {{ e.dateLimiteVoeux | date: 'd MMMM y' }}.
+              }
+            </span>
+          </span>
+          <a mat-button routerLink="/voeux">Mes vœux</a>
+        </li>
+      </ul>
+    </section>
+  }
+
+  @if (v.projet; as p) {
+    <section class="carte projet" aria-labelledby="titre-projet">
+      <span class="etiquette">Mon sujet</span>
+      <h2 id="titre-projet">{{ p.titre }}</h2>
+      <p>
+        Encadré par {{ p.encadrant }}
+        @if (p.entreprise) {
+          ({{ p.entreprise }})
+        }
+        · {{ p.etudiants }}
+      </p>
+    </section>
+
+    <div class="grille">
+      <section class="carte" aria-labelledby="titre-echeance">
+        <h2 id="titre-echeance">Prochaine échéance</h2>
+        @if (v.prochaine; as j) {
+          <p class="jalon">
+            <strong>{{ j.nom }}</strong>
+            <span class="date">{{ j.dateLimite | date: 'EEEE d MMMM' }}, {{ quand(j.jours) }}</span>
+          </p>
+          <p class="etat" [attr.data-etat]="j.etat">{{ libelleEtat(j) }}</p>
+        } @else {
+          <p class="vide">Aucun jalon à venir.</p>
+        }
+        @if (v.retards.length > 0) {
+          <div class="retards" role="note">
+            <p>
+              <mat-icon aria-hidden="true">warning</mat-icon>
+              <strong>En retard</strong>
+            </p>
+            <ul>
+              @for (r of v.retards; track r.jalonId) {
+                <li>{{ r.nom }}, date limite {{ quand(r.jours) }} : {{ libelleEtat(r) }}</li>
+              }
+            </ul>
+          </div>
+        }
+        <a mat-button routerLink="/jalons" class="lien">Voir les jalons</a>
+      </section>
+
+      <section class="carte" aria-labelledby="titre-retours">
+        <h2 id="titre-retours">Derniers retours</h2>
+        @for (r of v.relectures; track $index) {
+          <article class="retour">
+            <p>
+              <span class="statut" [attr.data-etat]="r.statut">{{
+                r.statut === 'VALIDE' ? 'Validé' : 'À revoir'
+              }}</span>
+              <strong>{{ r.jalon }}</strong> (v{{ r.version }})
+            </p>
+            @if (r.commentaire) {
+              <blockquote>{{ r.commentaire }}</blockquote>
+            }
+            <p class="meta">{{ r.reluPar }}, le {{ r.reluLe | date: "d MMMM 'à' HH:mm" }}</p>
+          </article>
+        } @empty {
+          <p class="vide">Aucune relecture pour le moment.</p>
+        }
+      </section>
+    </div>
+
+    <section class="carte" aria-labelledby="titre-reunion">
+      <h2 id="titre-reunion">Dernière réunion</h2>
+      @if (v.reunion; as r) {
+        <p class="meta">{{ r.date | date: 'd MMMM y' }}, avec {{ r.encadrant }}</p>
+        <p class="resume">{{ r.resume }}</p>
+        @if (r.aFaire.length > 0) {
+          <p>
+            <strong>À faire</strong> ({{ r.aFaire.length }} sur {{ r.taches }}
+            {{ r.taches > 1 ? 'tâches' : 'tâche' }})
+          </p>
+          <ul class="taches">
+            @for (t of r.aFaire; track t.id) {
+              <li [class.en-retard]="t.enRetard">
+                {{ t.libelle }}
+                @if (t.echeance) {
+                  <span class="echeance">
+                    @if (t.enRetard) {
+                      <mat-icon aria-hidden="true">warning</mat-icon> En retard,
+                    }
+                    pour le {{ t.echeance | date: 'd MMMM' }}</span
+                  >
+                }
+              </li>
+            }
+          </ul>
+        } @else if (r.taches > 0) {
+          <p class="ok">Toutes les tâches sont faites.</p>
+        }
+      } @else {
+        <p class="vide">Aucune réunion consignée pour le moment.</p>
+      }
+      <a mat-button routerLink="/reunions" class="lien">Voir les réunions</a>
+    </section>
+  }
+}

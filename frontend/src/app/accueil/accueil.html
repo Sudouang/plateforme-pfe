@@ -1,26 +1,35 @@
-<mat-card class="carte" appearance="outlined">
-  <mat-card-header>
-    <mat-card-title>Bienvenue{{ utilisateur() ? ', ' + utilisateur()!.prenom : '' }} sur la plateforme de gestion des PFE</mat-card-title>
-    <mat-card-subtitle>Institut National Supérieur des Sciences et Techniques d'Abéché</mat-card-subtitle>
-  </mat-card-header>
-  <mat-card-content>
-    <p>
-      Cette plateforme centralise le cycle de vie des projets de fin d'études : sujets,
-      affectation, suivi, soutenances et évaluation.
-    </p>
+@if (estEtudiant) {
+  <app-tableau-etudiant />
+} @else {
+  <mat-card class="carte" appearance="outlined">
+    <mat-card-header>
+      <mat-card-title
+        >Bienvenue{{ utilisateur() ? ', ' + utilisateur()!.prenom : '' }} sur la plateforme de
+        gestion des PFE</mat-card-title
+      >
+      <mat-card-subtitle
+        >Institut National Supérieur des Sciences et Techniques d'Abéché</mat-card-subtitle
+      >
+    </mat-card-header>
+    <mat-card-content>
+      <p>
+        Cette plateforme centralise le cycle de vie des projets de fin d'études : sujets,
+        affectation, suivi, soutenances et évaluation.
+      </p>
 
-    <p class="etat" role="status" [attr.data-etat]="etat()">
-      @switch (etat()) {
-        @case ('verification') {
-          <mat-icon aria-hidden="true">hourglass_empty</mat-icon> Vérification de l'API…
+      <p class="etat" role="status" [attr.data-etat]="etat()">
+        @switch (etat()) {
+          @case ('verification') {
+            <mat-icon aria-hidden="true">hourglass_empty</mat-icon> Vérification de l'API…
+          }
+          @case ('disponible') {
+            <mat-icon aria-hidden="true">check_circle</mat-icon> API disponible
+          }
+          @case ('indisponible') {
+            <mat-icon aria-hidden="true">error</mat-icon> API indisponible : démarrez le backend
+          }
         }
-        @case ('disponible') {
-          <mat-icon aria-hidden="true">check_circle</mat-icon> API disponible
-        }
-        @case ('indisponible') {
-          <mat-icon aria-hidden="true">error</mat-icon> API indisponible : démarrez le backend
-        }
-      }
-    </p>
-  </mat-card-content>
-</mat-card>
+      </p>
+    </mat-card-content>
+  </mat-card>
+}
