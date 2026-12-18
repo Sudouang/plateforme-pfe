@@ -29,7 +29,7 @@ public class CourrielsVoeux {
     public void envoyerModification(VoeuxModifies m) {
         String liste = IntStream.range(0, m.titres().size())
                 .mapToObj(i -> (i + 1) + ". " + m.titres().get(i)).collect(Collectors.joining("\n"));
-        courriels.envoyer(m.email(), "Vœux modifiés par votre binôme – Plateforme PFE INSTA", """
+        courriels.envoyerSecondaire(m.email(), "Vœux modifiés par votre binôme – Plateforme PFE INSTA", """
                 Bonjour %s,
 
                 %s a modifié vos vœux. Voici votre classement :

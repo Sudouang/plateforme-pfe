@@ -24,7 +24,8 @@ class CourrielsLivrablesTest {
     void annonceUnPremierDepotALEncadrant() {
         envoi.envoyer(new LivrableDepose("h.ahmat@insta.example", "Hawa", true, "Ali Haggar",
                 "Supervision d'un réseau", "Conception", 1, "conception.pdf", false));
-        verify(courriels).envoyer(eq("h.ahmat@insta.example"), eq("Livrable déposé : Conception – Plateforme PFE INSTA"),
+        verify(courriels).envoyerSecondaire(eq("h.ahmat@insta.example"),
+                eq("Livrable déposé : Conception – Plateforme PFE INSTA"),
                 argThat(t -> t.contains("Bonjour Hawa") && t.contains("Ali Haggar a déposé le livrable « Conception » "
                         + "du projet « Supervision d'un réseau » que vous encadrez.")
                         && t.contains("Fichier : conception.pdf") && !t.contains("date limite")
@@ -35,7 +36,7 @@ class CourrielsLivrablesTest {
     void annonceUneNouvelleVersionEnRetardAuBinome() {
         envoi.envoyer(new LivrableDepose("rt-002@insta.example", "Fatimé", false, "Ali Haggar",
                 "Supervision d'un réseau", "Conception", 3, "conception-v3.pdf", true));
-        verify(courriels).envoyer(eq("rt-002@insta.example"),
+        verify(courriels).envoyerSecondaire(eq("rt-002@insta.example"),
                 eq("Livrable déposé : Conception (en retard) – Plateforme PFE INSTA"),
                 argThat(t -> t.contains("Ali Haggar a déposé une nouvelle version (v3) du livrable « Conception » "
                         + "de votre projet.") && t.contains("après la date limite du jalon")));

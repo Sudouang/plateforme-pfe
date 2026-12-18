@@ -32,7 +32,7 @@ public class CourrielsLivrables {
         String quoi = d.version() > 1 ? "une nouvelle version (v" + d.version() + ") du livrable" : "le livrable";
         String pour = d.encadrant() ? " du projet « " + d.projet() + " » que vous encadrez" : " de votre projet";
         String retard = d.enRetard() ? "\n\nCe dépôt est arrivé après la date limite du jalon." : "";
-        courriels.envoyer(d.email(), objet + " – Plateforme PFE INSTA", """
+        courriels.envoyerSecondaire(d.email(), objet + " – Plateforme PFE INSTA", """
                 Bonjour %s,
 
                 %s a déposé %s « %s »%s.

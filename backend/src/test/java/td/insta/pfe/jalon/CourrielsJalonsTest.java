@@ -30,7 +30,8 @@ class CourrielsJalonsTest {
     void annonceLesPremiersJalonsALEtudiant() {
         envoi.envoyer(new AvisJalons("a.haggar@insta.example", "Ali", false, "RT", "2025-2026", true, CALENDRIER,
                 List.of()));
-        verify(courriels).envoyer(eq("a.haggar@insta.example"), eq("Jalons de l'année 2025-2026 – Plateforme PFE INSTA"),
+        verify(courriels).envoyerSecondaire(eq("a.haggar@insta.example"),
+                eq("Jalons de l'année 2025-2026 – Plateforme PFE INSTA"),
                 argThat(t -> t.contains("Bonjour Ali") && t.contains("a fixé les jalons de votre PFE")
                         && t.contains("- 15 janvier 2026 : Cahier des charges\n- 2 mars 2026 : Conception\n")
                         && !t.contains("(nouveau)") && !t.contains("retiré") && t.contains("http://pfe.test/jalons")));
@@ -40,7 +41,7 @@ class CourrielsJalonsTest {
     void signaleLesChangementsALEncadrant() {
         envoi.envoyer(new AvisJalons("h.ahmat@insta.example", "Hawa", true, "RT", "2025-2026", false, CALENDRIER,
                 List.of("Rapport intermédiaire", "Soutenance blanche")));
-        verify(courriels).envoyer(eq("h.ahmat@insta.example"),
+        verify(courriels).envoyerSecondaire(eq("h.ahmat@insta.example"),
                 eq("Jalons de l'année 2025-2026 modifiés – Plateforme PFE INSTA"),
                 argThat(t -> t.contains("a modifié les jalons des projets de RT que vous encadrez")
                         && t.contains("- 15 janvier 2026 : Cahier des charges\n")
@@ -53,7 +54,8 @@ class CourrielsJalonsTest {
     void annonceUnCalendrierVide() {
         envoi.envoyer(new AvisJalons("a.haggar@insta.example", "Ali", false, "RT", "2025-2026", false, List.of(),
                 List.of("Conception")));
-        verify(courriels).envoyer(eq("a.haggar@insta.example"), argThat(o -> o.endsWith("modifiés – Plateforme PFE INSTA")),
+        verify(courriels).envoyerSecondaire(eq("a.haggar@insta.example"),
+                argThat(o -> o.endsWith("modifiés – Plateforme PFE INSTA")),
                 argThat(t -> t.contains("(aucun jalon pour le moment)") && t.contains("Jalon retiré : « Conception ».")));
     }
 }

@@ -31,7 +31,7 @@ public class CourrielsBinome {
     @Async
     @TransactionalEventListener
     public void envoyerInvitation(InvitationEnvoyee i) {
-        courriels.envoyer(i.email(), "Invitation à former un binôme – Plateforme PFE INSTA", """
+        courriels.envoyerSecondaire(i.email(), "Invitation à former un binôme – Plateforme PFE INSTA", """
                 Bonjour %s,
 
                 %s vous invite à former un binôme pour votre projet de fin d'études.
@@ -44,7 +44,7 @@ public class CourrielsBinome {
     @Async
     @TransactionalEventListener
     public void envoyerAnnulation(InvitationAnnulee a) {
-        courriels.envoyer(a.email(), "Invitation annulée – Plateforme PFE INSTA", """
+        courriels.envoyerSecondaire(a.email(), "Invitation annulée – Plateforme PFE INSTA", """
                 Bonjour %s,
 
                 Votre invitation à %s a été annulée : les binômes ne sont plus autorisés
@@ -66,7 +66,7 @@ public class CourrielsBinome {
             corps = "%s a décliné votre invitation à former un binôme, avec ce message :%n%n« %s »"
                     .formatted(r.invite(), r.motif());
         }
-        courriels.envoyer(r.email(), (r.acceptee() ? "Invitation acceptée" : "Invitation déclinée")
+        courriels.envoyerSecondaire(r.email(), (r.acceptee() ? "Invitation acceptée" : "Invitation déclinée")
                 + " – Plateforme PFE INSTA", """
                 Bonjour %s,
 
@@ -79,7 +79,7 @@ public class CourrielsBinome {
     @Async
     @TransactionalEventListener
     public void envoyerCaducite(InvitationCaduque c) {
-        courriels.envoyer(c.email(), "Invitation retirée – Plateforme PFE INSTA", """
+        courriels.envoyerSecondaire(c.email(), "Invitation retirée – Plateforme PFE INSTA", """
                 Bonjour %s,
 
                 %s

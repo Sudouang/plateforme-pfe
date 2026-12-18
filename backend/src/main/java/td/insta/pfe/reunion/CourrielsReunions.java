@@ -35,7 +35,7 @@ public class CourrielsReunions {
         String taches = r.taches().isEmpty() ? "Aucune tâche n'a été fixée."
                 : "Tâches à mener :\n" + r.taches().stream().map(CourrielsReunions::ligne)
                         .collect(Collectors.joining("\n"));
-        courriels.envoyer(r.email(), "Réunion du " + date + " – Plateforme PFE INSTA", """
+        courriels.envoyerSecondaire(r.email(), "Réunion du " + date + " – Plateforme PFE INSTA", """
                 Bonjour %s,
 
                 %s a consigné la réunion du %s sur votre projet « %s ».

@@ -21,4 +21,7 @@ public interface LivrableRepository extends JpaRepository<Livrable, Long> {
     /** Parmi ces jalons, ceux qui ont reçu au moins un livrable. */
     @Query("select distinct l.jalon.id from Livrable l where l.jalon.id in :jalons")
     List<Long> jalonsAvecLivrables(@Param("jalons") Collection<Long> jalons);
+
+    /** US-33 : vrai si ce projet a déposé au moins une version pour ce jalon. */
+    boolean existsByProjetIdAndJalonId(Long projetId, Long jalonId);
 }

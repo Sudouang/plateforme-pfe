@@ -14,6 +14,8 @@ import td.insta.pfe.jalon.EvenementsJalons.AvisJalons;
 import td.insta.pfe.livrable.LivrableDtos.LivrableDepose;
 import td.insta.pfe.livrable.LivrableDtos.LivrableRelu;
 import td.insta.pfe.livrable.StatutRelecture;
+import td.insta.pfe.rappel.CourrielsRappels;
+import td.insta.pfe.rappel.EcheanceProche;
 import td.insta.pfe.reunion.ReunionDtos.ReunionConsignee;
 import td.insta.pfe.sujet.SujetService.SujetDecide;
 import td.insta.pfe.voeu.VoeuxService.VoeuxModifies;
@@ -156,5 +158,14 @@ public class NotificationsEvenements {
         service.notifier(r.email(), "Réunion du " + Formats.date(r.date()),
                 r.encadrant() + " a consigné la réunion sur votre projet « " + r.projet() + " ». " + taches,
                 REUNIONS);
+    }
+
+    /** US-33 : rappel d'échéance à un étudiant dont le projet n'a encore rien déposé. */
+    @EventListener
+    public void echeance(EcheanceProche e) {
+        service.notifier(e.email(), "Échéance le " + Formats.date(e.dateLimite()) + " : " + e.jalon(),
+                "Votre projet « " + e.projet() + " » n'a encore déposé aucun livrable pour ce jalon, attendu "
+                        + CourrielsRappels.dans(e.jours()) + ".",
+                JALONS);
     }
 }
