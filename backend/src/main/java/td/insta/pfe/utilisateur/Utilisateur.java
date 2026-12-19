@@ -48,6 +48,10 @@ public class Utilisateur {
     @Column(name = "date_creation", nullable = false, updatable = false)
     private Instant dateCreation = Instant.now();
 
+    /** Dernière connexion réussie (US-37) ; null tant que le compte ne s'est jamais connecté. */
+    @Column(name = "derniere_connexion")
+    private Instant derniereConnexion;
+
     protected Utilisateur() {
         // requis par JPA
     }
@@ -113,6 +117,15 @@ public class Utilisateur {
 
     public void activer() {
         this.actif = true;
+    }
+
+    public Instant getDerniereConnexion() {
+        return derniereConnexion;
+    }
+
+    /** Note une connexion réussie (US-37). */
+    public void noterConnexion() {
+        this.derniereConnexion = Instant.now();
     }
 
     public boolean isCourrielsSecondaires() {

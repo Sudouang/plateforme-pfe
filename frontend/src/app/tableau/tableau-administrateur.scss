@@ -1,0 +1,77 @@
+.compteur {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #5b6270;
+}
+
+.activite {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid #e3e7ef;
+    border-radius: 10px;
+  }
+
+  strong {
+    font-size: 26px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    font-size: 13px;
+    color: #5b6270;
+  }
+}
+
+.tableau {
+  th,
+  td {
+    padding: 8px 12px;
+  }
+
+  .nombre {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.code {
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.departement {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  & + .departement {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #edf0f5;
+  }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .sous {
+    color: #5b6270;
+    font-size: 13px;
+  }
+}

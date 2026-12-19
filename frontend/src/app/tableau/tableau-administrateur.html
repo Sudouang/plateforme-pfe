@@ -1,0 +1,118 @@
+<div class="entete">
+  <div>
+    <h1>Bonjour {{ utilisateur()?.prenom }}</h1>
+    <p>L'utilisation de la plateforme en un coup d'œil.</p>
+  </div>
+  <a mat-stroked-button routerLink="/admin/comptes">Gérer les comptes</a>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (vue(); as v) {
+  <section class="carte" aria-labelledby="titre-activite">
+    <h2 id="titre-activite">Activité des {{ v.joursActivite }} derniers jours</h2>
+    <ul class="activite">
+      @for (c of chiffresActivite(v.activite); track c.libelle) {
+        <li>
+          <strong>{{ c.valeur }}</strong>
+          <span>{{ c.libelle }}</span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="carte" aria-labelledby="titre-roles">
+    <h2 id="titre-roles">
+      Comptes par rôle <span class="compteur">{{ v.comptesActifs }} actifs</span>
+    </h2>
+    <div class="defilement">
+      <table class="tableau">
+        <caption class="invisible">
+          Comptes par rôle ; connexions parmi les comptes actifs
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Rôle</th>
+            <th scope="col" class="nombre">Actifs</th>
+            <th scope="col" class="nombre">Connectés ({{ v.joursConnexion }} j)</th>
+            <th scope="col" class="nombre">Jamais connectés</th>
+            <th scope="col" class="nombre">Désactivés</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of v.roles; track r.role) {
+            <tr>
+              <th scope="row">{{ libellesRoles[r.role] }}</th>
+              <td class="nombre">{{ r.actifs }}</td>
+              <td class="nombre">{{ r.connectesRecemment }}</td>
+              <td class="nombre">{{ r.jamaisConnectes }}</td>
+              <td class="nombre">{{ r.desactives }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="carte" aria-labelledby="titre-repartition">
+    <h2 id="titre-repartition">Comptes actifs par département et par filière</h2>
+    @if (v.departements.length === 0) {
+      <p class="vide">Aucun département. <a routerLink="/admin/structure">Créer la structure</a></p>
+    }
+    @for (d of v.departements; track d.id) {
+      <div class="departement">
+        <h3>
+          <span class="code">{{ d.code }}</span> {{ d.nom }}
+          @if (!d.actif) {
+            <span class="statut off">Désactivé</span>
+          }
+        </h3>
+        <p class="sous">
+          {{ d.enseignants }} enseignant{{ d.enseignants > 1 ? 's' : '' }} ·
+          {{ d.responsables }} responsable{{ d.responsables > 1 ? 's' : '' }}
+        </p>
+        @if (d.filieres.length === 0) {
+          <p class="vide">Aucune filière active.</p>
+        } @else {
+          <div class="defilement">
+            <table class="tableau">
+              <caption class="invisible">
+                Étudiants actifs par filière du département
+                {{
+                  d.code
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Filière</th>
+                  <th scope="col" class="nombre">Étudiants</th>
+                  <th scope="col" class="nombre">Connectés ({{ v.joursConnexion }} j)</th>
+                  <th scope="col" class="nombre">Jamais connectés</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of d.filieres; track f.id) {
+                  <tr [class.inactif]="!f.active">
+                    <th scope="row">
+                      <span class="code">{{ f.code }}</span> {{ f.nom }}
+                      @if (!f.active) {
+                        <span class="statut off">Désactivée</span>
+                      }
+                    </th>
+                    <td class="nombre">{{ f.etudiants }}</td>
+                    <td class="nombre">{{ f.connectesRecemment }}</td>
+                    <td class="nombre">{{ f.jamaisConnectes }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    }
+  </section>
+}

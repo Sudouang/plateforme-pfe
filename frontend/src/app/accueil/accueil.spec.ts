@@ -61,6 +61,29 @@ describe('Accueil', () => {
     expect(fixture.nativeElement.querySelector('mat-card')).toBeNull();
   });
 
+  it("montre son tableau de bord à l'administrateur, sans vérifier l'API", () => {
+    sessionStorage.setItem(
+      'pfe.session',
+      JSON.stringify({
+        jeton: 'jeton',
+        expiration: new Date(Date.now() + 3_600_000).toISOString(),
+        utilisateur: {
+          id: 3,
+          nom: 'Idriss',
+          prenom: 'Saleh',
+          email: 's@insta.td',
+          role: 'ADMINISTRATEUR',
+        },
+      }),
+    );
+    const fixture = TestBed.createComponent(Accueil);
+    fixture.detectChanges();
+    http.expectNone('/actuator/health');
+    http.expectOne('/api/tableau-de-bord/administrateur');
+    expect(fixture.nativeElement.querySelector('app-tableau-administrateur')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('mat-card')).toBeNull();
+  });
+
   it("affiche « API disponible » quand l'API répond UP", async () => {
     const fixture = TestBed.createComponent(Accueil);
     fixture.detectChanges();

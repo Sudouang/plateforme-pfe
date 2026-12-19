@@ -47,7 +47,7 @@ public class AuthController {
     }
 
     @PostMapping("/connexion")
-    @Transactional(readOnly = true)
+    @Transactional
     public ReponseConnexion connexion(@Valid @RequestBody DemandeConnexion demande) {
         Utilisateur utilisateur = utilisateurs.findByEmail(Utilisateur.normaliserEmail(demande.email()))
                 .orElse(null);
@@ -56,6 +56,7 @@ public class AuthController {
         if (utilisateur == null || !motDePasseCorrect || !utilisateur.isActif()) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, IDENTIFIANTS_INCORRECTS);
         }
+        utilisateur.noterConnexion();
         JetonService.Jeton jeton = jetons.delivrer(utilisateur);
         return new ReponseConnexion(jeton.valeur(), jeton.expiration(), UtilisateurConnecte.de(utilisateur));
     }
