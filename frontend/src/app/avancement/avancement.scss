@@ -11,8 +11,8 @@ mat-icon {
 }
 
 .alerte-retard {
-  background: #fdecec;
-  color: #8a1c1c;
+  background: var(--pfe-danger-fond);
+  color: var(--pfe-danger);
 }
 
 .jalons {
@@ -28,7 +28,7 @@ mat-icon {
     flex-direction: column;
     gap: 6px;
     padding: 14px 16px;
-    border: 1px solid #e3e7ef;
+    border: 1px solid var(--pfe-bordure);
     border-radius: 10px;
   }
 
@@ -50,7 +50,7 @@ mat-icon {
   .date,
   .details,
   .sans-projet {
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
     font-size: 13px;
   }
 
@@ -65,18 +65,18 @@ mat-icon {
   .barre {
     height: 8px;
     border-radius: 4px;
-    background: #edf0f5;
+    background: var(--pfe-neutre-fond);
     overflow: hidden;
   }
 
   .rempli {
     height: 100%;
     border-radius: 4px;
-    background: #1b6b3a;
+    background: var(--pfe-succes);
   }
 
   .en-retard {
-    color: #8a1c1c;
+    color: var(--pfe-danger);
     font-weight: 500;
   }
 }
@@ -85,7 +85,7 @@ mat-icon {
   display: block;
   font-size: 12px;
   font-weight: 400;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
 }
 
 .tableau {
@@ -99,7 +99,7 @@ mat-icon {
   }
 
   tr.ligne-retard th[scope='row'] {
-    border-left-color: #c62828;
+    border-left-color: var(--pfe-danger);
   }
 
   .nb-retards {
@@ -107,7 +107,7 @@ mat-icon {
     margin-top: 4px;
     font-size: 12px;
     font-weight: 500;
-    color: #8a1c1c;
+    color: var(--pfe-danger);
   }
 
   td.etat {
@@ -116,24 +116,24 @@ mat-icon {
   }
 
   td.valide {
-    color: #1b6b3a;
+    color: var(--pfe-succes);
     font-weight: 500;
   }
 
   td.revoir {
-    color: #8a4b00;
+    color: var(--pfe-attention);
   }
 
   td.aucun {
-    color: #7a8190;
+    color: var(--pfe-texte-discret);
   }
 
   td.retard {
-    background: #fdecec;
-    color: #8a1c1c;
+    background: var(--pfe-danger-fond);
+    color: var(--pfe-danger);
 
     .sous {
-      color: #8a1c1c;
+      color: var(--pfe-danger);
     }
   }
 

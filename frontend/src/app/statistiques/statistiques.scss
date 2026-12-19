@@ -24,13 +24,13 @@ h3 {
 .chiffre .barre {
   height: 8px;
   border-radius: 4px;
-  background: #edf0f5;
+  background: var(--pfe-neutre-fond);
   overflow: hidden;
 
   .rempli {
     height: 100%;
     border-radius: 4px;
-    background: #1b6b3a;
+    background: var(--pfe-succes);
   }
 }
 
@@ -65,7 +65,7 @@ h3 {
     display: block;
     height: 100%;
     border-radius: 4px;
-    background: #2f5aa8;
+    background: var(--pfe-donnees-1);
   }
 
   .valeur {
@@ -79,19 +79,19 @@ h3 {
   display: block;
   font-size: 12px;
   font-weight: 400;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
 }
 
 .marge {
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
 }
 
 .statut.depassement {
-  background: #fdecec;
-  color: #8a1c1c;
+  background: var(--pfe-danger-fond);
+  color: var(--pfe-danger);
   white-space: nowrap;
 }
 
 tr.ligne-depassement th {
-  box-shadow: inset 3px 0 0 #b3261e;
+  box-shadow: inset 3px 0 0 var(--pfe-danger);
 }

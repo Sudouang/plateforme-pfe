@@ -6,20 +6,20 @@
 .decision {
   display: block;
   margin-top: 4px;
-  color: rgb(0 0 0 / 60%);
+  color: var(--pfe-texte-secondaire);
   font-size: 0.85em;
 }
 
 .secondaire {
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
 }
 
 tr.choisie {
-  background: #f4f7fd;
+  background: var(--pfe-accent-fond);
 }
 
 tr.sans-sujet {
-  background: #fff8ef;
+  background: var(--pfe-attention-fond);
 }
 
 .onglet {
@@ -37,8 +37,8 @@ tr.sans-sujet {
   margin: 0;
   padding: 10px 14px;
   border-radius: 8px;
-  background: #eef2fb;
-  color: #1f3c88;
+  background: var(--pfe-accent-fond);
+  color: var(--pfe-accent-fort);
 }
 
 .lancement {
@@ -56,12 +56,12 @@ tr.sans-sujet {
   width: 80px;
   font: inherit;
   padding: 6px 8px;
-  border: 1px solid rgb(0 0 0 / 30%);
+  border: 1px solid var(--pfe-bordure-champ);
   border-radius: 6px;
 
   &.invalide {
-    border-color: #b3261e;
-    outline-color: #b3261e;
+    border-color: var(--pfe-danger);
+    outline-color: var(--pfe-danger);
   }
 }
 
@@ -72,8 +72,8 @@ tr.sans-sujet {
   margin: 0;
   padding: 10px 14px;
   border-radius: 8px;
-  background: #e8f5ec;
-  color: #1b5e20;
+  background: var(--pfe-succes-fond);
+  color: var(--pfe-succes);
 }
 
 .edition {
@@ -87,7 +87,7 @@ tr.sans-sujet {
     max-width: 100%;
     font: inherit;
     padding: 6px 8px;
-    border: 1px solid rgb(0 0 0 / 30%);
+    border: 1px solid var(--pfe-bordure-champ);
     border-radius: 6px;
   }
 }
@@ -97,14 +97,14 @@ tr.sans-sujet {
   margin: 2px 4px 0 0;
   padding: 1px 8px;
   border-radius: 10px;
-  background: #eef2fb;
-  color: #1f3c88;
+  background: var(--pfe-accent-fond);
+  color: var(--pfe-accent);
   font-size: 0.8em;
   white-space: nowrap;
 
   &.alerte-capacite {
-    background: #fdecea;
-    color: #8c1d18;
+    background: var(--pfe-danger-fond);
+    color: var(--pfe-danger);
   }
 }
 
@@ -142,10 +142,10 @@ tr.sans-sujet {
     min-width: 2px;
     height: 100%;
     border-radius: 0 4px 4px 0;
-    background: #1f3c88;
+    background: var(--pfe-accent);
 
     &.neutre {
-      background: #8a909c;
+      background: var(--pfe-texte-discret);
     }
   }
 

@@ -13,18 +13,18 @@
 
 .qui {
   margin: -8px 16px 12px;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
   font-size: 14px;
 }
 
 .reste {
-  color: #8a4b00;
+  color: var(--pfe-attention);
   font-weight: 500;
 }
 
 .reunion {
   padding: 12px 16px;
-  border-top: 1px solid #edf0f5;
+  border-top: 1px solid var(--pfe-neutre-fond);
 
   .ligne {
     display: flex;
@@ -40,7 +40,7 @@
   }
 
   .auteur {
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
     font-size: 13px;
   }
 
@@ -68,23 +68,23 @@
 
   li.faite mat-checkbox {
     text-decoration: line-through;
-    color: #7a8190;
+    color: var(--pfe-texte-discret);
   }
 
   .echeance,
   .faite-par {
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
     font-size: 13px;
   }
 }
 
 .statut.retard {
-  background: #fdecec;
-  color: #8a1c1c;
+  background: var(--pfe-danger-fond);
+  color: var(--pfe-danger);
 }
 
 .sans-tache {
   margin: 0;
-  color: #7a8190;
+  color: var(--pfe-texte-discret);
   font-size: 13px;
 }

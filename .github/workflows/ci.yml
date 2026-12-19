@@ -48,6 +48,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       # --ignore-scripts : aucun script d'installation tiers n'est exécuté (sécurité)
       - run: npm ci --ignore-scripts
+      - name: Aucune couleur écrite en dur
+        run: npm run verifier:couleurs
       - name: Tests unitaires et couverture
         run: npm test -- --watch=false --coverage --coverage-reporters=lcov --coverage-reporters=text-summary
       - name: Publier le rapport de couverture

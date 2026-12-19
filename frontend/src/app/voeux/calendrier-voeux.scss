@@ -6,13 +6,13 @@
 .date {
   font: inherit;
   padding: 6px 8px;
-  border: 1px solid rgb(0 0 0 / 30%);
+  border: 1px solid var(--pfe-bordure-champ);
   border-radius: 6px;
 }
 
 .decision {
   display: block;
   margin-top: 4px;
-  color: rgb(0 0 0 / 60%);
+  color: var(--pfe-texte-secondaire);
   font-size: 0.85em;
 }

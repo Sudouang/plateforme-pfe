@@ -8,12 +8,12 @@
 .consignes {
   margin: 0;
   line-height: 1.6;
-  color: #3a4150;
+  color: var(--pfe-texte);
 
   code {
     padding: 1px 5px;
     border-radius: 4px;
-    background: #eef2fb;
+    background: var(--pfe-accent-fond);
     font-size: 13px;
   }
 }
@@ -38,7 +38,7 @@
 
 .nom-fichier {
   font-size: 14px;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
   overflow-wrap: anywhere;
 }
 
@@ -52,18 +52,18 @@
     border-radius: 12px;
     font-size: 13px;
     font-weight: 500;
-    background: #eef2fb;
-    color: #1f3c88;
+    background: var(--pfe-accent-fond);
+    color: var(--pfe-accent-fort);
   }
 
   .ok {
-    background: #e7f5ec;
-    color: #14532d;
+    background: var(--pfe-succes-fond);
+    color: var(--pfe-succes);
   }
 
   .ko {
-    background: #fdecec;
-    color: #8a1c1c;
+    background: var(--pfe-danger-fond);
+    color: var(--pfe-danger);
   }
 }
 
@@ -75,21 +75,21 @@
   th,
   td {
     padding: 8px 10px;
-    border-bottom: 1px solid #e3e6ee;
+    border-bottom: 1px solid var(--pfe-bordure);
     text-align: left;
     vertical-align: top;
   }
 
   th {
     font-weight: 600;
-    color: #3a4150;
+    color: var(--pfe-texte);
     position: sticky;
     top: 0;
-    background: #fff;
+    background: var(--pfe-surface-carte);
   }
 
   .num {
     width: 48px;
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
   }
 }

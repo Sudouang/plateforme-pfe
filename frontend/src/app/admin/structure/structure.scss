@@ -20,7 +20,7 @@
 
   p {
     margin: 0;
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
   }
 }
 
@@ -34,8 +34,8 @@
   margin: 0;
   padding: 10px 14px;
   border-radius: 8px;
-  background: #fdecec;
-  color: #8a1c1c;
+  background: var(--pfe-danger-fond);
+  color: var(--pfe-danger);
 }
 
 .chiffres {
@@ -49,13 +49,13 @@
   flex-direction: column;
   gap: 6px;
   padding: 18px 20px;
-  background: #fff;
-  border: 1px solid #e3e7ef;
+  background: var(--pfe-surface-carte);
+  border: 1px solid var(--pfe-bordure);
   border-radius: 12px;
 
   span {
     font-size: 13px;
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
   }
 
   strong {
@@ -64,8 +64,8 @@
 }
 
 .bloc {
-  background: #fff;
-  border: 1px solid #e3e7ef;
+  background: var(--pfe-surface-carte);
+  border: 1px solid var(--pfe-bordure);
   border-radius: 12px;
 
   h2 {
@@ -101,13 +101,13 @@
   td {
     padding: 10px 16px;
     text-align: left;
-    border-top: 1px solid #edf0f5;
+    border-top: 1px solid var(--pfe-neutre-fond);
   }
 
   thead th {
     font-size: 13px;
     font-weight: 500;
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
   }
 
   tbody th {
@@ -115,7 +115,7 @@
   }
 
   tr.inactif {
-    color: #7a8190;
+    color: var(--pfe-texte-discret);
   }
 }
 
@@ -129,22 +129,22 @@
   font-weight: 500;
   padding: 4px 10px;
   border-radius: 12px;
-  background: #e6f4ea;
-  color: #1b6b3a;
+  background: var(--pfe-succes-fond);
+  color: var(--pfe-succes);
 
   &.off {
-    background: #eef0f4;
-    color: #3a4150;
+    background: var(--pfe-neutre-fond);
+    color: var(--pfe-texte);
   }
 }
 
 .manquant {
-  color: #8a4b00;
+  color: var(--pfe-attention);
 }
 
 .vide {
   text-align: center;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
   padding: 24px;
 }
 

@@ -6,13 +6,13 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid #dfe3ea;
+  border: 1px solid var(--pfe-bordure);
   border-radius: 12px;
-  background: #fff;
+  background: var(--pfe-surface-carte);
   overflow: hidden;
 
   li + li {
-    border-top: 1px solid #eceef2;
+    border-top: 1px solid var(--pfe-neutre-fond);
   }
 }
 
@@ -30,11 +30,11 @@
 
   &:hover,
   &:focus-visible {
-    background: #f4f6fa;
+    background: var(--pfe-surface-sourdine);
   }
 
   &.non-lue {
-    background: #f0f4fd;
+    background: var(--pfe-accent-fond);
 
     .sujet {
       font-weight: 600;
@@ -49,7 +49,7 @@
   border-radius: 50%;
 
   &.visible {
-    background: #1f3c88;
+    background: var(--pfe-accent);
   }
 }
 
@@ -62,28 +62,28 @@
 }
 
 .sujet {
-  color: #1d2430;
+  color: var(--pfe-texte);
 }
 
 .message {
   font-size: 14px;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
 }
 
 .quand {
   flex: none;
   font-size: 13px;
-  color: #7a8190;
+  color: var(--pfe-texte-discret);
 }
 
 .aller {
   flex: none;
-  color: #9aa1ad;
+  color: var(--pfe-texte-discret);
 }
 
 .vide {
   margin: 0;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
 }
 
 .plus {

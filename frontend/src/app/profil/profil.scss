@@ -7,9 +7,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 20px 24px;
-  border: 1px solid #dfe3ea;
+  border: 1px solid var(--pfe-bordure);
   border-radius: 12px;
-  background: #fff;
+  background: var(--pfe-surface-carte);
 
   h2 {
     margin: 0;
@@ -28,7 +28,7 @@ dl {
   margin: 0;
 
   dt {
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
   }
 
   dd {
@@ -51,7 +51,7 @@ dl {
   }
 
   mat-icon {
-    color: #1f3c88;
+    color: var(--pfe-accent);
     font-size: 20px;
     width: 20px;
     height: 20px;
@@ -61,10 +61,10 @@ dl {
 .aide {
   padding-left: 40px;
   font-size: 14px;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
 }
 
 .succes {
-  color: #1b6b3a;
+  color: var(--pfe-succes);
   font-size: 14px;
 }

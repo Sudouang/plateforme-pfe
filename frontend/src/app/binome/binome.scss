@@ -16,7 +16,7 @@
   margin: 8px 0;
 
   mat-icon {
-    color: #1f3c88;
+    color: var(--pfe-accent);
     flex: none;
   }
 }
@@ -38,13 +38,13 @@
 }
 
 .matricule {
-  color: rgb(0 0 0 / 60%);
+  color: var(--pfe-texte-secondaire);
   font-size: 0.9em;
 }
 
 .recue {
   padding: 8px 0;
-  border-bottom: 1px solid rgb(0 0 0 / 8%);
+  border-bottom: 1px solid var(--pfe-bordure);
 
   &:last-of-type {
     border-bottom: none;
@@ -58,10 +58,10 @@
 }
 
 .refus {
-  color: #8a4b00;
+  color: var(--pfe-attention);
 
   mat-icon {
-    color: #8a4b00;
+    color: var(--pfe-attention);
   }
 
   q {

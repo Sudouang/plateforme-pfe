@@ -1,5 +1,5 @@
 .cloche {
-  color: #fff;
+  color: var(--pfe-texte-inverse);
 }
 
 ::ng-deep .menu-notifications.mat-mdc-menu-panel {
@@ -23,7 +23,7 @@
     min-height: 64px;
     padding-top: 8px;
     padding-bottom: 8px;
-    border-top: 1px solid #eceef2;
+    border-top: 1px solid var(--pfe-neutre-fond);
   }
 
   .ligne {
@@ -40,7 +40,7 @@
     border-radius: 50%;
 
     &.visible {
-      background: #1f3c88;
+      background: var(--pfe-accent);
     }
   }
 
@@ -54,7 +54,7 @@
 
   .sujet {
     font-size: 14px;
-    color: #1d2430;
+    color: var(--pfe-texte);
   }
 
   .non-lue .sujet {
@@ -64,7 +64,7 @@
   .message {
     font-size: 13px;
     line-height: 18px;
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
@@ -73,23 +73,23 @@
 
   .quand {
     font-size: 12px;
-    color: #7a8190;
+    color: var(--pfe-texte-discret);
   }
 
   .vide,
   .alerte {
     margin: 0;
     padding: 12px 16px;
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
   }
 
   .alerte {
-    color: #8a1c1c;
+    color: var(--pfe-danger);
   }
 
   .tout {
-    border-top: 1px solid #eceef2;
-    color: #1f3c88;
+    border-top: 1px solid var(--pfe-neutre-fond);
+    color: var(--pfe-accent);
     font-weight: 500;
   }
 }

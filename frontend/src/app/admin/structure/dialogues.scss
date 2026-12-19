@@ -23,12 +23,12 @@
   margin: 0 0 12px;
   padding: 10px 14px;
   border-radius: 8px;
-  background: #fdecec;
-  color: #8a1c1c;
+  background: var(--pfe-danger-fond);
+  color: var(--pfe-danger);
 }
 
 .note {
   margin: 4px 0 0;
   font-size: 13px;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
 }
