@@ -109,6 +109,8 @@ public class SecurityConfig {
                                 .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
                         // US-31 : avancement des projets de chaque filière.
                         .requestMatchers("/api/avancement").hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
+                        // US-36 : tableau de bord statistique de chaque filière.
+                        .requestMatchers("/api/statistiques").hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-34 : tableau de bord de l'étudiant.
                         .requestMatchers("/api/tableau-de-bord/etudiant").hasRole("ETUDIANT")
                         // US-35 : tableau de bord de l'encadrant.

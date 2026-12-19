@@ -27,7 +27,17 @@
   font-weight: 700;
 }
 
+// Quand les liens ne tiennent pas, ils défilent : l'année, le rôle, le nom, la cloche et la
+// déconnexion restent visibles à droite.
+.liens {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
 .liens a {
+  flex-shrink: 0;
   color: #fff;
 
   &.actif {
@@ -44,6 +54,7 @@
 }
 
 .annee {
+  flex-shrink: 0;
   font-size: 12px;
   font-weight: 500;
   padding: 4px 12px;
@@ -52,6 +63,7 @@
 }
 
 .role {
+  flex-shrink: 0;
   font-size: 12px;
   font-weight: 500;
   padding: 4px 12px;
@@ -61,6 +73,7 @@
 }
 
 .nom {
+  flex-shrink: 0;
   font-size: 14px;
   color: inherit;
   text-decoration: none;
