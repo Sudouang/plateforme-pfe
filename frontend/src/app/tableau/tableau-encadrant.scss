@@ -12,8 +12,8 @@ h2 {
   font-weight: 600;
   line-height: 22px;
   text-align: center;
-  background: #e6ecfa;
-  color: #1f3c88;
+  background: var(--pfe-accent-fond);
+  color: var(--pfe-accent-fort);
 }
 
 .a-relire,
@@ -26,7 +26,7 @@ h2 {
 
   li {
     padding: 12px 0;
-    border-bottom: 1px solid #eceef2;
+    border-bottom: 1px solid var(--pfe-neutre-fond);
 
     &:first-child {
       padding-top: 0;
@@ -58,7 +58,7 @@ h2 {
   border-left: 3px solid transparent;
 
   &.en-retard {
-    border-left-color: #b3261e;
+    border-left-color: var(--pfe-danger);
   }
 
   .titre {
@@ -78,13 +78,13 @@ h2 {
     height: 8px;
     overflow: hidden;
     border-radius: 4px;
-    background: #eceef2;
+    background: var(--pfe-neutre-fond);
 
     span {
       display: block;
       height: 100%;
       border-radius: 4px;
-      background: #1b6b3a;
+      background: var(--pfe-succes);
     }
   }
 }
@@ -93,7 +93,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #8a1c1c;
+  color: var(--pfe-danger);
 
   mat-icon {
     font-size: 18px;
@@ -104,11 +104,11 @@ h2 {
 
 .suivi {
   font-size: 14px;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
 }
 
 .tache-retard {
-  color: #b3261e;
+  color: var(--pfe-danger);
 }
 
 .liens {

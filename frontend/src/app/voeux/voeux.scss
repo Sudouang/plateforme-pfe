@@ -10,7 +10,7 @@
 
 .aide,
 .modification {
-  color: rgb(0 0 0 / 60%);
+  color: var(--pfe-texte-secondaire);
   font-size: 0.9em;
 }
 
@@ -23,13 +23,13 @@
   margin: 0 0 16px;
 
   &.ouverts {
-    background: #e8f0fe;
-    color: #1f3c88;
+    background: var(--pfe-accent-fond);
+    color: var(--pfe-accent-fort);
   }
 
   &.clos {
-    background: #fdf1e3;
-    color: #8a4b00;
+    background: var(--pfe-attention-fond);
+    color: var(--pfe-attention);
   }
 }
 
@@ -43,7 +43,7 @@
     align-items: center;
     gap: 12px;
     padding: 8px 0;
-    border-bottom: 1px solid rgb(0 0 0 / 8%);
+    border-bottom: 1px solid var(--pfe-bordure);
   }
 
   .rang {
@@ -51,8 +51,8 @@
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #1f3c88;
-    color: #fff;
+    background: var(--pfe-accent);
+    color: var(--pfe-texte-inverse);
     display: grid;
     place-items: center;
     font-weight: 600;
@@ -65,7 +65,7 @@
 
     a {
       font-weight: 500;
-      color: #1f3c88;
+      color: var(--pfe-accent);
       text-decoration: none;
 
       &:hover,
@@ -76,13 +76,13 @@
   }
 
   .meta {
-    color: rgb(0 0 0 / 60%);
+    color: var(--pfe-texte-secondaire);
     font-size: 0.85em;
   }
 
   .vide {
     justify-content: center;
-    color: rgb(0 0 0 / 60%);
+    color: var(--pfe-texte-secondaire);
     border-bottom: none;
   }
 }
@@ -102,8 +102,8 @@
   margin-bottom: 16px;
 
   &.info {
-    background: #f1f3f6;
-    color: #3a4150;
+    background: var(--pfe-surface-sourdine);
+    color: var(--pfe-texte);
   }
 }
 
@@ -114,8 +114,8 @@
   margin: 0;
   padding: 14px 16px;
   border-radius: 8px;
-  background: #e8f5ec;
-  color: #1b5e20;
+  background: var(--pfe-succes-fond);
+  color: var(--pfe-succes);
 
   h2 {
     margin: 0 0 4px;
@@ -130,7 +130,7 @@
 
   .meta {
     display: block;
-    color: #2e5e35;
+    color: var(--pfe-succes);
     font-size: 0.9em;
   }
 }

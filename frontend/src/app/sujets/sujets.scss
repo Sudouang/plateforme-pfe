@@ -7,23 +7,23 @@
   white-space: nowrap;
 
   &.brouillon {
-    background: #eef0f4;
-    color: #4a5060;
+    background: var(--pfe-neutre-fond);
+    color: var(--pfe-texte-secondaire);
   }
 
   &.soumis {
-    background: #fff3d6;
-    color: #7a5300;
+    background: var(--pfe-attention-fond);
+    color: var(--pfe-attention);
   }
 
   &.valide {
-    background: #e3f4e8;
-    color: #1d6b35;
+    background: var(--pfe-succes-fond);
+    color: var(--pfe-succes);
   }
 
   &.refuse {
-    background: #fdecec;
-    color: #8a1c1c;
+    background: var(--pfe-danger-fond);
+    color: var(--pfe-danger);
   }
 }
 
@@ -36,14 +36,14 @@
 .code {
   padding: 1px 8px;
   border-radius: 6px;
-  background: #eef2fb;
-  color: #1f3c88;
+  background: var(--pfe-accent-fond);
+  color: var(--pfe-accent-fort);
   font-size: 12px;
   font-weight: 500;
 }
 
 a.titre {
-  color: #1f3c88;
+  color: var(--pfe-accent);
   font-weight: 500;
   text-decoration: none;
 
@@ -67,6 +67,6 @@ a.titre + .statut-sujet {
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
-  background: #f1ebfb;
-  color: #4b2a82;
+  background: var(--pfe-externe-fond);
+  color: var(--pfe-externe);
 }

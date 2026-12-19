@@ -2,7 +2,7 @@
   margin-left: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #5b6270;
+  color: var(--pfe-texte-secondaire);
 }
 
 .activite {
@@ -18,7 +18,7 @@
     flex-direction: column;
     gap: 4px;
     padding: 14px 16px;
-    border: 1px solid #e3e7ef;
+    border: 1px solid var(--pfe-bordure);
     border-radius: 10px;
   }
 
@@ -29,7 +29,7 @@
 
   span {
     font-size: 13px;
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
   }
 }
 
@@ -58,7 +58,7 @@
   & + .departement {
     margin-top: 12px;
     padding-top: 12px;
-    border-top: 1px solid #edf0f5;
+    border-top: 1px solid var(--pfe-neutre-fond);
   }
 
   h3 {
@@ -71,7 +71,7 @@
   }
 
   .sous {
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
     font-size: 13px;
   }
 }

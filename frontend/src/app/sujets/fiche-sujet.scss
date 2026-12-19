@@ -16,11 +16,11 @@
   gap: 16px;
   margin: 0;
   padding: 16px;
-  border-bottom: 1px solid #edf0f5;
+  border-bottom: 1px solid var(--pfe-neutre-fond);
 
   dt {
     font-size: 13px;
-    color: #5b6270;
+    color: var(--pfe-texte-secondaire);
   }
 
   dd {
@@ -39,17 +39,17 @@
   margin: 0;
   padding: 10px 14px;
   border-radius: 8px;
-  background: #eef2fb;
-  color: #1f3c88;
+  background: var(--pfe-accent-fond);
+  color: var(--pfe-accent);
 
   &.attente {
-    background: #fff3d6;
-    color: #7a5300;
+    background: var(--pfe-attention-fond);
+    color: var(--pfe-attention);
   }
 
   &.succes {
-    background: #e3f4e8;
-    color: #1d6b35;
+    background: var(--pfe-succes-fond);
+    color: var(--pfe-succes);
   }
 }
 

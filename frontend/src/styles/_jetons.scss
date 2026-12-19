@@ -1,0 +1,73 @@
+// Jetons de la charte graphique (US-62), repris de la maquette Figma « V2 – unifiée ».
+// Les composants n'emploient que ces variables CSS : aucune couleur écrite en dur ailleurs.
+// Chaque couple texte/fond ci-dessous a un contraste d'au moins 4,5:1 (WCAG AA).
+
+@mixin jetons {
+  // Marque : barre de navigation et panneaux bleu marine.
+  --pfe-marque: #142337;
+  --pfe-marque-actif: #203750;
+  --pfe-marque-texte: #b1c0d2;
+  --pfe-marque-titre: #91a6be;
+
+  // Accent : actions, liens et éléments sélectionnés.
+  --pfe-accent: #087f77;
+  --pfe-accent-fort: #06655f; // texte sur --pfe-accent-fond
+  --pfe-accent-clair: #56d6c4;
+  --pfe-accent-fond: #e6f6f2;
+
+  // Texte.
+  --pfe-texte: #142337;
+  --pfe-texte-secondaire: #46576c;
+  --pfe-texte-discret: #586b81;
+  --pfe-texte-inverse: #ffffff;
+
+  // Surfaces et bordures.
+  --pfe-surface-page: #f6f8fc;
+  --pfe-surface-carte: #ffffff;
+  --pfe-surface-sourdine: #f3f7fb;
+  --pfe-bordure: #e1e8f0;
+  --pfe-bordure-forte: #c5d1de;
+  --pfe-bordure-champ: #7f90a4; // contour d'un champ : 3:1 sur blanc
+
+  // États : texte et fond de chaque étiquette.
+  --pfe-succes: #0a6b5f;
+  --pfe-succes-fond: #e6f6f2;
+  --pfe-attention: #82500b;
+  --pfe-attention-fond: #fff3db;
+  --pfe-danger: #a12c2c;
+  --pfe-danger-fond: #fdecec;
+  --pfe-info: #315994;
+  --pfe-info-fond: #eaf1fe;
+  --pfe-neutre: #46576c;
+  --pfe-neutre-fond: #edf2f7;
+
+  // Sujet proposé par une entreprise (encadrant externe).
+  --pfe-externe: #4e479e;
+  --pfe-externe-fond: #efeefa;
+
+  // Séries des graphiques, dans cet ordre.
+  --pfe-donnees-1: #0c9288;
+  --pfe-donnees-2: #4a74d0;
+  --pfe-donnees-3: #6c65bd;
+
+  // Ombres, voile et reflets.
+  --pfe-ombre-carte: 0 1px 3px rgb(20 35 55 / 12%), 0 8px 24px rgb(20 35 55 / 8%);
+  --pfe-voile: rgb(255 255 255 / 16%); // élément actif sur fond marine
+  --pfe-trait-inverse: rgb(255 255 255 / 60%);
+
+  // Espacements et rayons.
+  --pfe-espace-1: 4px;
+  --pfe-espace-2: 8px;
+  --pfe-espace-3: 12px;
+  --pfe-espace-4: 16px;
+  --pfe-espace-5: 20px;
+  --pfe-espace-6: 24px;
+  --pfe-espace-8: 32px;
+  --pfe-rayon-petit: 6px;
+  --pfe-rayon-moyen: 10px;
+  --pfe-rayon-grand: 14px;
+  --pfe-rayon-pilule: 999px;
+
+  // Police.
+  --pfe-police: 'Inter Variable', 'Inter', system-ui, sans-serif;
+}

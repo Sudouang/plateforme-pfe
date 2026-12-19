@@ -1,39 +1,60 @@
-// Include theming for Angular Material with `mat.theme()`.
-// This Sass mixin will define CSS variables that are used for styling Angular Material
-// components according to the Material 3 design spec.
-// Learn more about theming and how to use it for your application's
-// custom components at https://material.angular.dev/guide/theming
+// Thème de la plateforme (US-62) : Angular Material 3 avec une palette générée à partir du
+// sarcelle de la maquette (styles/_palettes.scss), et les jetons de la charte (styles/_jetons.scss).
+// Mode clair seulement. Guide : https://material.angular.dev/guide/theming
 @use '@angular/material' as mat;
+@use 'styles/palettes';
+@use 'styles/jetons';
 
 html {
   height: 100%;
+  @include jetons.jetons;
   @include mat.theme(
     (
       color: (
-        primary: mat.$azure-palette,
-        tertiary: mat.$blue-palette,
+        theme-type: light,
+        primary: palettes.$primary-palette,
+        tertiary: palettes.$tertiary-palette,
       ),
-      typography: Roboto,
+      typography: (
+        plain-family: var(--pfe-police),
+        brand-family: var(--pfe-police),
+        bold-weight: 600,
+        medium-weight: 500,
+        regular-weight: 400,
+      ),
       density: 0,
+    )
+  );
+
+  // La palette générée place le principal un ton plus sombre : on garde le sarcelle exact de la
+  // maquette pour les boutons, liens et sélections, ainsi que les surfaces de la charte.
+  @include mat.theme-overrides(
+    (
+      primary: var(--pfe-accent),
+      on-primary: var(--pfe-texte-inverse),
+      primary-container: var(--pfe-accent-fond),
+      on-primary-container: var(--pfe-accent-fort),
+      error: var(--pfe-danger),
+      surface: var(--pfe-surface-carte),
+      on-surface: var(--pfe-texte),
+      on-surface-variant: var(--pfe-texte-secondaire),
+      outline-variant: var(--pfe-bordure),
+      surface-container-lowest: var(--pfe-surface-carte),
+      surface-container-low: var(--pfe-surface-carte),
     )
   );
 }
 
 body {
-  // Default the application to a light color theme. This can be changed to
-  // `dark` to enable the dark color theme, or to `light dark` to defer to the
-  // user's system settings.
   color-scheme: light;
-
-  // Set a default background, font and text colors for the application using
-  // Angular Material's system-level CSS variables. Learn more about these
-  // variables at https://material.angular.dev/guide/system-variables
-  background-color: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  background-color: var(--pfe-surface-page);
+  color: var(--pfe-texte);
   font: var(--mat-sys-body-medium);
-
-  // Reset the user agent margin.
+  font-family: var(--pfe-police);
   margin: 0;
   height: 100%;
 }
-/* You can add global styles to this file, and also import other style files */
+
+a {
+  color: var(--pfe-accent);
+}
