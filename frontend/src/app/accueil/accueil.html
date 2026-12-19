@@ -1,5 +1,7 @@
 @if (estEtudiant) {
   <app-tableau-etudiant />
+} @else if (estEncadrant) {
+  <app-tableau-encadrant />
 } @else {
   <mat-card class="carte" appearance="outlined">
     <mat-card-header>
