@@ -1,0 +1,97 @@
+.code {
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+mat-icon {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  vertical-align: -4px;
+}
+
+h3 {
+  margin: 8px 0 0;
+  padding: 0 16px 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.chiffres {
+  padding: 0 16px 16px;
+}
+
+.chiffre .barre {
+  height: 8px;
+  border-radius: 4px;
+  background: #edf0f5;
+  overflow: hidden;
+
+  .rempli {
+    height: 100%;
+    border-radius: 4px;
+    background: #1b6b3a;
+  }
+}
+
+.vide {
+  padding: 0 16px 16px;
+  text-align: left;
+}
+
+.defilement {
+  padding-bottom: 8px;
+}
+
+.tableau {
+  .nombre {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.demande {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 160px;
+
+  .piste {
+    flex: 1;
+    height: 8px;
+  }
+
+  .rempli {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: #2f5aa8;
+  }
+
+  .valeur {
+    min-width: 2ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.sous {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #5b6270;
+}
+
+.marge {
+  color: #5b6270;
+}
+
+.statut.depassement {
+  background: #fdecec;
+  color: #8a1c1c;
+  white-space: nowrap;
+}
+
+tr.ligne-depassement th {
+  box-shadow: inset 3px 0 0 #b3261e;
+}
