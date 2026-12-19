@@ -1,8 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { App } from './app';
+import { App, CLE_MENU_REDUIT } from './app';
 import { Session } from './core/auth/auth.service';
 import { FETCH } from './notifications/notifications.service';
 
@@ -25,45 +25,44 @@ describe('App', () => {
     });
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    return fixture.nativeElement as HTMLElement;
+    return fixture;
   }
 
-  afterEach(() => sessionStorage.clear());
-
-  it("n'affiche pas la barre d'en-tête sans connexion", () => {
-    expect(creer().querySelector('mat-toolbar')).toBeNull();
+  afterEach(() => {
+    sessionStorage.clear();
+    localStorage.clear();
   });
 
-  it('affiche la plateforme, le rôle et le nom une fois connecté', () => {
-    sessionStorage.setItem('pfe.session', JSON.stringify(session));
-    const texte = creer().querySelector('mat-toolbar')?.textContent ?? '';
-    expect(texte).toContain('Plateforme PFE – INSTA');
-    expect(texte).toContain('Étudiant');
-    expect(texte).toContain('Abdel Mahamat');
+  it("n'affiche ni barre latérale ni barre du haut sans connexion", () => {
+    const element = creer().nativeElement as HTMLElement;
+    expect(element.querySelector('app-barre-laterale')).toBeNull();
+    expect(element.querySelector('app-barre-superieure')).toBeNull();
   });
 
-  it("affiche l'année universitaire active dans la barre", async () => {
+  it('affiche le menu du rôle et la barre du haut une fois connecté', () => {
     sessionStorage.setItem('pfe.session', JSON.stringify(session));
-    TestBed.configureTestingModule({
-      imports: [App],
-      providers: [
-        provideRouter([]),
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        { provide: FETCH, useValue: () => new Promise<Response>(() => undefined) },
-      ],
-    });
-    const fixture = TestBed.createComponent(App);
+    const element = creer().nativeElement as HTMLElement;
+    expect(element.querySelector('app-barre-laterale')?.textContent).toContain('Mes vœux');
+    expect(element.querySelector('app-barre-superieure')).not.toBeNull();
+  });
+
+  it('réduit le menu et retient ce choix pour la visite suivante', () => {
+    sessionStorage.setItem('pfe.session', JSON.stringify(session));
+    let fixture = creer();
+    const bouton = (fixture.nativeElement as HTMLElement).querySelector(
+      '.reduire',
+    ) as HTMLButtonElement;
+    bouton.click();
     fixture.detectChanges();
-    TestBed.inject(HttpTestingController).expectOne('/api/annees/active').flush({
-      id: 1,
-      libelle: '2025-2026',
-      dateDebut: '2025-10-01',
-      dateFin: '2026-07-31',
-      active: true,
-    });
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.annee')?.textContent).toContain('2025-2026');
+    expect(fixture.nativeElement.querySelector('app-barre-laterale').classList).toContain(
+      'reduite',
+    );
+    expect(localStorage.getItem(CLE_MENU_REDUIT)).toBe('oui');
+
+    TestBed.resetTestingModule();
+    fixture = creer();
+    expect(fixture.nativeElement.querySelector('app-barre-laterale').classList).toContain(
+      'reduite',
+    );
   });
 });

@@ -1,0 +1,21 @@
+@if (auth.utilisateur(); as utilisateur) {
+  <button type="button" class="compte" [matMenuTriggerFor]="menuCompte" aria-label="Menu du compte">
+    <span class="avatar" aria-hidden="true">{{ initiales() }}</span>
+    <span class="identite">
+      <strong>{{ utilisateur.prenom }} {{ utilisateur.nom }}</strong>
+      <span>{{ libellesRoles[utilisateur.role] }}</span>
+    </span>
+    <mat-icon aria-hidden="true">expand_more</mat-icon>
+  </button>
+
+  <mat-menu #menuCompte="matMenu" xPosition="before">
+    <a mat-menu-item routerLink="/profil">
+      <mat-icon>person</mat-icon>
+      <span>Mon profil</span>
+    </a>
+    <button mat-menu-item type="button" (click)="seDeconnecter()">
+      <mat-icon>logout</mat-icon>
+      <span>Se déconnecter</span>
+    </button>
+  </mat-menu>
+}

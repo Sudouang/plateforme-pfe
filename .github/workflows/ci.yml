@@ -50,6 +50,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Aucune couleur écrite en dur
         run: npm run verifier:couleurs
+      - name: Icônes présentes dans la police réduite
+        run: npm run icones:verifier
       - name: Tests unitaires et couverture
         run: npm test -- --watch=false --coverage --coverage-reporters=lcov --coverage-reporters=text-summary
       - name: Publier le rapport de couverture

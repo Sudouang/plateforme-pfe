@@ -1,0 +1,117 @@
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--pfe-espace-3);
+  height: 72px;
+  box-sizing: border-box;
+  padding: 0 var(--pfe-espace-6);
+  background: var(--pfe-surface-carte);
+  border-bottom: 1px solid var(--pfe-bordure);
+  color: var(--pfe-texte);
+}
+
+.fil {
+  min-width: 0;
+
+  ol {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    color: var(--pfe-texte-discret);
+  }
+
+  a {
+    color: var(--pfe-texte-discret);
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--pfe-accent);
+      text-decoration: underline;
+    }
+  }
+
+  .page {
+    color: var(--pfe-texte);
+    font-weight: 600;
+  }
+
+  .separateur {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    margin: 0 var(--pfe-espace-1);
+  }
+}
+
+.espace {
+  flex: 1;
+}
+
+.annee {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--pfe-espace-3);
+  border-radius: var(--pfe-rayon-pilule);
+  background: var(--pfe-surface-sourdine);
+  border: 1px solid var(--pfe-bordure);
+  color: var(--pfe-texte-secondaire);
+  font-size: 13px;
+  font-weight: 600;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.cloche-attente {
+  color: var(--pfe-texte-secondaire);
+}
+
+.avatar-attente {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--pfe-accent-fond);
+  color: var(--pfe-accent-fort);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+@media (max-width: 959.98px) {
+  :host {
+    padding: 0 var(--pfe-espace-2);
+    gap: var(--pfe-espace-1);
+  }
+}
+
+@media (max-width: 599.98px) {
+  .annee {
+    display: none;
+  }
+
+  // Sur petit écran, seule la page affichée reste dans le fil.
+  .fil li:not(:last-child) {
+    display: none;
+  }
+}
