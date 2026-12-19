@@ -1,0 +1,114 @@
+import { provideHttpClient } from '@angular/common/http';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, CanActivateFn, RouterStateSnapshot } from '@angular/router';
+import { routes } from '../app.routes';
+import { Role } from '../core/auth/auth.service';
+import { initialesDe, MENUS, trouverDansMenu } from './menu';
+
+const ROLES: Role[] = [
+  'ETUDIANT',
+  'ENSEIGNANT',
+  'RESPONSABLE',
+  'ADMINISTRATEUR',
+  'ENCADRANT_EXTERNE',
+];
+
+function connecter(role: Role): void {
+  sessionStorage.setItem(
+    'pfe.session',
+    JSON.stringify({
+      jeton: 'jeton',
+      expiration: new Date(Date.now() + 3_600_000).toISOString(),
+      utilisateur: { id: 1, nom: 'Mahamat', prenom: 'Abdel', email: 'a@insta.td', role },
+    }),
+  );
+}
+
+function libelles(role: Role): string[] {
+  return MENUS[role].flatMap((r) => r.entrees.map((e) => e.libelle));
+}
+
+describe('Menu de la barre latérale', () => {
+  afterEach(() => sessionStorage.clear());
+
+  it("donne à l'étudiant son espace et son compte", () => {
+    expect(MENUS.ETUDIANT.map((r) => r.titre)).toEqual(['Espace PFE', 'Compte']);
+    expect(libelles('ETUDIANT')).toEqual([
+      'Tableau de bord',
+      'Catalogue des sujets',
+      'Mon binôme',
+      'Mes vœux',
+      'Jalons',
+      'Réunions',
+      'Notifications',
+      'Mon profil',
+    ]);
+  });
+
+  it("donne à l'encadrant externe ses sujets, sans le catalogue", () => {
+    expect(libelles('ENCADRANT_EXTERNE')).toEqual([
+      'Tableau de bord',
+      'Mes sujets',
+      'Jalons',
+      'Réunions',
+      'Notifications',
+      'Mon profil',
+    ]);
+  });
+
+  it('range les pages du responsable en espace, campagne, pilotage et compte', () => {
+    expect(MENUS.RESPONSABLE.map((r) => r.titre)).toEqual([
+      'Espace PFE',
+      'Campagne',
+      'Pilotage',
+      'Compte',
+    ]);
+    expect(libelles('RESPONSABLE')).toContain('Sujets à valider');
+    expect(libelles('RESPONSABLE')).toContain('Statistiques');
+  });
+
+  it("réserve la rubrique Administration à l'administrateur", () => {
+    for (const role of ROLES) {
+      expect(MENUS[role].some((r) => r.titre === 'Administration')).toBe(role === 'ADMINISTRATEUR');
+    }
+    expect(libelles('ADMINISTRATEUR')).not.toContain('Mes sujets');
+  });
+
+  it('ne propose à chaque rôle que des pages que ses gardes laissent ouvrir', () => {
+    for (const role of ROLES) {
+      connecter(role);
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideHttpClient()] });
+      for (const entree of MENUS[role].flatMap((r) => r.entrees)) {
+        const route = routes.find((r) => r.path === entree.lien.slice(1));
+        expect(route, `${role} → ${entree.lien}`).toBeDefined();
+        for (const garde of (route?.canActivate ?? []) as CanActivateFn[]) {
+          const resultat = TestBed.runInInjectionContext(() =>
+            garde({} as ActivatedRouteSnapshot, { url: entree.lien } as RouterStateSnapshot),
+          );
+          expect(resultat, `${role} → ${entree.lien}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("retrouve l'entrée la plus précise d'une adresse", () => {
+    expect(trouverDansMenu('RESPONSABLE', '/jalons/filieres')?.entree.libelle).toBe(
+      'Jalons par filière',
+    );
+    expect(trouverDansMenu('RESPONSABLE', '/sujets/a-valider')?.entree.libelle).toBe(
+      'Sujets à valider',
+    );
+    expect(trouverDansMenu('ENSEIGNANT', '/sujets/nouveau')?.entree.libelle).toBe('Mes sujets');
+    expect(trouverDansMenu('ETUDIANT', '/catalogue?domaine=web')?.rubrique.titre).toBe(
+      'Espace PFE',
+    );
+    expect(trouverDansMenu('ETUDIANT', '/')?.entree.libelle).toBe('Tableau de bord');
+    expect(trouverDansMenu('ETUDIANT', '/sujets/4')).toBeNull();
+  });
+
+  it("calcule les initiales de l'avatar", () => {
+    expect(initialesDe({ prenom: 'abdel', nom: 'Mahamat' })).toBe('AM');
+    expect(initialesDe(null)).toBe('');
+  });
+});

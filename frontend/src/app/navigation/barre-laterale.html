@@ -1,0 +1,58 @@
+<a routerLink="/" class="marque" aria-label="INSTA Abéché – Gestion des PFE, tableau de bord">
+  <span class="logo" aria-hidden="true">PFE</span>
+  @if (!reduite()) {
+    <span class="noms">
+      <strong>INSTA Abéché</strong>
+      <span>Gestion des PFE</span>
+    </span>
+  }
+</a>
+
+<nav class="rubriques" aria-label="Menu principal">
+  @for (rubrique of rubriques(); track rubrique.titre) {
+    <div class="rubrique">
+      @if (reduite()) {
+        <hr class="separateur" />
+      } @else {
+        <h2 class="titre-rubrique">{{ rubrique.titre }}</h2>
+      }
+      <ul>
+        @for (entree of rubrique.entrees; track entree.lien) {
+          <li>
+            <a
+              class="entree"
+              [routerLink]="entree.lien"
+              routerLinkActive="actif"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: entree.exact ?? false }"
+              [attr.aria-label]="reduite() ? entree.libelle : null"
+              [attr.title]="reduite() ? entree.libelle : null"
+              (click)="navigue.emit()"
+            >
+              <mat-icon aria-hidden="true">{{ entree.icone }}</mat-icon>
+              @if (!reduite()) {
+                <span>{{ entree.libelle }}</span>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+</nav>
+
+@if (!mobile()) {
+  <button
+    type="button"
+    class="reduire"
+    [attr.aria-label]="reduite() ? 'Déplier le menu' : 'Réduire le menu'"
+    [attr.aria-expanded]="!reduite()"
+    [attr.title]="reduite() ? 'Déplier le menu' : null"
+    (click)="basculer.emit()"
+  >
+    <mat-icon aria-hidden="true">{{ reduite() ? 'left_panel_open' : 'left_panel_close' }}</mat-icon>
+    @if (!reduite()) {
+      <span>Réduire le menu</span>
+    }
+  </button>
+}

@@ -1,100 +1,26 @@
 @if (auth.utilisateur(); as utilisateur) {
-  <mat-toolbar class="barre">
-    <a routerLink="/" class="marque">
-      <span class="logo">PFE</span>
-      <span>Plateforme PFE – INSTA</span>
-    </a>
-    @if (utilisateur.role === 'ADMINISTRATEUR') {
-      <nav class="liens" aria-label="Administration">
-        <a mat-button routerLink="/admin/structure" routerLinkActive="actif"
-          >Départements et filières</a
-        >
-        <a mat-button routerLink="/admin/comptes" routerLinkActive="actif">Comptes</a>
-        <a mat-button routerLink="/admin/annees" routerLinkActive="actif">Années</a>
-        <a mat-button routerLink="/regles-binome" routerLinkActive="actif">Binômes</a>
-        <a mat-button routerLink="/calendrier-voeux" routerLinkActive="actif">Vœux</a>
-        <a mat-button routerLink="/affectation" routerLinkActive="actif">Affectation</a>
-        <a mat-button routerLink="/jalons/filieres" routerLinkActive="actif">Jalons</a>
-        <a mat-button routerLink="/avancement" routerLinkActive="actif">Avancement</a>
-        <a mat-button routerLink="/statistiques" routerLinkActive="actif">Statistiques</a>
-        <a mat-button routerLink="/catalogue" routerLinkActive="actif">Catalogue des sujets</a>
-      </nav>
-    }
-    @if (utilisateur.role === 'ETUDIANT') {
-      <nav class="liens" aria-label="Mon PFE">
-        <a mat-button routerLink="/catalogue" routerLinkActive="actif">Catalogue des sujets</a>
-        <a mat-button routerLink="/binome" routerLinkActive="actif">Mon binôme</a>
-        <a mat-button routerLink="/voeux" routerLinkActive="actif">Mes vœux</a>
-        <a mat-button routerLink="/jalons" routerLinkActive="actif">Jalons</a>
-        <a mat-button routerLink="/reunions" routerLinkActive="actif">Réunions</a>
-      </nav>
-    }
-    @if (utilisateur.role === 'ENSEIGNANT' || utilisateur.role === 'RESPONSABLE') {
-      <nav class="liens" aria-label="Sujets">
-        <a mat-button routerLink="/catalogue" routerLinkActive="actif">Catalogue</a>
-        <a
-          mat-button
-          routerLink="/sujets"
-          routerLinkActive="actif"
-          [routerLinkActiveOptions]="{ exact: true }"
-          >Mes sujets</a
-        >
-        @if (utilisateur.role === 'RESPONSABLE') {
-          <a mat-button routerLink="/sujets/a-valider" routerLinkActive="actif">Sujets à valider</a>
-          <a mat-button routerLink="/regles-binome" routerLinkActive="actif">Binômes</a>
-          <a mat-button routerLink="/calendrier-voeux" routerLinkActive="actif">Vœux</a>
-          <a mat-button routerLink="/affectation" routerLinkActive="actif">Affectation</a>
-          <a mat-button routerLink="/jalons/filieres" routerLinkActive="actif">Jalons</a>
-          <a mat-button routerLink="/avancement" routerLinkActive="actif">Avancement</a>
-          <a mat-button routerLink="/statistiques" routerLinkActive="actif">Statistiques</a>
-        } @else {
-          <a mat-button routerLink="/jalons" routerLinkActive="actif">Jalons</a>
-        }
-        <a mat-button routerLink="/reunions" routerLinkActive="actif">Réunions</a>
-      </nav>
-    }
-    @if (utilisateur.role === 'ENCADRANT_EXTERNE') {
-      <nav class="liens" aria-label="Sujets">
-        <a
-          mat-button
-          routerLink="/sujets"
-          routerLinkActive="actif"
-          [routerLinkActiveOptions]="{ exact: true }"
-          >Mes sujets</a
-        >
-        <a mat-button routerLink="/jalons" routerLinkActive="actif">Jalons</a>
-        <a mat-button routerLink="/reunions" routerLinkActive="actif">Réunions</a>
-      </nav>
-    }
-    <span class="espace"></span>
-    @if (annee(); as a) {
-      <span class="annee" title="Année universitaire active">{{ a.libelle }}</span>
-    }
-    <span class="role">{{ libellesRoles[utilisateur.role] }}</span>
-    <a class="nom" routerLink="/profil" title="Mon profil"
-      >{{ utilisateur.prenom }} {{ utilisateur.nom }}</a
+  <mat-sidenav-container class="coquille" autosize>
+    <mat-sidenav
+      class="laterale"
+      [mode]="mobile() ? 'over' : 'side'"
+      [opened]="!mobile() || tiroirOuvert()"
+      (closedStart)="tiroirOuvert.set(false)"
     >
-    <!-- Le menu des notifications est chargé après l'affichage, hors du bundle initial. -->
-    @defer (on idle) {
-      <app-cloche />
-    } @placeholder {
-      <button
-        mat-icon-button
-        type="button"
-        class="cloche-attente"
-        disabled
-        aria-label="Notifications"
-      >
-        <mat-icon>notifications</mat-icon>
-      </button>
-    }
-    <button mat-icon-button type="button" (click)="seDeconnecter()" aria-label="Se déconnecter">
-      <mat-icon>logout</mat-icon>
-    </button>
-  </mat-toolbar>
-  <main class="contenu">
-    <router-outlet />
-  </main>
+      <app-barre-laterale
+        [role]="utilisateur.role"
+        [reduite]="reduite() && !mobile()"
+        [mobile]="mobile()"
+        (basculer)="basculer()"
+        (navigue)="apresNavigation()"
+      />
+    </mat-sidenav>
+    <mat-sidenav-content>
+      <app-barre-superieure [mobile]="mobile()" (ouvrirMenu)="tiroirOuvert.set(true)" />
+      <main class="contenu">
+        <router-outlet />
+      </main>
+    </mat-sidenav-content>
+  </mat-sidenav-container>
 } @else {
   <router-outlet />
 }

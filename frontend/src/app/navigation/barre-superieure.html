@@ -1,0 +1,48 @@
+@if (mobile()) {
+  <button mat-icon-button type="button" aria-label="Ouvrir le menu" (click)="ouvrirMenu.emit()">
+    <mat-icon>menu</mat-icon>
+  </button>
+}
+
+<nav class="fil" aria-label="Fil d'Ariane">
+  <ol>
+    @for (miette of fil(); track $index; let dernier = $last) {
+      <li>
+        @if (miette.lien && !dernier) {
+          <a [routerLink]="miette.lien">{{ miette.libelle }}</a>
+        } @else {
+          <span [class.page]="dernier" [attr.aria-current]="dernier ? 'page' : null">{{
+            miette.libelle
+          }}</span>
+        }
+        @if (!dernier) {
+          <mat-icon class="separateur" aria-hidden="true">chevron_right</mat-icon>
+        }
+      </li>
+    }
+  </ol>
+</nav>
+
+<span class="espace"></span>
+
+@if (annee(); as a) {
+  <span class="annee" title="Année universitaire active">
+    <mat-icon aria-hidden="true">calendar_month</mat-icon>
+    {{ a.libelle }}
+  </span>
+}
+
+<!-- Le menu des notifications est chargé après l'affichage, hors du bundle initial. -->
+@defer (on idle) {
+  <app-cloche />
+} @placeholder {
+  <button mat-icon-button type="button" class="cloche-attente" disabled aria-label="Notifications">
+    <mat-icon>notifications</mat-icon>
+  </button>
+}
+
+@defer (on idle) {
+  <app-menu-compte />
+} @placeholder {
+  <span class="avatar-attente" aria-hidden="true">{{ initiales() }}</span>
+}

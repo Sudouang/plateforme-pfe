@@ -1,96 +1,22 @@
-.barre {
+.coquille {
+  // La largeur suit la barre latérale : 238 px dépliée, 72 px repliée.
+  --mat-sidenav-container-width: auto;
+  height: 100%;
+  background: var(--pfe-surface-page);
+}
+
+.laterale {
+  border-right: 0;
+  border-radius: 0;
   background: var(--pfe-marque);
-  color: var(--pfe-texte-inverse);
-  gap: 12px;
-}
-
-.marque {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: inherit;
-  text-decoration: none;
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: var(--pfe-surface-carte);
-  color: var(--pfe-marque);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-// Quand les liens ne tiennent pas, ils défilent : l'année, le rôle, le nom, la cloche et la
-// déconnexion restent visibles à droite.
-.liens {
-  display: flex;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-
-.liens a {
-  flex-shrink: 0;
-  color: var(--pfe-texte-inverse);
-
-  &.actif {
-    background: var(--pfe-voile);
-  }
-}
-
-.cloche-attente.mat-mdc-icon-button:disabled {
-  color: var(--pfe-marque-texte);
-}
-
-.espace {
-  flex: 1;
-}
-
-.annee {
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 500;
-  padding: 4px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--pfe-trait-inverse);
-}
-
-.role {
-  flex-shrink: 0;
-  font-size: 12px;
-  font-weight: 500;
-  padding: 4px 12px;
-  border-radius: 12px;
-  background: var(--pfe-attention-fond);
-  color: var(--pfe-attention);
-}
-
-.nom {
-  flex-shrink: 0;
-  font-size: 14px;
-  color: inherit;
-  text-decoration: none;
-
-  &:hover,
-  &:focus-visible {
-    text-decoration: underline;
-  }
 }
 
 .contenu {
-  padding: 24px 16px;
+  padding: var(--pfe-espace-6);
 }
 
-@media (max-width: 600px) {
-  .nom,
-  .annee {
-    display: none;
+@media (max-width: 599.98px) {
+  .contenu {
+    padding: var(--pfe-espace-4) var(--pfe-espace-3);
   }
 }
