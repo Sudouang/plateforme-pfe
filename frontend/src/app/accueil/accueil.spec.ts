@@ -37,6 +37,30 @@ describe('Accueil', () => {
     expect(fixture.nativeElement.querySelector('mat-card')).toBeNull();
   });
 
+  it("montre son tableau de bord à l'encadrant, sans vérifier l'API", () => {
+    sessionStorage.setItem(
+      'pfe.session',
+      JSON.stringify({
+        jeton: 'jeton',
+        expiration: new Date(Date.now() + 3_600_000).toISOString(),
+        utilisateur: {
+          id: 2,
+          nom: 'Ahmat',
+          prenom: 'Hawa',
+          email: 'h@insta.td',
+          role: 'ENSEIGNANT',
+        },
+      }),
+    );
+    const fixture = TestBed.createComponent(Accueil);
+    fixture.detectChanges();
+    http.expectNone('/actuator/health');
+    http.expectOne('/api/tableau-de-bord/encadrant');
+    expect(fixture.nativeElement.querySelector('app-tableau-encadrant')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-tableau-etudiant')).toBeNull();
+    expect(fixture.nativeElement.querySelector('mat-card')).toBeNull();
+  });
+
   it("affiche « API disponible » quand l'API répond UP", async () => {
     const fixture = TestBed.createComponent(Accueil);
     fixture.detectChanges();

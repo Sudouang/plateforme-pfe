@@ -111,6 +111,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/avancement").hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-34 : tableau de bord de l'étudiant.
                         .requestMatchers("/api/tableau-de-bord/etudiant").hasRole("ETUDIANT")
+                        // US-35 : tableau de bord de l'encadrant.
+                        .requestMatchers("/api/tableau-de-bord/encadrant").hasAnyRole(AUTEURS_SUJETS)
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(rs -> rs
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertisseurDeRoles()))

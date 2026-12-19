@@ -7,7 +7,7 @@ import java.util.List;
 import td.insta.pfe.livrable.StatutRelecture;
 import td.insta.pfe.reunion.ReunionDtos.TacheVue;
 
-/** Le tableau de bord de l'étudiant (US-34). */
+/** Les tableaux de bord de l'étudiant (US-34) et de l'encadrant (US-35). */
 public final class TableauDtos {
 
     private TableauDtos() {
@@ -54,5 +54,23 @@ public final class TableauDtos {
      */
     public record TableauEtudiant(String annee, String filiere, ProjetResume projet, Etapes etapes,
             Echeance prochaine, List<Echeance> retards, List<Relecture> relectures, DerniereReunion reunion) {
+    }
+
+    /**
+     * Un projet que l'encadrant suit : jalons validés sur le calendrier de sa filière, jalons en
+     * retard (date limite passée, dernière version non validée), dernière réunion, tâches en retard
+     * sur toutes ses réunions et versions qui attendent une relecture.
+     */
+    public record ProjetEncadre(Long id, String titre, String filiere, String etudiants, int valides, int jalons,
+            List<String> retards, LocalDate derniereReunion, int tachesEnRetard, int aRelire) {
+    }
+
+    /** Une dernière version en attente de relecture ; « jours » : depuis son dépôt. */
+    public record ARelire(Long livrableId, Long projetId, String projet, String etudiants, String jalon,
+            int version, Instant deposeLe, long jours, boolean enRetard) {
+    }
+
+    /** Projets en retard d'abord ; versions à relire de la plus ancienne à la plus récente. */
+    public record TableauEncadrant(String annee, List<ProjetEncadre> projets, List<ARelire> aRelire) {
     }
 }

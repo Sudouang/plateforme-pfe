@@ -1,0 +1,121 @@
+<div class="entete">
+  <div>
+    <h1>Bonjour {{ utilisateur()?.prenom }}</h1>
+    <p>
+      Les projets que vous encadrez en un coup d'œil.
+      @if (vue(); as v) {
+        Année {{ v.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (vue(); as v) {
+  @if (v.projets.length === 0) {
+    <section class="carte" aria-labelledby="titre-aucun">
+      <h2 id="titre-aucun">Aucun projet encadré</h2>
+      <p class="vide">
+        Vous n'encadrez aucun projet cette année. Vos projets apparaîtront ici une fois
+        l'affectation des sujets publiée.
+      </p>
+    </section>
+  } @else {
+    <section class="carte" aria-labelledby="titre-relire">
+      <h2 id="titre-relire">
+        À relire
+        @if (v.aRelire.length > 0) {
+          <span class="compte">{{ v.aRelire.length }}</span>
+        }
+      </h2>
+      @if (v.aRelire.length > 0) {
+        <ul class="a-relire">
+          @for (l of v.aRelire; track l.livrableId) {
+            <li>
+              <span class="texte">
+                <span
+                  ><strong>{{ l.jalon }}</strong> (v{{ l.version }}) · {{ l.projet }}</span
+                >
+                <span class="meta"
+                  >{{ l.etudiants }}, {{ depuis(l.jours) }} ({{
+                    l.deposeLe | date: 'd MMMM'
+                  }})</span
+                >
+              </span>
+              @if (l.enRetard) {
+                <span class="statut" data-etat="A_REVOIR">Déposé en retard</span>
+              }
+            </li>
+          }
+        </ul>
+        <a mat-button routerLink="/jalons" class="lien">Relire sur la page Jalons</a>
+      } @else {
+        <p class="ok">Aucune version n'attend votre relecture.</p>
+      }
+    </section>
+
+    <section class="carte" aria-labelledby="titre-projets">
+      <h2 id="titre-projets">
+        Mes projets <span class="compte">{{ v.projets.length }}</span>
+      </h2>
+      <ul class="projets">
+        @for (p of v.projets; track p.id) {
+          <li [class.en-retard]="p.retards.length > 0">
+            <div class="titre">
+              <strong>{{ p.titre }}</strong>
+              <span class="meta">{{ p.filiere }} · {{ p.etudiants }}</span>
+            </div>
+            @if (p.jalons > 0) {
+              <div class="avancement">
+                <div
+                  class="barre"
+                  role="progressbar"
+                  aria-valuemin="0"
+                  [attr.aria-valuemax]="p.jalons"
+                  [attr.aria-valuenow]="p.valides"
+                  [attr.aria-label]="'Avancement de ' + p.titre"
+                >
+                  <span [style.width.%]="pourcentage(p.valides, p.jalons)"></span>
+                </div>
+                <span>{{ avancement(p.valides, p.jalons) }}</span>
+              </div>
+            } @else {
+              <p class="meta">Le calendrier des jalons n'est pas encore fixé.</p>
+            }
+            @if (p.retards.length > 0) {
+              <p class="retard">
+                <mat-icon aria-hidden="true">warning</mat-icon>
+                En retard : {{ p.retards.join(', ') }}
+              </p>
+            }
+            <p class="suivi">
+              @if (p.derniereReunion) {
+                Dernière réunion le {{ p.derniereReunion | date: 'd MMMM' }}
+              } @else {
+                Aucune réunion consignée
+              }
+              @if (p.tachesEnRetard > 0) {
+                ·
+                <span class="tache-retard"
+                  >{{ p.tachesEnRetard }} tâche{{ p.tachesEnRetard > 1 ? 's' : '' }} en retard</span
+                >
+              }
+              @if (p.aRelire > 0) {
+                · {{ p.aRelire }} version{{ p.aRelire > 1 ? 's' : '' }} à relire
+              }
+            </p>
+          </li>
+        }
+      </ul>
+      <div class="liens">
+        <a mat-button routerLink="/jalons">Voir les jalons</a>
+        <a mat-button routerLink="/reunions">Voir les réunions</a>
+      </div>
+    </section>
+  }
+}

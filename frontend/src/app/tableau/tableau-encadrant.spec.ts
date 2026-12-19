@@ -1,0 +1,166 @@
+import { registerLocaleData } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import localeFr from '@angular/common/locales/fr';
+import { LOCALE_ID } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { avancement, depuis, pourcentage, TableauEncadrantComponent } from './tableau-encadrant';
+import { TableauEncadrant } from './tableau-encadrant.api';
+
+registerLocaleData(localeFr);
+
+const URL = '/api/tableau-de-bord/encadrant';
+
+const tableau: TableauEncadrant = {
+  annee: '2026-2027',
+  projets: [
+    {
+      id: 1,
+      titre: "Supervision d'un réseau",
+      filiere: 'RT',
+      etudiants: 'Ali Haggar et Fatimé Ahmat',
+      valides: 1,
+      jalons: 5,
+      retards: ['Conception', 'Maquettes'],
+      derniereReunion: '2027-01-14',
+      tachesEnRetard: 2,
+      aRelire: 1,
+    },
+    {
+      id: 2,
+      titre: 'Annuaire du campus',
+      filiere: 'RT',
+      etudiants: 'Hassane Youssouf',
+      valides: 3,
+      jalons: 5,
+      retards: [],
+      derniereReunion: null,
+      tachesEnRetard: 0,
+      aRelire: 0,
+    },
+  ],
+  aRelire: [
+    {
+      livrableId: 7,
+      projetId: 1,
+      projet: "Supervision d'un réseau",
+      etudiants: 'Ali Haggar et Fatimé Ahmat',
+      jalon: 'Maquettes',
+      version: 1,
+      deposeLe: '2027-01-12T09:00:00Z',
+      jours: 3,
+      enRetard: true,
+    },
+  ],
+};
+
+describe('depuis, avancement, pourcentage', () => {
+  it('disent depuis quand la version attend et où en est le projet', () => {
+    expect([depuis(0), depuis(1), depuis(4)]).toEqual([
+      "déposé aujourd'hui",
+      'déposé hier',
+      'déposé il y a 4 jours',
+    ]);
+    expect(avancement(0, 5)).toBe('0 jalon validé sur 5');
+    expect(avancement(1, 5)).toBe('1 jalon validé sur 5');
+    expect(avancement(3, 5)).toBe('3 jalons validés sur 5');
+    expect([pourcentage(1, 3), pourcentage(5, 5), pourcentage(0, 0)]).toEqual([33, 100, 0]);
+  });
+});
+
+describe('TableauEncadrantComponent', () => {
+  let fixture: ComponentFixture<TableauEncadrantComponent>;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [TableauEncadrantComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCALE_ID, useValue: 'fr' },
+      ],
+    });
+    fixture = TestBed.createComponent(TableauEncadrantComponent);
+    http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => http.verify());
+
+  function charger(v: TableauEncadrant) {
+    http.expectOne(URL).flush(v);
+    fixture.detectChanges();
+  }
+
+  function el(selecteur: string): HTMLElement {
+    return fixture.nativeElement.querySelector(selecteur);
+  }
+
+  function texte(e: Element = fixture.nativeElement): string {
+    return (e.textContent ?? '').replace(/\s+/g, ' ');
+  }
+
+  it('montre les versions à relire et les projets avec leur avancement', () => {
+    charger(tableau);
+    expect(texte()).toContain('Année 2026-2027.');
+    const aRelire = el('.a-relire li');
+    expect(texte(aRelire)).toContain("Maquettes (v1) · Supervision d'un réseau");
+    expect(texte(aRelire)).toContain(
+      'Ali Haggar et Fatimé Ahmat, déposé il y a 3 jours (12 janvier)',
+    );
+    expect(texte(aRelire)).toContain('Déposé en retard');
+    expect(el('a[href="/jalons"]').textContent).toContain('Relire sur la page Jalons');
+
+    const projets = fixture.nativeElement.querySelectorAll('.projets li');
+    expect(projets).toHaveLength(2);
+    expect(projets[0].classList).toContain('en-retard');
+    expect(texte(projets[0])).toContain('1 jalon validé sur 5');
+    expect(texte(projets[0])).toContain('En retard : Conception, Maquettes');
+    expect(texte(projets[0])).toContain(
+      'Dernière réunion le 14 janvier · 2 tâches en retard · 1 version à relire',
+    );
+    expect(projets[0].querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe(
+      '1',
+    );
+    expect((projets[0].querySelector('.barre span') as HTMLElement).style.width).toBe('20%');
+    expect(projets[1].classList).not.toContain('en-retard');
+    expect(texte(projets[1])).toContain('3 jalons validés sur 5');
+    expect(texte(projets[1])).toContain('Aucune réunion consignée');
+    expect(projets[1].querySelector('.retard')).toBeNull();
+  });
+
+  it('dit quand rien ne reste à relire ou que le calendrier manque', () => {
+    charger({
+      ...tableau,
+      projets: [{ ...tableau.projets[1], jalons: 0, valides: 0 }],
+      aRelire: [],
+    });
+    expect(texte()).toContain("Aucune version n'attend votre relecture.");
+    expect(texte()).toContain("Le calendrier des jalons n'est pas encore fixé.");
+    expect(el('[role="progressbar"]')).toBeNull();
+  });
+
+  it("dit quand l'encadrant ne suit aucun projet", () => {
+    charger({ annee: '2026-2027', projets: [], aRelire: [] });
+    expect(texte()).toContain("Vous n'encadrez aucun projet cette année.");
+    expect(el('.projets')).toBeNull();
+  });
+
+  it('propose de réessayer en cas d’erreur', () => {
+    http
+      .expectOne(URL)
+      .flush(
+        { detail: "Aucune année universitaire n'est active." },
+        { status: 409, statusText: 'Conflit' },
+      );
+    fixture.detectChanges();
+    expect(el('[role="alert"]').textContent).toContain("Aucune année universitaire n'est active.");
+    (el('[role="alert"] button') as HTMLButtonElement).click();
+    charger(tableau);
+    expect(el('[role="alert"]')).toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('.projets li')).toHaveLength(2);
+  });
+});
