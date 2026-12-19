@@ -6,8 +6,9 @@ import java.util.List;
 
 import td.insta.pfe.livrable.StatutRelecture;
 import td.insta.pfe.reunion.ReunionDtos.TacheVue;
+import td.insta.pfe.utilisateur.Role;
 
-/** Les tableaux de bord de l'étudiant (US-34) et de l'encadrant (US-35). */
+/** Les tableaux de bord de l'étudiant (US-34), de l'encadrant (US-35) et de l'administrateur (US-37). */
 public final class TableauDtos {
 
     private TableauDtos() {
@@ -72,5 +73,36 @@ public final class TableauDtos {
 
     /** Projets en retard d'abord ; versions à relire de la plus ancienne à la plus récente. */
     public record TableauEncadrant(String annee, List<ProjetEncadre> projets, List<ARelire> aRelire) {
+    }
+
+    /**
+     * Comptes d'un rôle (US-37) : « actifs » et « desactives » ; parmi les actifs, ceux
+     * « connectesRecemment » (dans les {@link TableauAdministrateur#joursConnexion} derniers jours) et
+     * ceux « jamaisConnectes ».
+     */
+    public record ComptesRole(Role role, int actifs, int desactives, int connectesRecemment, int jamaisConnectes) {
+    }
+
+    /** Étudiants actifs d'une filière, avec les mêmes mesures de connexion que par rôle. */
+    public record ComptesFiliere(Long id, String code, String nom, boolean active, int etudiants,
+            int connectesRecemment, int jamaisConnectes) {
+    }
+
+    /** Un département : ses enseignants et responsables actifs, puis ses filières. */
+    public record ComptesDepartement(Long id, String code, String nom, boolean actif, int enseignants,
+            int responsables, List<ComptesFiliere> filieres) {
+    }
+
+    /** Ce qui s'est passé sur la plateforme pendant les {@link TableauAdministrateur#joursActivite} derniers jours. */
+    public record Activite(int sujetsSoumis, int livrablesDeposes, int relectures, int reunions,
+            int nouveauxComptes) {
+    }
+
+    /**
+     * Tableau de bord d'utilisation de l'administrateur (US-37). Les départements et filières
+     * désactivés n'apparaissent que s'ils comptent encore des comptes actifs.
+     */
+    public record TableauAdministrateur(int comptesActifs, int joursConnexion, List<ComptesRole> roles,
+            List<ComptesDepartement> departements, int joursActivite, Activite activite) {
     }
 }

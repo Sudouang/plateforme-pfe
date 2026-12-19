@@ -3,19 +3,26 @@ import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { AuthService } from '../core/auth/auth.service';
 import { SanteService } from '../core/sante.service';
+import { TableauAdministrateurComponent } from '../tableau/tableau-administrateur';
 import { TableauEncadrantComponent } from '../tableau/tableau-encadrant';
 import { TableauEtudiantComponent } from '../tableau/tableau-etudiant';
 
 type EtatApi = 'verification' | 'disponible' | 'indisponible';
 
 /**
- * Page d'accueil : le tableau de bord de l'étudiant (US-34) ou de l'encadrant (US-35 : enseignant,
- * responsable de filière, encadrant externe) ; pour l'administrateur, en attendant son tableau de
- * bord, un message de bienvenue qui vérifie que l'API répond.
+ * Page d'accueil : le tableau de bord de l'étudiant (US-34), de l'encadrant (US-35 : enseignant,
+ * responsable de filière, encadrant externe) ou de l'administrateur (US-37) ; à défaut, un message
+ * de bienvenue qui vérifie que l'API répond.
  */
 @Component({
   selector: 'app-accueil',
-  imports: [MatCardModule, MatIconModule, TableauEncadrantComponent, TableauEtudiantComponent],
+  imports: [
+    MatCardModule,
+    MatIconModule,
+    TableauAdministrateurComponent,
+    TableauEncadrantComponent,
+    TableauEtudiantComponent,
+  ],
   templateUrl: './accueil.html',
   styleUrl: './accueil.scss',
 })
@@ -30,9 +37,10 @@ export class Accueil implements OnInit {
     'RESPONSABLE',
     'ENCADRANT_EXTERNE',
   );
+  protected readonly estAdministrateur = this.auth.aLeRole('ADMINISTRATEUR');
 
   ngOnInit(): void {
-    if (this.estEtudiant || this.estEncadrant) {
+    if (this.estEtudiant || this.estEncadrant || this.estAdministrateur) {
       return;
     }
     this.sante.verifier().subscribe({
