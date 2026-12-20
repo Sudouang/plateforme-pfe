@@ -1,0 +1,68 @@
+// Styles communs aux formulaires des pages publiques (US-65) : connexion, mot de passe oublié
+// et choix du mot de passe, tous placés dans <app-cadre-connexion>.
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+h1 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+}
+
+.sous-titre {
+  margin: 6px 0 20px;
+  color: var(--pfe-texte-secondaire);
+  line-height: 1.5;
+}
+
+.message {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+
+  &.erreur {
+    background: var(--pfe-danger-fond);
+    color: var(--pfe-danger);
+  }
+
+  &.succes {
+    background: var(--pfe-succes-fond);
+    color: var(--pfe-succes);
+  }
+
+  &.info {
+    background: var(--pfe-accent-fond);
+    color: var(--pfe-texte);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pfe-accent);
+    outline-offset: 2px;
+  }
+}
+
+.valider {
+  height: 48px;
+  margin-top: 8px;
+}
+
+a {
+  font-size: 14px;
+  color: var(--pfe-accent-fort);
+
+  &:focus-visible {
+    outline: 2px solid var(--pfe-accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.retour {
+  margin-top: 20px;
+  align-self: center;
+}

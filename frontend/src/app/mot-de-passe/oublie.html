@@ -1,10 +1,5 @@
-<div class="page">
-  <div class="marque">
-    <div class="logo">PFE</div>
-    <strong>INSTA · Plateforme PFE</strong>
-  </div>
-
-  <form class="carte" [formGroup]="formulaire" (ngSubmit)="envoyer()" novalidate>
+<app-cadre-connexion>
+  <form #form [formGroup]="formulaire" (ngSubmit)="envoyer()" novalidate>
     <h1>Mot de passe oublié</h1>
 
     @if (envoye()) {
@@ -23,7 +18,7 @@
       </p>
 
       @if (erreur(); as message) {
-        <p class="message erreur" role="alert">{{ message }}</p>
+        <p #alerte class="message erreur" role="alert" tabindex="-1">{{ message }}</p>
       }
 
       <mat-form-field appearance="outline">
@@ -47,4 +42,4 @@
 
     <a class="retour" routerLink="/connexion">Retour à la connexion</a>
   </form>
-</div>
+</app-cadre-connexion>

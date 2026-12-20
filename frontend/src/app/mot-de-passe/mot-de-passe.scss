@@ -1,96 +1,31 @@
-.page {
-  min-height: 100vh;
-  box-sizing: border-box;
-  padding: 48px 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  background: var(--pfe-surface-sourdine);
-}
-
-.marque {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--pfe-marque);
-
-  .logo {
-    width: 40px;
-    height: 40px;
-    border-radius: 9px;
-    background: var(--pfe-marque);
-    color: var(--pfe-texte-inverse);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 14px;
-  }
-}
-
-.carte {
-  width: 100%;
-  max-width: 440px;
-  box-sizing: border-box;
-  padding: 36px 40px;
-  background: var(--pfe-surface-carte);
-  border-radius: 16px;
-  box-shadow: var(--pfe-ombre-carte);
-  display: flex;
-  flex-direction: column;
-
-  h1 {
-    margin: 0;
-    font-size: 24px;
-  }
-}
-
-.sous-titre {
-  margin: 6px 0 20px;
-  color: var(--pfe-texte-secondaire);
-  line-height: 1.5;
-}
-
-.message {
-  margin: 0 0 16px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-size: 14px;
-  line-height: 1.5;
-
-  &.erreur {
-    background: var(--pfe-danger-fond);
-    color: var(--pfe-danger);
-  }
-
-  &.succes {
-    background: var(--pfe-succes-fond);
-    color: var(--pfe-succes);
-  }
-}
-
+// Règles du mot de passe (US-65) : une icône et un texte disent si chacune est respectée,
+// la couleur ne fait que le souligner (BNF-07).
 .regles {
   margin: -4px 0 16px;
-  padding-left: 18px;
+  padding: 0;
+  list-style: none;
   font-size: 13px;
-  color: var(--pfe-texte);
   line-height: 1.6;
+  color: var(--pfe-texte);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  mat-icon {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: var(--pfe-texte-discret);
+  }
 
   .ok {
     color: var(--pfe-succes);
+
+    mat-icon {
+      color: var(--pfe-succes);
+    }
   }
-}
-
-.valider {
-  height: 48px;
-  margin-top: 4px;
-}
-
-.retour {
-  margin-top: 20px;
-  font-size: 14px;
-  color: var(--pfe-accent);
-  align-self: center;
 }

@@ -1,10 +1,5 @@
-<div class="page">
-  <div class="marque">
-    <div class="logo">PFE</div>
-    <strong>INSTA · Plateforme PFE</strong>
-  </div>
-
-  <form class="carte" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+<app-cadre-connexion>
+  <form #form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
     <h1>Choisir mon mot de passe</h1>
 
     @if (lienAbsent) {
@@ -16,7 +11,7 @@
       <p class="sous-titre">Ce mot de passe vous servira à vous connecter à la plateforme.</p>
 
       @if (erreur(); as message) {
-        <p class="message erreur" role="alert">
+        <p #alerte class="message erreur" role="alert" tabindex="-1">
           {{ message }}
           @if (message.includes('nouveau')) {
             <br /><a routerLink="/mot-de-passe/oublie">Demander un nouveau lien</a>
@@ -51,8 +46,18 @@
       </mat-form-field>
 
       <ul class="regles" aria-label="Règles du mot de passe">
-        <li [class.ok]="longueurOk()">10 caractères au moins</li>
-        <li [class.ok]="lettreEtChiffreOk()">au moins une lettre et un chiffre</li>
+        <li [class.ok]="longueurOk()">
+          <mat-icon aria-hidden="true">{{ longueurOk() ? 'check_circle' : 'cancel' }}</mat-icon>
+          10 caractères au moins
+          <span class="cdk-visually-hidden">{{ etatRegle(longueurOk()) }}</span>
+        </li>
+        <li [class.ok]="lettreEtChiffreOk()">
+          <mat-icon aria-hidden="true">{{
+            lettreEtChiffreOk() ? 'check_circle' : 'cancel'
+          }}</mat-icon>
+          au moins une lettre et un chiffre
+          <span class="cdk-visually-hidden">{{ etatRegle(lettreEtChiffreOk()) }}</span>
+        </li>
       </ul>
 
       <mat-form-field appearance="outline">
@@ -62,14 +67,14 @@
           [type]="masquer() ? 'password' : 'text'"
           formControlName="confirmation"
           autocomplete="new-password"
+          [errorStateMatcher]="confirmationEnErreur"
         />
         @if (formulaire.controls.confirmation.hasError('required')) {
           <mat-error>Saisissez-le une seconde fois.</mat-error>
+        } @else if (formulaire.hasError('differents')) {
+          <mat-error>Les deux saisies ne sont pas identiques.</mat-error>
         }
       </mat-form-field>
-      @if (formulaire.hasError('differents') && formulaire.controls.confirmation.touched) {
-        <p class="message erreur" role="alert">Les deux saisies ne sont pas identiques.</p>
-      }
 
       <button mat-flat-button type="submit" class="valider" [disabled]="enCours()">
         @if (enCours()) {
@@ -81,4 +86,4 @@
       <a class="retour" routerLink="/connexion">Retour à la connexion</a>
     }
   </form>
-</div>
+</app-cadre-connexion>

@@ -1,0 +1,124 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.presentation {
+  flex: 1 1 420px;
+  box-sizing: border-box;
+  padding: 64px 56px;
+  background: var(--pfe-marque);
+  color: var(--pfe-texte-inverse);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+}
+
+.marque {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  div:last-child {
+    display: flex;
+    flex-direction: column;
+  }
+
+  strong {
+    font-size: 18px;
+  }
+
+  span {
+    font-size: 13px;
+    color: var(--pfe-marque-texte);
+  }
+}
+
+.logo {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--pfe-rayon-moyen);
+  background: var(--pfe-surface-carte);
+  color: var(--pfe-marque);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.accroche {
+  max-width: 460px;
+}
+
+.titre-plateforme {
+  margin: 0 0 20px;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.description {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--pfe-marque-texte);
+}
+
+.annee {
+  font-size: 13px;
+  color: var(--pfe-marque-texte);
+}
+
+.zone-formulaire {
+  flex: 1 1 420px;
+  box-sizing: border-box;
+  padding: 48px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pfe-surface-page);
+}
+
+.carte {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  padding: 40px;
+  background: var(--pfe-surface-carte);
+  border-radius: 16px;
+  box-shadow: var(--pfe-ombre-carte);
+}
+
+// Mobile (360 px) : le panneau devient un bandeau, la carte prend toute la largeur.
+@media (max-width: 720px) {
+  .presentation {
+    flex-basis: 100%;
+    padding: 20px 24px;
+    gap: 12px;
+  }
+
+  .accroche {
+    max-width: none;
+  }
+
+  .titre-plateforme {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .description {
+    display: none;
+  }
+
+  .zone-formulaire {
+    align-items: flex-start;
+    padding: 24px 16px;
+  }
+
+  .carte {
+    padding: 28px 20px;
+  }
+}
