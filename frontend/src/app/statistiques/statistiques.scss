@@ -16,19 +16,6 @@ h3 {
   padding: 0 16px 16px;
 }
 
-app-carte-indicateur .barre {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--pfe-neutre-fond);
-  overflow: hidden;
-
-  .rempli {
-    height: 100%;
-    border-radius: 4px;
-    background: var(--pfe-succes);
-  }
-}
-
 .vide {
   padding: 0 16px 16px;
   text-align: left;
@@ -51,16 +38,8 @@ app-carte-indicateur .barre {
   gap: 8px;
   min-width: 160px;
 
-  .piste {
+  app-barre-progression {
     flex: 1;
-    height: 8px;
-  }
-
-  .rempli {
-    display: block;
-    height: 100%;
-    border-radius: 4px;
-    background: var(--pfe-donnees-1);
   }
 
   .valeur {

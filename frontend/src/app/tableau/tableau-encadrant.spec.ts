@@ -5,7 +5,12 @@ import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { avancement, depuis, pourcentage, TableauEncadrantComponent } from './tableau-encadrant';
+import {
+  avancement,
+  depuis,
+  indicateursEncadrant,
+  TableauEncadrantComponent,
+} from './tableau-encadrant';
 import { TableauEncadrant } from './tableau-encadrant.api';
 
 registerLocaleData(localeFr);
@@ -55,7 +60,7 @@ const tableau: TableauEncadrant = {
   ],
 };
 
-describe('depuis, avancement, pourcentage', () => {
+describe('depuis, avancement, indicateursEncadrant', () => {
   it('disent depuis quand la version attend et où en est le projet', () => {
     expect([depuis(0), depuis(1), depuis(4)]).toEqual([
       "déposé aujourd'hui",
@@ -65,7 +70,22 @@ describe('depuis, avancement, pourcentage', () => {
     expect(avancement(0, 5)).toBe('0 jalon validé sur 5');
     expect(avancement(1, 5)).toBe('1 jalon validé sur 5');
     expect(avancement(3, 5)).toBe('3 jalons validés sur 5');
-    expect([pourcentage(1, 3), pourcentage(5, 5), pourcentage(0, 0)]).toEqual([33, 100, 0]);
+  });
+
+  it('comptent seulement ce que l’API fournit : projets, versions à relire, retards', () => {
+    const valeurs = (v: TableauEncadrant) =>
+      indicateursEncadrant(v).map((i) => [i.libelle, i.valeur, i.detail]);
+    expect(valeurs(tableau)).toEqual([
+      ['Projets encadrés', 2, null],
+      ['Versions à relire', 1, 'dont 1 déposée en retard'],
+      ['Projets en retard', 1, 'sur 2, au moins un jalon en retard'],
+    ]);
+    const calme = { ...tableau, projets: [tableau.projets[1]], aRelire: [] };
+    expect(valeurs(calme)).toEqual([
+      ['Projets encadrés', 1, null],
+      ['Versions à relire', 0, null],
+      ['Projets en retard', 0, 'aucun jalon en retard'],
+    ]);
   });
 });
 
@@ -127,14 +147,31 @@ describe('TableauEncadrantComponent', () => {
     expect(texte(projets[0])).toContain(
       'Dernière réunion le 14 janvier · 2 tâches en retard · 1 version à relire',
     );
-    expect(projets[0].querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe(
-      '1',
-    );
-    expect((projets[0].querySelector('.barre span') as HTMLElement).style.width).toBe('20%');
+    const barre = projets[0].querySelector('[role="progressbar"]');
+    expect(barre.getAttribute('aria-valuenow')).toBe('1');
+    expect(barre.getAttribute('aria-valuemax')).toBe('5');
+    expect(barre.getAttribute('aria-valuetext')).toBe('1 jalon validé sur 5');
+    expect((projets[0].querySelector('.rempli') as HTMLElement).style.width).toBe('20%');
     expect(projets[1].classList).not.toContain('en-retard');
     expect(texte(projets[1])).toContain('3 jalons validés sur 5');
     expect(texte(projets[1])).toContain('Aucune réunion consignée');
     expect(projets[1].querySelector('.retard')).toBeNull();
+  });
+
+  it('résume le tableau en cartes indicateurs (US-66)', () => {
+    charger(tableau);
+    const cartes = Array.from(
+      fixture.nativeElement.querySelectorAll('.chiffres app-carte-indicateur'),
+    ) as HTMLElement[];
+    expect(cartes.map((c) => texte(c.querySelector('.libelle')!))).toEqual([
+      'Projets encadrés',
+      'Versions à relire',
+      'Projets en retard',
+    ]);
+    expect(cartes.map((c) => texte(c.querySelector('.valeur')!))).toEqual(['2', '1', '1']);
+    expect(texte(cartes[2])).toContain('au moins un jalon en retard');
+    // Un enseignant qui n'est pas responsable n'a pas de lien vers les statistiques.
+    expect(el('a[href="/statistiques"]')).toBeNull();
   });
 
   it('dit quand rien ne reste à relire ou que le calendrier manque', () => {
@@ -155,6 +192,7 @@ describe('TableauEncadrantComponent', () => {
     charger({ annee: '2026-2027', projets: [], aRelire: [] });
     expect(texte()).toContain("Vous n'encadrez aucun projet cette année.");
     expect(el('.projets')).toBeNull();
+    expect(el('.chiffres')).toBeNull();
   });
 
   it('propose de réessayer en cas d’erreur', () => {
@@ -170,5 +208,41 @@ describe('TableauEncadrantComponent', () => {
     charger(tableau);
     expect(el('[role="alert"]')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('.projets li')).toHaveLength(2);
+  });
+});
+
+describe('TableauEncadrantComponent, pour un responsable de filière', () => {
+  beforeEach(() => {
+    // Règle de l'US-35 : le responsable reçoit le tableau de bord de l'encadrant.
+    sessionStorage.setItem(
+      'pfe.session',
+      JSON.stringify({
+        jeton: 'jeton',
+        expiration: new Date(Date.now() + 3_600_000).toISOString(),
+        utilisateur: {
+          id: 4,
+          nom: 'Abakar',
+          prenom: 'Abdel',
+          email: 'abdel.abakar@insta.example',
+          role: 'RESPONSABLE',
+        },
+      }),
+    );
+    TestBed.configureTestingModule({
+      imports: [TableauEncadrantComponent],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  afterEach(() => sessionStorage.clear());
+
+  it('ajoute un lien vers les statistiques de sa filière', () => {
+    const fixture = TestBed.createComponent(TableauEncadrantComponent);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(URL).flush(tableau);
+    fixture.detectChanges();
+    const lien: HTMLElement = fixture.nativeElement.querySelector('a[href="/statistiques"]');
+    expect(lien.textContent).toContain('Statistiques de ma filière');
+    expect(fixture.nativeElement.querySelector('h1').textContent).toContain('Bonjour Abdel');
   });
 });

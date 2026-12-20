@@ -8,6 +8,9 @@
       }
     </p>
   </div>
+  @if (estResponsable) {
+    <a mat-stroked-button routerLink="/statistiques">Statistiques de ma filière</a>
+  }
 </div>
 
 @if (erreur(); as message) {
@@ -26,6 +29,17 @@
       </app-etat-vide>
     </section>
   } @else {
+    <div class="chiffres">
+      @for (i of indicateurs(v); track i.libelle) {
+        <app-carte-indicateur
+          [libelle]="i.libelle"
+          [valeur]="i.valeur"
+          [detail]="i.detail"
+          [icone]="i.icone"
+        />
+      }
+    </div>
+
     <section class="carte" aria-labelledby="titre-relire">
       <app-en-tete-carte
         titre="À relire"
@@ -72,19 +86,13 @@
               <span class="meta">{{ p.filiere }} · {{ p.etudiants }}</span>
             </div>
             @if (p.jalons > 0) {
-              <div class="avancement">
-                <div
-                  class="barre"
-                  role="progressbar"
-                  aria-valuemin="0"
-                  [attr.aria-valuemax]="p.jalons"
-                  [attr.aria-valuenow]="p.valides"
-                  [attr.aria-label]="'Avancement de ' + p.titre"
-                >
-                  <span [style.width.%]="pourcentage(p.valides, p.jalons)"></span>
-                </div>
-                <span>{{ avancement(p.valides, p.jalons) }}</span>
-              </div>
+              <app-barre-progression
+                class="avancement"
+                [valeur]="p.valides"
+                [max]="p.jalons"
+                [libelle]="'Avancement de ' + p.titre"
+                [texte]="avancement(p.valides, p.jalons)"
+              />
             } @else {
               <p class="meta">Le calendrier des jalons n'est pas encore fixé.</p>
             }

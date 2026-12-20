@@ -33,16 +33,10 @@
           icone="trending_up"
         >
           @if (f.affectation.pourcentage !== null) {
-            <div
-              class="barre"
-              role="progressbar"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-valuenow]="f.affectation.pourcentage"
-              [attr.aria-label]="'Étudiants affectés en ' + f.code"
-            >
-              <div class="rempli" [style.width.%]="f.affectation.pourcentage"></div>
-            </div>
+            <app-barre-progression
+              [valeur]="f.affectation.pourcentage"
+              [libelle]="'Étudiants affectés en ' + f.code"
+            />
           }
         </app-carte-indicateur>
         <app-carte-indicateur
@@ -88,9 +82,12 @@
                   <td class="nombre">{{ d.sujets }}</td>
                   <td>
                     <span class="demande">
-                      <span class="piste" aria-hidden="true">
-                        <span class="rempli" [style.width.%]="largeur(d, f.domaines)"></span>
-                      </span>
+                      <app-barre-progression
+                        [valeur]="d.voeux"
+                        [max]="maxVoeux(f.domaines)"
+                        ton="donnees"
+                        decoratif
+                      />
                       <span class="valeur">{{ d.voeux }}</span>
                     </span>
                   </td>

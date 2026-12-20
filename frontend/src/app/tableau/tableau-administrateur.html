@@ -18,14 +18,11 @@
       [titre]="'Activité des ' + v.joursActivite + ' derniers jours'"
       idTitre="titre-activite"
     />
-    <ul class="activite">
+    <div class="chiffres activite">
       @for (c of chiffresActivite(v.activite); track c.libelle) {
-        <li>
-          <strong>{{ c.valeur }}</strong>
-          <span>{{ c.libelle }}</span>
-        </li>
+        <app-carte-indicateur [libelle]="c.libelle" [valeur]="c.valeur" [icone]="c.icone" />
       }
-    </ul>
+    </div>
   </section>
 
   <section class="carte" aria-labelledby="titre-roles">

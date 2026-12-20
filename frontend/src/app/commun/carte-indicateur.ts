@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 
+/** Les entrées d'une carte indicateur, pour les tableaux de bord qui en construisent une liste (US-66). */
+export interface Indicateur {
+  libelle: string;
+  valeur: string | number;
+  detail: string | null;
+  icone: string;
+}
+
 /**
  * Carte indicateur (US-64), reprise de la maquette Figma « V2 – unifiée » : un libellé, une valeur
  * mise en avant, un détail facultatif et une icône décorative facultative. Un contenu projeté

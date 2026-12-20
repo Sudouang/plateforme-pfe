@@ -1,0 +1,32 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: var(--pfe-espace-2);
+  min-width: 0;
+}
+
+.piste {
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--pfe-neutre-fond);
+}
+
+.rempli {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--pfe-succes);
+}
+
+:host(.ton-donnees) .rempli {
+  background: var(--pfe-donnees-1);
+}
+
+.texte {
+  flex: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--pfe-texte-secondaire);
+}
