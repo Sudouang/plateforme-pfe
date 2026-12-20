@@ -59,7 +59,9 @@
           matSuffix
           type="button"
           (click)="masquerMotDePasse.set(!masquerMotDePasse())"
-          [attr.aria-label]="masquerMotDePasse() ? 'Afficher le mot de passe' : 'Masquer le mot de passe'"
+          [attr.aria-label]="
+            masquerMotDePasse() ? 'Afficher le mot de passe' : 'Masquer le mot de passe'
+          "
         >
           <mat-icon>{{ masquerMotDePasse() ? 'visibility' : 'visibility_off' }}</mat-icon>
         </button>
@@ -72,15 +74,15 @@
 
       <button mat-flat-button type="submit" class="valider" [disabled]="enCours()">
         @if (enCours()) {
-          <mat-progress-spinner mode="indeterminate" diameter="20" />
+          <app-chargement libelle="Connexion en cours…" compact />
         } @else {
           Se connecter
         }
       </button>
 
       <p class="aide">
-        Les comptes sont créés par l'administration : vous recevez un e-mail pour choisir
-        votre mot de passe. Pas encore de compte ? Contactez le service de scolarité.
+        Les comptes sont créés par l'administration : vous recevez un e-mail pour choisir votre mot
+        de passe. Pas encore de compte ? Contactez le service de scolarité.
       </p>
     </form>
   </section>

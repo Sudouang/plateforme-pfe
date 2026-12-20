@@ -6,7 +6,13 @@ import { of } from 'rxjs';
 import { Structure } from './structure';
 import { Departement, Filiere } from './structure.api';
 
-const gi: Departement = { id: 1, code: 'GI', nom: 'Génie informatique', actif: true, nombreFilieres: 2 };
+const gi: Departement = {
+  id: 1,
+  code: 'GI',
+  nom: 'Génie informatique',
+  actif: true,
+  nombreFilieres: 2,
+};
 const gc: Departement = { id: 2, code: 'GC', nom: 'Génie civil', actif: true, nombreFilieres: 0 };
 const gl: Filiere = {
   id: 10,
@@ -18,7 +24,14 @@ const gl: Filiere = {
   responsable: { id: 5, nom: 'Brahim', prenom: 'Ousmane', email: 'o@insta.td' },
   actif: true,
 };
-const rt: Filiere = { ...gl, id: 11, code: 'RT', nom: 'Réseaux et télécoms', responsable: null, actif: false };
+const rt: Filiere = {
+  ...gl,
+  id: 11,
+  code: 'RT',
+  nom: 'Réseaux et télécoms',
+  responsable: null,
+  actif: false,
+};
 
 describe('Structure (départements et filières)', () => {
   let http: HttpTestingController;
@@ -48,7 +61,7 @@ describe('Structure (départements et filières)', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
 
-    expect(el.querySelectorAll('.chiffre strong')[2].textContent).toBe('1'); // filières actives
+    expect(el.querySelectorAll('app-carte-indicateur .valeur')[2].textContent).toBe('1'); // filières actives
     expect(el.textContent).toContain('Génie civil');
     expect(el.textContent).toContain('Ousmane Brahim');
     expect(el.textContent).toContain('À désigner');
@@ -60,7 +73,9 @@ describe('Structure (départements et filières)', () => {
     repondre([], []);
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Aucun département. Commencez par en créer un.');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Aucun département. Commencez par en créer un.',
+    );
   });
 
   it('réactive une filière puis recharge les listes', async () => {

@@ -19,6 +19,7 @@ import {
 } from 'rxjs';
 import { messageErreurApi } from '../admin/messages';
 import { Catalogue as Reponse, FiltresCatalogue, SujetsApi } from './sujets.api';
+import { EtatVide } from '../commun/etat-vide';
 
 /** Délai après la dernière frappe avant de relancer la recherche par mot-clé. */
 export const DELAI_RECHERCHE_MS = 300;
@@ -37,6 +38,7 @@ export const DELAI_RECHERCHE_MS = 300;
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    EtatVide,
   ],
   templateUrl: './catalogue.html',
   styleUrls: ['../admin/structure/structure.scss', './sujets.scss', './catalogue.scss'],

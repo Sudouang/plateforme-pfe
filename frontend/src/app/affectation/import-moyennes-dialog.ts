@@ -3,9 +3,9 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { messageErreurApi } from '../admin/messages';
 import { AffectationApi, RapportMoyennes } from './affectation.api';
+import { Chargement } from '../commun/chargement';
 
 export interface DonneesImportMoyennes {
   filiereId: number;
@@ -19,7 +19,7 @@ export interface DonneesImportMoyennes {
  */
 @Component({
   selector: 'app-import-moyennes-dialog',
-  imports: [DecimalPipe, MatButtonModule, MatDialogModule, MatIconModule, MatProgressBarModule],
+  imports: [DecimalPipe, MatButtonModule, MatDialogModule, MatIconModule, Chargement],
   templateUrl: './import-moyennes-dialog.html',
   styleUrls: ['../admin/structure/dialogues.scss', '../admin/comptes/import-dialog.scss'],
 })

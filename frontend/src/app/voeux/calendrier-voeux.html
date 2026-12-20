@@ -19,7 +19,7 @@
 
 @if (calendriers(); as c) {
   <section class="bloc" aria-labelledby="titre-calendrier">
-    <h2 id="titre-calendrier">Filières</h2>
+    <app-en-tete-carte titre="Filières" idTitre="titre-calendrier" />
     <div class="defilement">
       <table class="tableau">
         <thead>
@@ -55,11 +55,11 @@
               </td>
               <td>
                 @if (f.dateLimite === null) {
-                  <span class="statut off">Pas encore ouverts</span>
+                  <app-etiquette>Pas encore ouverts</app-etiquette>
                 } @else if (f.ouverts) {
-                  <span class="statut">Ouverts</span>
+                  <app-etiquette etat="succes">Ouverts</app-etiquette>
                 } @else {
-                  <span class="statut off">Clos</span>
+                  <app-etiquette>Clos</app-etiquette>
                 }
               </td>
               <td>{{ f.groupesAvecVoeux }}</td>
@@ -77,7 +77,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="5" class="vide">Aucune filière active.</td>
+              <td colspan="5"><app-etat-vide compact>Aucune filière active.</app-etat-vide></td>
             </tr>
           }
         </tbody>

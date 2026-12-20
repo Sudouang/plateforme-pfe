@@ -1,5 +1,8 @@
 <div class="page">
-  <div class="marque"><div class="logo">PFE</div><strong>INSTA · Plateforme PFE</strong></div>
+  <div class="marque">
+    <div class="logo">PFE</div>
+    <strong>INSTA · Plateforme PFE</strong>
+  </div>
 
   <form class="carte" [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
     <h1>Choisir mon mot de passe</h1>
@@ -70,7 +73,7 @@
 
       <button mat-flat-button type="submit" class="valider" [disabled]="enCours()">
         @if (enCours()) {
-          <mat-progress-spinner mode="indeterminate" diameter="20" />
+          <app-chargement libelle="Enregistrement en cours…" compact />
         } @else {
           Enregistrer
         }

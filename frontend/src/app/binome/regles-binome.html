@@ -19,7 +19,7 @@
 
 @if (regles(); as r) {
   <section class="bloc" aria-labelledby="titre-regles">
-    <h2 id="titre-regles">Filières</h2>
+    <app-en-tete-carte titre="Filières" idTitre="titre-regles" />
     <div class="defilement">
       <table class="tableau">
         <thead>
@@ -39,9 +39,9 @@
               </th>
               <td>
                 @if (f.binomesAutorises) {
-                  <span class="statut">Autorisés</span>
+                  <app-etiquette etat="succes">Autorisés</app-etiquette>
                 } @else {
-                  <span class="statut off">Interdits</span>
+                  <app-etiquette>Interdits</app-etiquette>
                   <span class="decision"
                     >par {{ f.decideur }}, le {{ f.dateDecision | date: 'd MMMM y' }}</span
                   >
@@ -75,7 +75,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="5" class="vide">Aucune filière active.</td>
+              <td colspan="5"><app-etat-vide compact>Aucune filière active.</app-etat-vide></td>
             </tr>
           }
         </tbody>

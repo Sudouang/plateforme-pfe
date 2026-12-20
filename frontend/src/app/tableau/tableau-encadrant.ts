@@ -6,6 +6,9 @@ import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { AuthService } from '../core/auth/auth.service';
 import { TableauEncadrant as Vue, TableauEncadrantApi } from './tableau-encadrant.api';
+import { Etiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /** « déposé aujourd'hui », « déposé hier », « déposé il y a 3 jours ». */
 export function depuis(jours: number): string {
@@ -32,7 +35,7 @@ export function pourcentage(valides: number, jalons: number): number {
  */
 @Component({
   selector: 'app-tableau-encadrant',
-  imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink],
+  imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink, Etiquette, EnTeteCarte, EtatVide],
   templateUrl: './tableau-encadrant.html',
   styleUrls: [
     '../admin/structure/structure.scss',

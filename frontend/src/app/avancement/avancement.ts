@@ -6,6 +6,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { Avancement as Vue, AvancementApi, EtatJalon, ProjetAvancement } from './avancement.api';
+import { Etiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /** Libellé d'une case du tableau : l'état de la dernière version, ou ce qui manque. */
 export function libelleEtat(e: EtatJalon): string {
@@ -34,7 +37,16 @@ export function compte(n: number, mot: string): string {
  */
 @Component({
   selector: 'app-avancement',
-  imports: [DatePipe, MatButtonModule, MatCheckboxModule, MatIconModule, RouterLink],
+  imports: [
+    DatePipe,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatIconModule,
+    RouterLink,
+    Etiquette,
+    EnTeteCarte,
+    EtatVide,
+  ],
   templateUrl: './avancement.html',
   styleUrls: ['../admin/structure/structure.scss', './avancement.scss'],
 })

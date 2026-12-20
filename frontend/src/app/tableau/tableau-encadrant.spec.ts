@@ -111,7 +111,12 @@ describe('TableauEncadrantComponent', () => {
     expect(texte(aRelire)).toContain(
       'Ali Haggar et Fatimé Ahmat, déposé il y a 3 jours (12 janvier)',
     );
-    expect(texte(aRelire)).toContain('Déposé en retard');
+    expect(aRelire.querySelector('app-etiquette[data-etat="attention"]')?.textContent).toContain(
+      'Déposé en retard',
+    );
+    // US-64 : les en-têtes de carte portent le nombre de versions et de projets.
+    expect(el('#titre-relire .compteur').textContent).toBe('1');
+    expect(el('#titre-projets .compteur').textContent).toBe('2');
     expect(el('a[href="/jalons"]').textContent).toContain('Relire sur la page Jalons');
 
     const projets = fixture.nativeElement.querySelectorAll('.projets li');
@@ -138,7 +143,10 @@ describe('TableauEncadrantComponent', () => {
       projets: [{ ...tableau.projets[1], jalons: 0, valides: 0 }],
       aRelire: [],
     });
-    expect(texte()).toContain("Aucune version n'attend votre relecture.");
+    expect(el('section[aria-labelledby="titre-relire"] app-etat-vide').textContent).toContain(
+      "Aucune version n'attend votre relecture.",
+    );
+    expect(el('#titre-relire .compteur')).toBeNull();
     expect(texte()).toContain("Le calendrier des jalons n'est pas encore fixé.");
     expect(el('[role="progressbar"]')).toBeNull();
   });

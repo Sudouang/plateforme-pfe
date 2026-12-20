@@ -6,6 +6,9 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { Jalons, JalonsFiliere, JalonsApi, LigneJalon, MAX_JALONS } from './jalons.api';
+import { Etiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /** Un jalon en cours de saisie ; « cle » le distingue dans la liste, même sans id. */
 export interface Brouillon {
@@ -74,7 +77,7 @@ export function probleme(
  */
 @Component({
   selector: 'app-jalons-filieres',
-  imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink],
+  imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink, Etiquette, EnTeteCarte, EtatVide],
   templateUrl: './jalons-filieres.html',
   styleUrls: ['../admin/structure/structure.scss', './jalons-filieres.scss'],
 })

@@ -18,7 +18,7 @@
 
 @if (etat(); as e) {
   <section class="bloc carte" aria-labelledby="titre-groupe">
-    <h2 id="titre-groupe">Mon groupe</h2>
+    <app-en-tete-carte titre="Mon groupe" idTitre="titre-groupe" />
     @if (e.complet) {
       <p class="membres">
         <mat-icon aria-hidden="true">group</mat-icon>
@@ -100,7 +100,7 @@
   </section>
 
   <section class="bloc carte" aria-labelledby="titre-recues">
-    <h2 id="titre-recues">Invitations reçues</h2>
+    <app-en-tete-carte titre="Invitations reçues" idTitre="titre-recues" />
     @for (i of e.invitationsRecues; track i.id) {
       <div class="recue">
         <p>
@@ -147,7 +147,7 @@
         }
       </div>
     } @empty {
-      <p class="vide">Aucune invitation reçue.</p>
+      <app-etat-vide icone="mail">Aucune invitation reçue.</app-etat-vide>
     }
   </section>
 }

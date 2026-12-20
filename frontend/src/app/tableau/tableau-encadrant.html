@@ -19,20 +19,19 @@
 @if (vue(); as v) {
   @if (v.projets.length === 0) {
     <section class="carte" aria-labelledby="titre-aucun">
-      <h2 id="titre-aucun">Aucun projet encadré</h2>
-      <p class="vide">
+      <app-en-tete-carte titre="Aucun projet encadré" idTitre="titre-aucun" />
+      <app-etat-vide icone="assignment_turned_in">
         Vous n'encadrez aucun projet cette année. Vos projets apparaîtront ici une fois
         l'affectation des sujets publiée.
-      </p>
+      </app-etat-vide>
     </section>
   } @else {
     <section class="carte" aria-labelledby="titre-relire">
-      <h2 id="titre-relire">
-        À relire
-        @if (v.aRelire.length > 0) {
-          <span class="compte">{{ v.aRelire.length }}</span>
-        }
-      </h2>
+      <app-en-tete-carte
+        titre="À relire"
+        idTitre="titre-relire"
+        [compteur]="v.aRelire.length > 0 ? v.aRelire.length : null"
+      />
       @if (v.aRelire.length > 0) {
         <ul class="a-relire">
           @for (l of v.aRelire; track l.livrableId) {
@@ -48,21 +47,23 @@
                 >
               </span>
               @if (l.enRetard) {
-                <span class="statut" data-etat="A_REVOIR">Déposé en retard</span>
+                <app-etiquette etat="attention">Déposé en retard</app-etiquette>
               }
             </li>
           }
         </ul>
         <a mat-button routerLink="/jalons" class="lien">Relire sur la page Jalons</a>
       } @else {
-        <p class="ok">Aucune version n'attend votre relecture.</p>
+        <app-etat-vide icone="done_all">Aucune version n'attend votre relecture.</app-etat-vide>
       }
     </section>
 
     <section class="carte" aria-labelledby="titre-projets">
-      <h2 id="titre-projets">
-        Mes projets <span class="compte">{{ v.projets.length }}</span>
-      </h2>
+      <app-en-tete-carte
+        titre="Mes projets"
+        idTitre="titre-projets"
+        [compteur]="v.projets.length"
+      />
       <ul class="projets">
         @for (p of v.projets; track p.id) {
           <li [class.en-retard]="p.retards.length > 0">

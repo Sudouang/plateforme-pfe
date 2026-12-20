@@ -5,6 +5,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { messageErreurApi } from '../admin/messages';
 import { RegleFiliere, Regles, ReglesBinomeApi } from './regles-binome.api';
+import { Etiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /**
  * « Binômes par filière » : certaines années, un département veut que ses étudiants réalisent leur
@@ -12,7 +15,7 @@ import { RegleFiliere, Regles, ReglesBinomeApi } from './regles-binome.api';
  */
 @Component({
   selector: 'app-regles-binome',
-  imports: [DatePipe, MatButtonModule, MatIconModule],
+  imports: [DatePipe, MatButtonModule, MatIconModule, Etiquette, EnTeteCarte, EtatVide],
   templateUrl: './regles-binome.html',
   styleUrls: ['../admin/structure/structure.scss', './regles-binome.scss'],
 })

@@ -11,11 +11,27 @@ import { DepartementDialog } from './departement-dialog';
 import { DonneesFiliereDialog, FiliereDialog } from './filiere-dialog';
 import { messageErreurApi } from '../messages';
 import { Departement, Filiere, LIBELLES_NIVEAUX, StructureApi } from './structure.api';
+import { Etiquette } from '../../commun/etiquette';
+import { CarteIndicateur } from '../../commun/carte-indicateur';
+import { EnTeteCarte } from '../../commun/en-tete-carte';
+import { EtatVide } from '../../commun/etat-vide';
+import { Chargement } from '../../commun/chargement';
 
 /** Écran « Départements et filières » de l'administrateur (US-10, maquette 02). */
 @Component({
   selector: 'app-structure',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatTooltipModule],
+  imports: [
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatSelectModule,
+    MatTooltipModule,
+    Etiquette,
+    CarteIndicateur,
+    EnTeteCarte,
+    EtatVide,
+    Chargement,
+  ],
   templateUrl: './structure.html',
   styleUrl: './structure.scss',
 })
@@ -35,7 +51,9 @@ export class Structure implements OnInit {
     const filtre = this.filtreDepartement();
     return filtre ? this.filieres().filter((f) => f.departementId === filtre) : this.filieres();
   });
-  protected readonly filieresActives = computed(() => this.filieres().filter((f) => f.actif).length);
+  protected readonly filieresActives = computed(
+    () => this.filieres().filter((f) => f.actif).length,
+  );
 
   ngOnInit(): void {
     this.charger();
@@ -83,8 +101,11 @@ export class Structure implements OnInit {
   }
 
   protected basculerDepartement(d: Departement): void {
-    if (d.actif && d.nombreFilieres > 0 &&
-        !confirm(`Désactiver « ${d.nom} » désactivera aussi ses filières. Continuer ?`)) {
+    if (
+      d.actif &&
+      d.nombreFilieres > 0 &&
+      !confirm(`Désactiver « ${d.nom} » désactivera aussi ses filières. Continuer ?`)
+    ) {
       return;
     }
     this.api.activerDepartement(d.id, !d.actif).subscribe({

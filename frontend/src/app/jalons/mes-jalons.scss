@@ -2,11 +2,6 @@
   max-width: 900px;
 }
 
-.code {
-  font-weight: 600;
-  margin-right: 6px;
-}
-
 .projets {
   margin: 0;
   padding: 0 16px 12px 36px;
@@ -160,16 +155,6 @@
   tbody tr:first-child td:first-child {
     font-weight: 600;
   }
-}
-
-.statut.retard {
-  background: var(--pfe-danger-fond);
-  color: var(--pfe-danger);
-}
-
-.statut.revoir {
-  background: var(--pfe-attention-fond);
-  color: var(--pfe-attention);
 }
 
 @media (max-width: 700px) {

@@ -8,6 +8,9 @@ import {
   TableauAdministrateur as Vue,
   TableauAdministrateurApi,
 } from './tableau-administrateur.api';
+import { Etiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /** Les chiffres de l'activité récente, dans l'ordre d'affichage. */
 export function chiffresActivite(a: Activite): { libelle: string; valeur: number }[] {
@@ -27,7 +30,7 @@ export function chiffresActivite(a: Activite): { libelle: string; valeur: number
  */
 @Component({
   selector: 'app-tableau-administrateur',
-  imports: [MatButtonModule, RouterLink],
+  imports: [MatButtonModule, RouterLink, Etiquette, EnTeteCarte, EtatVide],
   templateUrl: './tableau-administrateur.html',
   styleUrls: [
     '../admin/structure/structure.scss',

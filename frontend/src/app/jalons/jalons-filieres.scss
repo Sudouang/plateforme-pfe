@@ -1,8 +1,3 @@
-.code {
-  font-weight: 600;
-  margin-right: 6px;
-}
-
 .meta {
   font-size: 13px;
   color: var(--pfe-texte-secondaire);
@@ -24,7 +19,7 @@
   }
 }
 
-td .statut {
+td app-etiquette {
   margin-left: 8px;
 }
 

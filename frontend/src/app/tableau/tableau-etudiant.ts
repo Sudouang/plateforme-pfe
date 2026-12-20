@@ -11,6 +11,9 @@ import {
   TableauEtudiant as Vue,
   TableauEtudiantApi,
 } from './tableau-etudiant.api';
+import { Etiquette, EtatEtiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /** « dans 5 jours », « demain », « aujourd'hui », « il y a 2 jours ». */
 export function quand(jours: number): string {
@@ -25,6 +28,18 @@ export function quand(jours: number): string {
   }
   return jours === -1 ? 'hier' : `il y a ${-jours} jours`;
 }
+
+/** État de l'étiquette (US-64) qui accompagne ce libellé. */
+export function etatEcheance(e: Echeance): EtatEtiquette {
+  return ETATS_ECHEANCE[e.etat];
+}
+
+const ETATS_ECHEANCE: Record<Echeance['etat'], EtatEtiquette> = {
+  AUCUN: 'neutre',
+  EN_ATTENTE: 'info',
+  A_REVOIR: 'attention',
+  VALIDE: 'succes',
+};
 
 /** Ce qu'il reste à faire pour un jalon, d'après la dernière version déposée. */
 export function libelleEtat(e: Echeance): string {
@@ -78,7 +93,7 @@ export function etatVoeux(e: Etapes): string {
  */
 @Component({
   selector: 'app-tableau-etudiant',
-  imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink],
+  imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink, Etiquette, EnTeteCarte, EtatVide],
   templateUrl: './tableau-etudiant.html',
   styleUrls: ['../admin/structure/structure.scss', './tableau-etudiant.scss'],
 })
@@ -90,6 +105,7 @@ export class TableauEtudiantComponent implements OnInit {
   protected readonly erreur = signal<string | null>(null);
   protected readonly quand = quand;
   protected readonly libelleEtat = libelleEtat;
+  protected readonly etatEcheance = etatEcheance;
   protected readonly etatBinome = etatBinome;
   protected readonly etatVoeux = etatVoeux;
 

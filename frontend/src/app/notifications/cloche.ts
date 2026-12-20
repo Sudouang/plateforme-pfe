@@ -8,6 +8,8 @@ import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { Notification, NotificationsApi } from './notifications.api';
 import { NotificationsService } from './notifications.service';
+import { EtatVide } from '../commun/etat-vide';
+import { Chargement } from '../commun/chargement';
 
 /** Nombre de notifications montrées dans le menu de la cloche. */
 export const TAILLE_MENU = 10;
@@ -26,7 +28,16 @@ export function libelleCloche(n: number): string {
  */
 @Component({
   selector: 'app-cloche',
-  imports: [DatePipe, MatBadgeModule, MatButtonModule, MatIconModule, MatMenuModule, RouterLink],
+  imports: [
+    DatePipe,
+    MatBadgeModule,
+    MatButtonModule,
+    MatIconModule,
+    MatMenuModule,
+    RouterLink,
+    EtatVide,
+    Chargement,
+  ],
   templateUrl: './cloche.html',
   styleUrl: './cloche.scss',
 })

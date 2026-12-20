@@ -2,9 +2,9 @@
   padding: 16px 20px;
   margin-bottom: 20px;
 
-  h2 {
+  > app-en-tete-carte {
     padding: 0;
-    margin: 0 0 8px;
+    margin-bottom: 8px;
   }
 }
 
@@ -82,7 +82,6 @@
 
   .vide {
     justify-content: center;
-    color: var(--pfe-texte-secondaire);
     border-bottom: none;
   }
 }

@@ -5,10 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AnneeActive } from '../core/annee/annee-active.service';
 import { AuthService } from '../core/auth/auth.service';
+import { Chargement } from '../commun/chargement';
 
 /** Écran de connexion (US-08, maquette 01). */
 @Component({
@@ -19,8 +19,8 @@ import { AuthService } from '../core/auth/auth.service';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule,
     RouterLink,
+    Chargement,
   ],
   templateUrl: './connexion.html',
   styleUrl: './connexion.scss',
@@ -39,7 +39,8 @@ export class Connexion {
   protected readonly masquerMotDePasse = signal(true);
   protected readonly annee = inject(AnneeActive).annee;
   protected readonly sessionExpiree = this.route.snapshot.queryParamMap.has('expiree');
-  protected readonly motDePasseDefini = this.route.snapshot.queryParamMap.has('mot-de-passe-defini');
+  protected readonly motDePasseDefini =
+    this.route.snapshot.queryParamMap.has('mot-de-passe-defini');
 
   protected seConnecter(): void {
     if (this.formulaire.invalid) {

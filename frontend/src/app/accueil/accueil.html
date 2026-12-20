@@ -21,16 +21,16 @@
         affectation, suivi, soutenances et évaluation.
       </p>
 
-      <p class="etat" role="status" [attr.data-etat]="etat()">
+      <p class="etat" role="status">
         @switch (etat()) {
           @case ('verification') {
-            <mat-icon aria-hidden="true">hourglass_empty</mat-icon> Vérification de l'API…
+            <app-etiquette icone="hourglass_empty">Vérification de l'API…</app-etiquette>
           }
           @case ('disponible') {
-            <mat-icon aria-hidden="true">check_circle</mat-icon> API disponible
+            <app-etiquette etat="succes" icone="check_circle">API disponible</app-etiquette>
           }
           @case ('indisponible') {
-            <mat-icon aria-hidden="true">error</mat-icon> API indisponible : démarrez le backend
+            <app-etiquette etat="danger">API indisponible : démarrez le backend</app-etiquette>
           }
         }
       </p>

@@ -12,6 +12,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable } from 'rxjs';
 import { messageErreurApi } from '../admin/messages';
 import { BinomeApi, Etudiant, InvitationVue, MOTIF_MAX, MonBinome, normaliser } from './binome.api';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /**
  * « Mon binôme » : l'étudiant invite un camarade de sa filière (US-20), suit son invitation, et
@@ -26,6 +28,8 @@ import { BinomeApi, Etudiant, InvitationVue, MOTIF_MAX, MonBinome, normaliser } 
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    EnTeteCarte,
+    EtatVide,
   ],
   templateUrl: './binome.html',
   styleUrls: ['../admin/structure/structure.scss', './binome.scss'],

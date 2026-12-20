@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams, HttpResponse } from '@angula
 import { inject, Injectable } from '@angular/core';
 import { catchError, from, map, Observable, switchMap, throwError } from 'rxjs';
 import { ErreurLigne } from '../admin/comptes/comptes.api';
+import { EtatEtiquette } from '../commun/etiquette';
 
 export type StatutSujet =
   'BROUILLON' | 'SOUMIS' | 'VALIDE' | 'REFUSE' | 'AFFECTE' | 'NON_RETENU' | 'ARCHIVE';
@@ -210,14 +211,14 @@ export function erreurLisible(e: unknown): Observable<never> {
 export const MAX_MOTIF = 1000;
 
 /** Libellé et style de chaque statut (diagramme d'états du sujet). */
-export const STATUTS: Record<StatutSujet, { libelle: string; classe: string }> = {
-  BROUILLON: { libelle: 'Brouillon', classe: 'brouillon' },
-  SOUMIS: { libelle: 'En attente de validation', classe: 'soumis' },
-  VALIDE: { libelle: 'Validé', classe: 'valide' },
-  REFUSE: { libelle: 'Refusé', classe: 'refuse' },
-  AFFECTE: { libelle: 'Affecté', classe: 'valide' },
-  NON_RETENU: { libelle: 'Non retenu', classe: 'brouillon' },
-  ARCHIVE: { libelle: 'Archivé', classe: 'brouillon' },
+export const STATUTS: Record<StatutSujet, { libelle: string; etat: EtatEtiquette }> = {
+  BROUILLON: { libelle: 'Brouillon', etat: 'neutre' },
+  SOUMIS: { libelle: 'En attente de validation', etat: 'attention' },
+  VALIDE: { libelle: 'Validé', etat: 'succes' },
+  REFUSE: { libelle: 'Refusé', etat: 'danger' },
+  AFFECTE: { libelle: 'Affecté', etat: 'succes' },
+  NON_RETENU: { libelle: 'Non retenu', etat: 'neutre' },
+  ARCHIVE: { libelle: 'Archivé', etat: 'neutre' },
 };
 
 /** Appels de l'API des sujets (US-14 à US-18). */

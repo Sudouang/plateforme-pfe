@@ -234,7 +234,9 @@ describe('MesJalons', () => {
     });
     const el = ouvrir('ETUDIANT', relue);
     const ligne = el.querySelectorAll('ol.jalons > li')[0];
-    expect(ligne.querySelector('.statut.revoir')?.textContent).toContain('À revoir');
+    expect(ligne.querySelector('.statut[data-etat="attention"]')?.textContent).toContain(
+      'À revoir',
+    );
     expect(ligne.querySelector('.relecture')?.textContent).toContain(
       'Relu par Hawa Ahmat le 12 déc. 2026',
     );
@@ -243,7 +245,9 @@ describe('MesJalons', () => {
     );
     expect(ligne.querySelector('button.relire')).toBeNull();
     // Le jalon suivant n'a pas de livrable, donc pas de statut.
-    expect(el.querySelectorAll('ol.jalons > li')[1].querySelector('.statut.attente')).toBeNull();
+    expect(
+      el.querySelectorAll('ol.jalons > li')[1].querySelector('.statut[data-etat="info"]'),
+    ).toBeNull();
   });
 
   it('indique la relecture de chaque version dans l’historique', () => {
@@ -252,8 +256,10 @@ describe('MesJalons', () => {
     dernier.detectChanges();
     const rangees = el.querySelectorAll('table.versions tbody tr');
     expect(rangees[0].textContent).toContain('En attente de relecture');
-    expect(rangees[1].querySelector('.statut.revoir')?.textContent).toContain('À revoir');
-    expect(rangees[1].querySelector('.statut.revoir')?.getAttribute('title')).toBe(
+    expect(rangees[1].querySelector('.statut[data-etat="attention"]')?.textContent).toContain(
+      'À revoir',
+    );
+    expect(rangees[1].querySelector('.statut[data-etat="attention"]')?.getAttribute('title')).toBe(
       'Ajoutez les cas d’utilisation.',
     );
   });
@@ -261,7 +267,7 @@ describe('MesJalons', () => {
   it('l’encadrant relit la dernière version et la page affiche son statut', () => {
     const el = ouvrir('ENSEIGNANT', suivi);
     const ligne = el.querySelectorAll('ol.jalons > li')[0];
-    expect(ligne.querySelector('.statut.attente')?.textContent).toContain(
+    expect(ligne.querySelector('.statut[data-etat="info"]')?.textContent).toContain(
       'En attente de relecture',
     );
     const bouton = ligne.querySelector('button.relire') as HTMLButtonElement;
@@ -286,7 +292,9 @@ describe('MesJalons', () => {
         projet: "Supervision d'un réseau",
       },
     });
-    expect(ligne.querySelector('.statut.revoir')?.textContent).toContain('À revoir');
+    expect(ligne.querySelector('.statut[data-etat="attention"]')?.textContent).toContain(
+      'À revoir',
+    );
     expect(bouton.textContent).toContain('Modifier la relecture');
     expect(ligne.querySelector('.relecture blockquote')?.textContent).toContain(
       'Complétez le diagramme de classes.',
@@ -302,7 +310,7 @@ describe('MesJalons', () => {
     vi.spyOn(dialogue, 'open').mockReturnValue({ afterClosed: () => of(undefined) } as never);
     (el.querySelector('button.relire') as HTMLButtonElement).click();
     dernier.detectChanges();
-    expect(el.querySelector('ol.jalons > li .statut.attente')).not.toBeNull();
+    expect(el.querySelector('ol.jalons > li .statut[data-etat="info"]')).not.toBeNull();
   });
 
   it('n’affiche pas d’historique pour une seule version', () => {

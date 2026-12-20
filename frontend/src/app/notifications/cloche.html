@@ -40,10 +40,10 @@
         </span>
       </button>
     } @empty {
-      <p class="vide">Aucune notification.</p>
+      <app-etat-vide compact>Aucune notification.</app-etat-vide>
     }
   } @else if (!erreur()) {
-    <p class="vide">Chargement…</p>
+    <app-chargement libelle="Chargement des notifications…" compact />
   }
   <a mat-menu-item routerLink="/notifications" class="tout">Voir toutes les notifications</a>
 </mat-menu>

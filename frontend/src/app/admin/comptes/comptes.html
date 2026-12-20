@@ -17,7 +17,11 @@
   <mat-form-field appearance="outline" subscriptSizing="dynamic" class="recherche">
     <mat-label>Rechercher (nom, prénom, e-mail)</mat-label>
     <mat-icon matPrefix>search</mat-icon>
-    <input matInput [ngModel]="criteres().recherche" (ngModelChange)="filtrer({ recherche: $event }, true)" />
+    <input
+      matInput
+      [ngModel]="criteres().recherche"
+      (ngModelChange)="filtrer({ recherche: $event }, true)"
+    />
   </mat-form-field>
   <mat-form-field appearance="outline" subscriptSizing="dynamic">
     <mat-label>Rôle</mat-label>
@@ -62,25 +66,46 @@
           <tr [class.inactif]="!c.actif">
             <th scope="row">{{ c.prenom }} {{ c.nom }}</th>
             <td>{{ c.email }}</td>
-            <td><span class="role">{{ libellesRoles[c.role] }}</span></td>
+            <td>
+              <span class="role">{{ libellesRoles[c.role] }}</span>
+            </td>
             <td>{{ detail(c) }}</td>
-            <td><span class="statut" [class.off]="!c.actif">{{ c.actif ? 'Actif' : 'Désactivé' }}</span></td>
+            <td>
+              <app-etiquette [etat]="c.actif ? 'succes' : 'neutre'">{{
+                c.actif ? 'Actif' : 'Désactivé'
+              }}</app-etiquette>
+            </td>
             <td class="boutons">
-              <button mat-icon-button type="button" (click)="editer(c)"
-                      [attr.aria-label]="'Modifier ' + c.prenom + ' ' + c.nom" matTooltip="Modifier">
+              <button
+                mat-icon-button
+                type="button"
+                (click)="editer(c)"
+                [attr.aria-label]="'Modifier ' + c.prenom + ' ' + c.nom"
+                matTooltip="Modifier"
+              >
                 <mat-icon>edit</mat-icon>
               </button>
               @if (c.actif) {
-                <button mat-icon-button type="button" (click)="renvoyerInvitation(c)"
-                        [attr.aria-label]="'Renvoyer le lien d\'activation à ' + c.prenom + ' ' + c.nom"
-                        matTooltip="Renvoyer le lien d'activation">
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="renvoyerInvitation(c)"
+                  [attr.aria-label]="'Renvoyer le lien d\'activation à ' + c.prenom + ' ' + c.nom"
+                  matTooltip="Renvoyer le lien d'activation"
+                >
                   <mat-icon>forward_to_inbox</mat-icon>
                 </button>
               }
               @if (c.id !== moi()?.id) {
-                <button mat-icon-button type="button" (click)="basculer(c)"
-                        [attr.aria-label]="(c.actif ? 'Désactiver ' : 'Réactiver ') + c.prenom + ' ' + c.nom"
-                        [matTooltip]="c.actif ? 'Désactiver' : 'Réactiver'">
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="basculer(c)"
+                  [attr.aria-label]="
+                    (c.actif ? 'Désactiver ' : 'Réactiver ') + c.prenom + ' ' + c.nom
+                  "
+                  [matTooltip]="c.actif ? 'Désactiver' : 'Réactiver'"
+                >
                   <mat-icon>{{ c.actif ? 'toggle_on' : 'toggle_off' }}</mat-icon>
                 </button>
               }
@@ -88,7 +113,13 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="6" class="vide">{{ chargement() ? 'Chargement…' : 'Aucun compte ne correspond.' }}</td>
+            <td colspan="6">
+              @if (chargement()) {
+                <app-chargement />
+              } @else {
+                <app-etat-vide compact>Aucun compte ne correspond.</app-etat-vide>
+              }
+            </td>
           </tr>
         }
       </tbody>

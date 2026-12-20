@@ -1,0 +1,25 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--pfe-espace-2);
+  padding: var(--pfe-espace-6) var(--pfe-espace-4);
+  text-align: center;
+  color: var(--pfe-texte-secondaire);
+}
+
+:host(.compact) {
+  padding: var(--pfe-espace-4);
+}
+
+mat-icon {
+  width: 32px;
+  height: 32px;
+  font-size: 32px;
+  color: var(--pfe-texte-discret);
+}
+
+.message {
+  margin: 0;
+  max-width: 56ch;
+}

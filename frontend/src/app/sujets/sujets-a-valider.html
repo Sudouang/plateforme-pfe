@@ -36,7 +36,7 @@
 }
 
 <section class="bloc" aria-labelledby="titre-a-valider">
-  <h2 id="titre-a-valider">En attente de décision</h2>
+  <app-en-tete-carte titre="En attente de décision" idTitre="titre-a-valider" />
   <div class="defilement">
     <table class="tableau">
       <thead>
@@ -55,7 +55,7 @@
             <th scope="row">
               <a class="titre" [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
               @if (s.dejaRefuse) {
-                <span class="statut-sujet refuse">Corrigé après refus</span>
+                <app-etiquette etat="danger">Corrigé après refus</app-etiquette>
               }
             </th>
             <td>
@@ -77,8 +77,12 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="6" class="vide">
-              {{ chargement() ? 'Chargement…' : "Aucun sujet n'attend votre décision." }}
+            <td colspan="6">
+              @if (chargement()) {
+                <app-chargement />
+              } @else {
+                <app-etat-vide compact>Aucun sujet n'attend votre décision.</app-etat-vide>
+              }
             </td>
           </tr>
         }

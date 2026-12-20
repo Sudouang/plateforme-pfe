@@ -129,7 +129,9 @@ describe('Avancement', () => {
     const el = charger();
     expect(el.textContent).toContain('Année 2026-2027.');
     const rt = el.querySelector('section[aria-labelledby="titre-RT"]')!;
-    expect(rt.querySelector('.alerte-retard')?.textContent).toContain('2 projets en retard sur 3');
+    expect(rt.querySelector('app-etiquette[data-etat="danger"]')?.textContent).toContain(
+      '2 projets en retard sur 3',
+    );
     const jalons = rt.querySelectorAll('ul.jalons > li');
     expect(jalons.length).toBe(2);
     expect(jalons[0].classList).toContain('passe');
@@ -179,7 +181,7 @@ describe('Avancement', () => {
     const gl = el.querySelector('section[aria-labelledby="titre-GL"]')!;
     expect(gl.textContent).toContain("Le calendrier des jalons n'est pas encore fixé.");
     expect(gl.querySelector('a')?.getAttribute('href')).toBe('/jalons/filieres');
-    expect(gl.querySelector('.statut')).toBeNull();
+    expect(gl.querySelector('app-etiquette')).toBeNull();
 
     const sansProjet: Vue = {
       annee: '2026-2027',

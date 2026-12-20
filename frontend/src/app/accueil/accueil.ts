@@ -6,6 +6,7 @@ import { SanteService } from '../core/sante.service';
 import { TableauAdministrateurComponent } from '../tableau/tableau-administrateur';
 import { TableauEncadrantComponent } from '../tableau/tableau-encadrant';
 import { TableauEtudiantComponent } from '../tableau/tableau-etudiant';
+import { Etiquette } from '../commun/etiquette';
 
 type EtatApi = 'verification' | 'disponible' | 'indisponible';
 
@@ -22,6 +23,7 @@ type EtatApi = 'verification' | 'disponible' | 'indisponible';
     TableauAdministrateurComponent,
     TableauEncadrantComponent,
     TableauEtudiantComponent,
+    Etiquette,
   ],
   templateUrl: './accueil.html',
   styleUrl: './accueil.scss',

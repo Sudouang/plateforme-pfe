@@ -15,6 +15,9 @@ import { messageErreurApi } from '../messages';
 import { CompteDialog } from './compte-dialog';
 import { Compte, ComptesApi, CriteresComptes } from './comptes.api';
 import { ImportDialog } from './import-dialog';
+import { Etiquette } from '../../commun/etiquette';
+import { EtatVide } from '../../commun/etat-vide';
+import { Chargement } from '../../commun/chargement';
 
 /** Écran « Comptes utilisateurs » de l'administrateur (US-11, import CSV : US-12). */
 @Component({
@@ -28,6 +31,9 @@ import { ImportDialog } from './import-dialog';
     MatPaginatorModule,
     MatSelectModule,
     MatTooltipModule,
+    Etiquette,
+    EtatVide,
+    Chargement,
   ],
   templateUrl: './comptes.html',
   styleUrls: ['../structure/structure.scss', './comptes.scss'],

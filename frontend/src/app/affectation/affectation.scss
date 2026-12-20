@@ -92,20 +92,8 @@ tr.sans-sujet {
   }
 }
 
-.etiquette {
-  display: inline-block;
+td app-etiquette {
   margin: 2px 4px 0 0;
-  padding: 1px 8px;
-  border-radius: 10px;
-  background: var(--pfe-accent-fond);
-  color: var(--pfe-accent);
-  font-size: 0.8em;
-  white-space: nowrap;
-
-  &.alerte-capacite {
-    background: var(--pfe-danger-fond);
-    color: var(--pfe-danger);
-  }
 }
 
 .repartition,

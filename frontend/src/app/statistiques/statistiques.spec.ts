@@ -81,10 +81,12 @@ describe('Statistiques', () => {
     expect(el.textContent).toContain('Année 2026-2027.');
     const rt = el.querySelector('section[aria-labelledby="titre-RT"]')!;
     const taux = rt.querySelector('.taux')!;
-    expect(taux.querySelector('strong')?.textContent).toBe('80 %');
+    expect(taux.querySelector('.valeur')?.textContent).toBe('80 %');
     expect(taux.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('80');
     expect(taux.textContent).toContain('4 étudiants sur 5 · 3 projets');
-    const chiffres = Array.from(rt.querySelectorAll('.chiffre strong')).map((s) => s.textContent);
+    const chiffres = Array.from(rt.querySelectorAll('app-carte-indicateur .valeur')).map(
+      (s) => s.textContent,
+    );
     expect(chiffres).toEqual(['80 %', '4', '1', '1']);
     expect(rt.textContent).toContain('dont 3 pourvus');
   });
@@ -105,7 +107,9 @@ describe('Statistiques', () => {
     const el = charger();
     const lignes = el.querySelectorAll('table.charges tbody tr');
     expect(lignes[0].classList).toContain('ligne-depassement');
-    expect(lignes[0].querySelector('.depassement')?.textContent).toContain('Dépassement de 1');
+    expect(lignes[0].querySelector('app-etiquette[data-etat="danger"]')?.textContent).toContain(
+      'Dépassement de 1',
+    );
     expect(lignes[1].textContent).toContain('Encadrant externe');
     expect(lignes[1].textContent).toContain('Pas de capacité fixée');
     expect(lignes[2].textContent).toContain('2 places libres');

@@ -9,9 +9,7 @@
 @if (sujet(); as s) {
   <div class="entete">
     <div>
-      <span class="statut-sujet" [class]="statuts[s.statut].classe">{{
-        statuts[s.statut].libelle
-      }}</span>
+      <app-etiquette [etat]="statuts[s.statut].etat">{{ statuts[s.statut].libelle }}</app-etiquette>
       <h1>{{ s.titre }}</h1>
       <p>
         Proposé par {{ s.auteur.prenom }} {{ s.auteur.nom }} · année {{ s.annee }} · modifié le
@@ -84,7 +82,7 @@
 
   @if (s.decidable) {
     <section class="bloc decision" aria-labelledby="titre-decision">
-      <h2 id="titre-decision">Votre décision</h2>
+      <app-en-tete-carte titre="Votre décision" idTitre="titre-decision" />
       <p>
         Elle vaut pour toutes les filières visées. L'auteur est prévenu par e-mail ; en cas de
         refus, il reçoit le motif pour corriger son sujet.

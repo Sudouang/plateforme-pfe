@@ -22,7 +22,7 @@
 
 @if (filieres(); as f) {
   <section class="bloc" aria-labelledby="titre-filieres">
-    <h2 id="titre-filieres">Filières</h2>
+    <app-en-tete-carte titre="Filières" idTitre="titre-filieres" />
     <div class="defilement">
       <table class="tableau">
         <thead>
@@ -42,13 +42,13 @@
               </th>
               <td>
                 @if (x.dateLimite === null) {
-                  <span class="statut off">Date limite non fixée</span>
+                  <app-etiquette>Date limite non fixée</app-etiquette>
                 } @else if (x.voeuxClos) {
-                  <span class="statut">Clos</span>
+                  <app-etiquette etat="succes">Clos</app-etiquette>
                   <span class="decision">date limite : {{ x.dateLimite | date: 'd MMMM y' }}</span>
                 } @else {
-                  <span class="statut off"
-                    >Ouverts jusqu'au {{ x.dateLimite | date: 'd MMMM y' }}</span
+                  <app-etiquette
+                    >Ouverts jusqu'au {{ x.dateLimite | date: 'd MMMM y' }}</app-etiquette
                   >
                 }
               </td>
@@ -70,7 +70,7 @@
                   }
                   @if (x.publieeLe) {
                     <span class="decision"
-                      ><span class="statut">Publiée</span> le
+                      ><app-etiquette etat="succes">Publiée</app-etiquette> le
                       {{ x.publieeLe | date: "d MMMM y 'à' HH:mm" }}</span
                     >
                   } @else {
@@ -96,7 +96,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="5" class="vide">Aucune filière active.</td>
+              <td colspan="5"><app-etat-vide compact>Aucune filière active.</app-etat-vide></td>
             </tr>
           }
         </tbody>
@@ -107,9 +107,7 @@
 
 @if (choisie(); as f) {
   <section class="bloc detail" aria-labelledby="titre-detail">
-    <h2 id="titre-detail">
-      <span class="code">{{ f.code }}</span> {{ f.nom }}
-    </h2>
+    <app-en-tete-carte [titre]="f.nom" [code]="f.code" idTitre="titre-detail" />
 
     @if (erreurDetail(); as message) {
       <p class="alerte marge" role="alert">
@@ -200,26 +198,24 @@
 
             @if (r.statistiques; as st) {
               <div class="chiffres">
-                <div class="chiffre">
-                  <span>1er vœu obtenu</span
-                  ><strong>{{
-                    st.tauxPremierVoeu === null ? '—' : st.tauxPremierVoeu + ' %'
-                  }}</strong>
-                  <span class="decision"
-                    >{{ st.parRang[0] }} groupe{{ st.parRang[0] > 1 ? 's' : '' }} sur
-                    {{ st.groupesAvecVoeux }} ayant classé des sujets</span
-                  >
-                </div>
-                <div class="chiffre">
-                  <span>Étudiants pourvus</span
-                  ><strong>{{ st.etudiantsAffectes }} / {{ st.etudiants }}</strong>
-                  <span class="decision">étudiants de la filière ayant un sujet</span>
-                </div>
-                <div class="chiffre">
-                  <span>Étudiants sans sujet</span
-                  ><strong>{{ st.etudiants - st.etudiantsAffectes }}</strong>
-                  <span class="decision">avec ou sans vœux</span>
-                </div>
+                <app-carte-indicateur
+                  libelle="1er vœu obtenu"
+                  [valeur]="st.tauxPremierVoeu === null ? '—' : st.tauxPremierVoeu + ' %'"
+                  [detail]="detailPremierVoeu(st)"
+                  icone="format_list_numbered"
+                />
+                <app-carte-indicateur
+                  libelle="Étudiants pourvus"
+                  [valeur]="st.etudiantsAffectes + ' / ' + st.etudiants"
+                  detail="étudiants de la filière ayant un sujet"
+                  icone="group"
+                />
+                <app-carte-indicateur
+                  libelle="Étudiants sans sujet"
+                  [valeur]="st.etudiants - st.etudiantsAffectes"
+                  detail="avec ou sans vœux"
+                  icone="person"
+                />
               </div>
 
               <section class="repartition" aria-labelledby="titre-repartition">
@@ -333,17 +329,17 @@
                           @if (l.rangVoeu) {
                             {{ ordinal(l.rangVoeu) }} sur {{ l.nbVoeux }}
                           } @else if (l.sansVoeux) {
-                            <span class="etiquette">sans vœux</span>
+                            <app-etiquette etat="info">sans vœux</app-etiquette>
                           } @else if (l.sujet) {
-                            <span class="etiquette">hors vœux</span>
+                            <app-etiquette etat="info">hors vœux</app-etiquette>
                           } @else {
                             —
                           }
                           @if (l.manuel) {
-                            <span class="etiquette">ajusté</span>
+                            <app-etiquette etat="info">ajusté</app-etiquette>
                           }
                           @if (l.depassement) {
-                            <span class="etiquette alerte-capacite">capacité dépassée</span>
+                            <app-etiquette etat="danger">capacité dépassée</app-etiquette>
                           }
                         </td>
                         <td class="boutons">
@@ -521,7 +517,11 @@
                     </tr>
                   } @empty {
                     <tr>
-                      <td colspan="4" class="vide">Aucun étudiant inscrit dans cette filière.</td>
+                      <td colspan="4">
+                        <app-etat-vide compact
+                          >Aucun étudiant inscrit dans cette filière.</app-etat-vide
+                        >
+                      </td>
                     </tr>
                   }
                 </tbody>

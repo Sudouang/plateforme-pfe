@@ -9,6 +9,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { MAX_VOEUX, MesVoeux, SujetVoeu, VoeuxApi } from './voeux.api';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /**
  * « Mes vœux » : le groupe de l'étudiant classe de 1 à 5 sujets par ordre de préférence, jusqu'à
@@ -24,6 +26,8 @@ import { MAX_VOEUX, MesVoeux, SujetVoeu, VoeuxApi } from './voeux.api';
     MatSelectModule,
     MatTooltipModule,
     RouterLink,
+    EnTeteCarte,
+    EtatVide,
   ],
   templateUrl: './voeux.html',
   styleUrls: ['../admin/structure/structure.scss', './voeux.scss'],

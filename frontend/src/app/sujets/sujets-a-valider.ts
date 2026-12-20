@@ -8,6 +8,10 @@ import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { ImportSujetsDialog } from './import-sujets-dialog';
 import { enregistrer, FichierSujets, SujetAValider, SujetsApi } from './sujets.api';
+import { Etiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
+import { Chargement } from '../commun/chargement';
 
 /**
  * « Sujets à valider » : les sujets soumis pour les filières du responsable connecté (US-16),
@@ -15,7 +19,16 @@ import { enregistrer, FichierSujets, SujetAValider, SujetsApi } from './sujets.a
  */
 @Component({
   selector: 'app-sujets-a-valider',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    Etiquette,
+    EnTeteCarte,
+    EtatVide,
+    Chargement,
+  ],
   templateUrl: './sujets-a-valider.html',
   styleUrls: ['../admin/structure/structure.scss', './sujets.scss'],
 })

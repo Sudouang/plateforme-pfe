@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, Observable } from 'rxjs';
 import { erreurLisible } from '../sujets/sujets.api';
+import { EtatEtiquette } from '../commun/etiquette';
 
 /** Une filière compte au plus 12 jalons (US-26). */
 export const MAX_JALONS = 12;
@@ -46,6 +47,13 @@ export const COMMENTAIRE_MAX = 2000;
 
 /** Relecture d'une version par l'encadrant (US-29). */
 export type StatutRelecture = 'EN_ATTENTE' | 'A_REVOIR' | 'VALIDE';
+
+/** État de l'étiquette (US-64) qui affiche le statut de relecture d'une version. */
+export const ETATS_RELECTURE: Record<StatutRelecture, EtatEtiquette> = {
+  EN_ATTENTE: 'info',
+  A_REVOIR: 'attention',
+  VALIDE: 'succes',
+};
 
 /** Une version déposée pour un jalon (US-27), et sa relecture (US-29). */
 export interface LivrableVue {

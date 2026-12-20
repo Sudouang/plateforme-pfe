@@ -7,7 +7,8 @@
 //                                        une fois après l'ajout d'une icône ; le fichier est commité).
 //
 // Une icône est « utilisée » si elle figure dans <mat-icon>nom</mat-icon>, entre apostrophes dans
-// une expression <mat-icon>{{ … ? 'a' : 'b' }}</mat-icon>, ou dans une entrée « icone: 'nom' ».
+// une expression <mat-icon>{{ … ? 'a' : 'b' }}</mat-icon>, dans une entrée « icone: 'nom' », ou dans
+// l'attribut icone="nom" ou [icone]="… 'nom' …" d'un composant partagé de src/app/commun (US-64).
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -35,6 +36,10 @@ export function iconesUtilisees(dossier = 'src/app') {
       }
     }
     for (const [, nom] of texte.matchAll(/\bicone:\s*'([a-z0-9_]+)'/g)) noms.add(nom);
+    for (const [, nom] of texte.matchAll(/\sicone="([a-z0-9_]+)"/g)) noms.add(nom);
+    for (const [, expression] of texte.matchAll(/\[icone\]="([^"]*)"/g)) {
+      for (const [, nom] of expression.matchAll(/'([a-z0-9_]+)'/g)) noms.add(nom);
+    }
   }
   return [...noms].sort();
 }

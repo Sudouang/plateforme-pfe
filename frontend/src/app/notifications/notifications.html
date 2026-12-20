@@ -21,7 +21,7 @@
 
 @if (liste(); as l) {
   @if (l.length === 0) {
-    <p class="vide">Aucune notification pour le moment.</p>
+    <app-etat-vide icone="notifications">Aucune notification pour le moment.</app-etat-vide>
   } @else {
     <ul class="liste">
       @for (x of l; track x.id) {

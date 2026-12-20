@@ -14,7 +14,10 @@
 
 @if (vue(); as v) {
   <section class="carte" aria-labelledby="titre-activite">
-    <h2 id="titre-activite">Activité des {{ v.joursActivite }} derniers jours</h2>
+    <app-en-tete-carte
+      [titre]="'Activité des ' + v.joursActivite + ' derniers jours'"
+      idTitre="titre-activite"
+    />
     <ul class="activite">
       @for (c of chiffresActivite(v.activite); track c.libelle) {
         <li>
@@ -26,9 +29,11 @@
   </section>
 
   <section class="carte" aria-labelledby="titre-roles">
-    <h2 id="titre-roles">
-      Comptes par rôle <span class="compteur">{{ v.comptesActifs }} actifs</span>
-    </h2>
+    <app-en-tete-carte
+      titre="Comptes par rôle"
+      idTitre="titre-roles"
+      [compteur]="v.comptesActifs + ' actifs'"
+    />
     <div class="defilement">
       <table class="tableau">
         <caption class="invisible">
@@ -59,16 +64,22 @@
   </section>
 
   <section class="carte" aria-labelledby="titre-repartition">
-    <h2 id="titre-repartition">Comptes actifs par département et par filière</h2>
+    <app-en-tete-carte
+      titre="Comptes actifs par département et par filière"
+      idTitre="titre-repartition"
+    />
     @if (v.departements.length === 0) {
-      <p class="vide">Aucun département. <a routerLink="/admin/structure">Créer la structure</a></p>
+      <app-etat-vide icone="account_tree">
+        Aucun département.
+        <a action routerLink="/admin/structure">Créer la structure</a>
+      </app-etat-vide>
     }
     @for (d of v.departements; track d.id) {
       <div class="departement">
         <h3>
           <span class="code">{{ d.code }}</span> {{ d.nom }}
           @if (!d.actif) {
-            <span class="statut off">Désactivé</span>
+            <app-etiquette>Désactivé</app-etiquette>
           }
         </h3>
         <p class="sous">
@@ -76,7 +87,7 @@
           {{ d.responsables }} responsable{{ d.responsables > 1 ? 's' : '' }}
         </p>
         @if (d.filieres.length === 0) {
-          <p class="vide">Aucune filière active.</p>
+          <app-etat-vide icone="menu_book">Aucune filière active.</app-etat-vide>
         } @else {
           <div class="defilement">
             <table class="tableau">
@@ -100,7 +111,7 @@
                     <th scope="row">
                       <span class="code">{{ f.code }}</span> {{ f.nom }}
                       @if (!f.active) {
-                        <span class="statut off">Désactivée</span>
+                        <app-etiquette>Désactivée</app-etiquette>
                       }
                     </th>
                     <td class="nombre">{{ f.etudiants }}</td>

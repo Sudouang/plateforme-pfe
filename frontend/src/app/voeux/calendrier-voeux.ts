@@ -5,6 +5,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { messageErreurApi } from '../admin/messages';
 import { CalendrierFiliere, Calendriers, VoeuxApi } from './voeux.api';
+import { Etiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /** Aujourd'hui au format des champs date (aaaa-mm-jj), heure locale. */
 function aujourdhui(): string {
@@ -18,7 +21,7 @@ function aujourdhui(): string {
  */
 @Component({
   selector: 'app-calendrier-voeux',
-  imports: [DatePipe, MatButtonModule, MatIconModule],
+  imports: [DatePipe, MatButtonModule, MatIconModule, Etiquette, EnTeteCarte, EtatVide],
   templateUrl: './calendrier-voeux.html',
   styleUrls: ['../admin/structure/structure.scss', './calendrier-voeux.scss'],
 })
