@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { MenuCompte } from './menu-compte';
+import { nomLu, texteAffiche } from '../commun/nom-lu';
 
 @Component({ template: '' })
 class Vide {}
@@ -21,7 +22,7 @@ describe('MenuCompte', () => {
           id: 1,
           nom: 'Mahamat',
           prenom: 'Abdel',
-          email: 'a@insta.td',
+          email: 'abdel.mahamat@insta.example',
           role: 'ETUDIANT',
         },
       }),
@@ -41,6 +42,15 @@ describe('MenuCompte', () => {
     expect(element.querySelector('.avatar')?.textContent).toBe('AM');
     expect(element.querySelector('.identite')?.textContent).toContain('Abdel Mahamat');
     expect(element.querySelector('.identite')?.textContent).toContain('Étudiant');
+  });
+
+  it('lit le bouton du compte à partir du nom affiché (US-70, WCAG 2.5.3)', () => {
+    const bouton = element.querySelector('button.compte')!;
+    expect(bouton.hasAttribute('aria-label')).toBe(false);
+    // Les initiales de l'avatar et la flèche sont des décorations, cachées aux lecteurs d'écran.
+    expect(texteAffiche(bouton)).toBe('Abdel Mahamat Étudiant');
+    expect(nomLu(bouton)).toBe('Abdel Mahamat Étudiant menu du compte');
+    expect(nomLu(bouton).startsWith(texteAffiche(bouton))).toBe(true);
   });
 
   it('ouvre le profil et la déconnexion, qui ramène à la connexion', async () => {

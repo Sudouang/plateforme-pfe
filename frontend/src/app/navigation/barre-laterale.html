@@ -1,11 +1,15 @@
-<a routerLink="/" class="marque" aria-label="INSTA Abéché – Gestion des PFE, tableau de bord">
-  <span class="logo" aria-hidden="true">PFE</span>
-  @if (!reduite()) {
+<!-- US-70 (WCAG 2.5.3) : nommé par son contenu, le lien est lu à partir de ce qu'il affiche. -->
+<a routerLink="/" class="marque">
+  <span class="logo">PFE</span>
+  @if (reduite()) {
+    <span class="cdk-visually-hidden">INSTA Abéché, Gestion des PFE</span>
+  } @else {
     <span class="noms">
       <strong>INSTA Abéché</strong>
       <span>Gestion des PFE</span>
     </span>
   }
+  <span class="cdk-visually-hidden">, tableau de bord</span>
 </a>
 
 <nav class="rubriques" aria-label="Menu principal">

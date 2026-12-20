@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Component } from '@angular/core';
 import { BarreLaterale } from './barre-laterale';
+import { nomLu, texteAffiche } from '../commun/nom-lu';
 
 @Component({ template: '' })
 class Vide {}
@@ -52,6 +53,22 @@ describe('BarreLaterale', () => {
     expect(premiere?.getAttribute('title')).toBe('Tableau de bord');
     expect(premiere?.querySelector('span')).toBeNull();
     expect(element.querySelector('.reduire')?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('lit le lien de la marque à partir de son texte affiché (US-70, WCAG 2.5.3)', () => {
+    const marque = element.querySelector('a.marque')!;
+    expect(marque.hasAttribute('aria-label')).toBe(false);
+    expect(texteAffiche(marque)).toBe('PFE INSTA Abéché Gestion des PFE');
+    expect(nomLu(marque)).toBe('PFE INSTA Abéché Gestion des PFE tableau de bord');
+    expect(nomLu(marque).startsWith(texteAffiche(marque))).toBe(true);
+  });
+
+  it('repliée, lit encore la marque à partir du logo affiché (US-70)', () => {
+    fixture.componentRef.setInput('reduite', true);
+    fixture.detectChanges();
+    const marque = element.querySelector('a.marque')!;
+    expect(texteAffiche(marque)).toBe('PFE');
+    expect(nomLu(marque)).toBe('PFE INSTA Abéché Gestion des PFE tableau de bord');
   });
 
   it('demande à se replier, et signale chaque navigation', () => {
