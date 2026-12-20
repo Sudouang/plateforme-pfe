@@ -8,6 +8,7 @@ import { provideRouter } from '@angular/router';
 import {
   etatBinome,
   etatVoeux,
+  indicateursEtudiant,
   libelleEtat,
   quand,
   TableauEtudiantComponent,
@@ -136,6 +137,33 @@ describe('quand, libelleEtat, etatBinome, etatVoeux', () => {
   });
 });
 
+describe('indicateursEtudiant', () => {
+  const valeurs = (v: TableauEtudiant) =>
+    indicateursEtudiant(v).map((i) => [i.libelle, i.valeur, i.detail]);
+
+  it('reprennent les jours, les retards et les tâches fournis par l’API', () => {
+    expect(valeurs(avecProjet)).toEqual([
+      ['Prochaine échéance', 'Dans 5 jours', 'Rapport intermédiaire'],
+      ['Jalons en retard', 1, 'Conception'],
+      ['Tâches à faire', 2, 'sur 3 tâches de la dernière réunion'],
+    ]);
+  });
+
+  it('affichent tels quels les jours calculés par le serveur, sans recompter', () => {
+    const avec = (jours: number) =>
+      indicateursEtudiant({ ...avecProjet, prochaine: echeance({ jours }) })[0].valeur;
+    expect([avec(0), avec(1), avec(12)]).toEqual(["Aujourd'hui", 'Demain', 'Dans 12 jours']);
+  });
+
+  it('disent quand rien n’est prévu', () => {
+    expect(valeurs({ ...avecProjet, prochaine: null, retards: [], reunion: null })).toEqual([
+      ['Prochaine échéance', '—', 'Aucun jalon à venir'],
+      ['Jalons en retard', 0, 'Aucun retard'],
+      ['Tâches à faire', 0, 'Aucune réunion consignée'],
+    ]);
+  });
+});
+
 describe('TableauEtudiantComponent', () => {
   let fixture: ComponentFixture<TableauEtudiantComponent>;
   let http: HttpTestingController;
@@ -184,6 +212,20 @@ describe('TableauEtudiantComponent', () => {
       'En retard',
     );
     expect(fixture.nativeElement.querySelector('.carte .etapes')).toBeNull();
+  });
+
+  it('résume le projet en cartes indicateurs (US-66)', () => {
+    charger(avecProjet);
+    const cartes = Array.from(
+      fixture.nativeElement.querySelectorAll('.chiffres app-carte-indicateur'),
+    ) as HTMLElement[];
+    expect(cartes.map((c) => c.querySelector('.valeur')?.textContent)).toEqual([
+      'Dans 5 jours',
+      '1',
+      '2',
+    ]);
+    expect(cartes[1].querySelector('.detail')?.textContent).toBe('Conception');
+    expect(cartes[0].querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it("dit quand rien n'est encore là", () => {

@@ -97,10 +97,17 @@ describe('TableauAdministrateurComponent', () => {
     expect(el.querySelector('#titre-activite')?.textContent).toContain(
       'Activité des 7 derniers jours',
     );
-    const chiffres = Array.from(el.querySelectorAll('.activite li strong')).map(
-      (s) => s.textContent,
-    );
-    expect(chiffres).toEqual(['1', '2', '3', '4', '5']);
+    // US-66 : chaque chiffre est une carte indicateur, avec son libellé et une icône décorative.
+    const cartes = Array.from(el.querySelectorAll('.activite app-carte-indicateur'));
+    expect(cartes.map((c) => c.querySelector('.valeur')?.textContent)).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+    ]);
+    expect(cartes[0].querySelector('.libelle')?.textContent).toBe('Sujets soumis');
+    expect(cartes[0].querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('montre les comptes par rôle avec leurs connexions', () => {

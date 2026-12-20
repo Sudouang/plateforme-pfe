@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { messageErreurApi } from '../admin/messages';
 import { Charge, Domaine, Statistiques as Vue, StatistiquesApi } from './statistiques.api';
 import { Etiquette } from '../commun/etiquette';
+import { BarreProgression } from '../commun/barre-progression';
 import { CarteIndicateur } from '../commun/carte-indicateur';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
@@ -13,19 +14,18 @@ export function compte(n: number, mot: string): string {
   return `${n} ${mot}${n > 1 ? 's' : ''}`;
 }
 
-/** Largeur de la barre des vœux d'un domaine, relative au domaine le plus demandé. */
-export function largeur(d: Domaine, domaines: Domaine[]): number {
-  const max = Math.max(0, ...domaines.map((x) => x.voeux));
-  return max === 0 ? 0 : Math.round((d.voeux * 100) / max);
+/** Vœux du domaine le plus demandé : la barre de chaque domaine s'y rapporte. */
+export function maxVoeux(domaines: Domaine[]): number {
+  return Math.max(0, ...domaines.map((d) => d.voeux));
 }
 
-/** Ce qui reste à l'encadrant : « Dépassement de 1 », « 2 places libres », « Pas de capacité fixée ». */
 /** Détail de la carte « Taux d'affectation » : étudiants affectés et projets formés. */
 export function detailAffectation(f: Vue['filieres'][number]): string {
   const a = f.affectation;
   return `${a.affectes} étudiant${a.affectes > 1 ? 's' : ''} sur ${a.etudiants} · ${compte(a.projets, 'projet')}`;
 }
 
+/** Ce qui reste à l'encadrant : « Dépassement de 1 », « 2 places libres », « Pas de capacité fixée ». */
 export function marge(c: Charge): string {
   if (c.capacite === null) {
     return 'Pas de capacité fixée';
@@ -40,11 +40,19 @@ export function marge(c: Charge): string {
 /**
  * « Statistiques » (US-36) : pour chaque filière du responsable (toutes pour l'administrateur), le
  * taux d'affectation, l'état des sujets, l'offre et la demande par domaine et la charge des
- * encadrants, toutes filières confondues, face à leur capacité.
+ * encadrants, toutes filières confondues, face à leur capacité. Barres de la charte : US-66.
  */
 @Component({
   selector: 'app-statistiques',
-  imports: [MatButtonModule, MatIconModule, Etiquette, CarteIndicateur, EnTeteCarte, EtatVide],
+  imports: [
+    MatButtonModule,
+    MatIconModule,
+    Etiquette,
+    BarreProgression,
+    CarteIndicateur,
+    EnTeteCarte,
+    EtatVide,
+  ],
   templateUrl: './statistiques.html',
   styleUrls: ['../admin/structure/structure.scss', './statistiques.scss'],
 })
@@ -53,7 +61,7 @@ export class Statistiques implements OnInit {
 
   protected readonly vue = signal<Vue | null>(null);
   protected readonly erreur = signal<string | null>(null);
-  protected readonly largeur = largeur;
+  protected readonly maxVoeux = maxVoeux;
   protected readonly marge = marge;
   protected readonly compte = compte;
   protected readonly detailAffectation = detailAffectation;

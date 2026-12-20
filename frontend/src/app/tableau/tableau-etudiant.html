@@ -60,9 +60,20 @@
       </p>
     </section>
 
+    <div class="chiffres">
+      @for (i of indicateurs(v); track i.libelle) {
+        <app-carte-indicateur
+          [libelle]="i.libelle"
+          [valeur]="i.valeur"
+          [detail]="i.detail"
+          [icone]="i.icone"
+        />
+      }
+    </div>
+
     <div class="grille">
       <section class="carte" aria-labelledby="titre-echeance">
-        <app-en-tete-carte titre="Prochaine échéance" idTitre="titre-echeance" />
+        <app-en-tete-carte titre="Échéances" idTitre="titre-echeance" />
         @if (v.prochaine; as j) {
           <p class="jalon">
             <strong>{{ j.nom }}</strong>

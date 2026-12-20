@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { largeur, marge, Statistiques } from './statistiques';
+import { marge, maxVoeux, Statistiques } from './statistiques';
 import { Charge, Domaine, Statistiques as Vue } from './statistiques.api';
 
 function charge(c: Partial<Charge>): Charge {
@@ -132,10 +132,11 @@ describe('Statistiques', () => {
   });
 });
 
-describe('largeur et marge', () => {
-  it('rapporte les vœux au domaine le plus demandé', () => {
-    expect(largeur(domaines[2], domaines)).toBe(0);
-    expect(largeur(domaines[2], [domaines[2]])).toBe(0);
+describe('maxVoeux et marge', () => {
+  it('rapporte les vœux au domaine le plus demandé, 0 sans aucun vœu', () => {
+    expect(maxVoeux(domaines)).toBe(Math.max(...domaines.map((d) => d.voeux)));
+    expect(maxVoeux([domaines[2]])).toBe(0);
+    expect(maxVoeux([])).toBe(0);
   });
 
   it('dit ce qui reste à un encadrant', () => {

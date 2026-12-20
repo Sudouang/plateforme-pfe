@@ -180,3 +180,9 @@ blockquote {
   align-self: flex-start;
   margin-left: -12px;
 }
+
+// Cartes indicateurs (US-66) : deux par ligne dès 360 px, pour ne pas allonger la page.
+.chiffres {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}

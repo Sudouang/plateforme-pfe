@@ -8,29 +8,35 @@ import {
   TableauAdministrateur as Vue,
   TableauAdministrateurApi,
 } from './tableau-administrateur.api';
+import { CarteIndicateur, Indicateur } from '../commun/carte-indicateur';
 import { Etiquette } from '../commun/etiquette';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
 
-/** Les chiffres de l'activité récente, dans l'ordre d'affichage. */
-export function chiffresActivite(a: Activite): { libelle: string; valeur: number }[] {
+/** Les chiffres de l'activité récente, en cartes indicateurs (US-66), dans l'ordre d'affichage. */
+export function chiffresActivite(a: Activite): Indicateur[] {
   return [
-    { libelle: 'Sujets soumis', valeur: a.sujetsSoumis },
-    { libelle: 'Livrables déposés', valeur: a.livrablesDeposes },
-    { libelle: 'Relectures', valeur: a.relectures },
-    { libelle: 'Réunions saisies', valeur: a.reunions },
-    { libelle: 'Nouveaux comptes', valeur: a.nouveauxComptes },
+    { libelle: 'Sujets soumis', valeur: a.sujetsSoumis, detail: null, icone: 'description' },
+    {
+      libelle: 'Livrables déposés',
+      valeur: a.livrablesDeposes,
+      detail: null,
+      icone: 'upload_file',
+    },
+    { libelle: 'Relectures', valeur: a.relectures, detail: null, icone: 'rate_review' },
+    { libelle: 'Réunions saisies', valeur: a.reunions, detail: null, icone: 'event' },
+    { libelle: 'Nouveaux comptes', valeur: a.nouveauxComptes, detail: null, icone: 'person_add' },
   ];
 }
 
 /**
  * Tableau de bord d'utilisation de l'administrateur (US-37), sur sa page d'accueil : les comptes
  * actifs par rôle avec leurs connexions récentes, les étudiants par filière et les enseignants par
- * département, puis l'activité des derniers jours.
+ * département, puis l'activité des derniers jours, en cartes indicateurs (US-66).
  */
 @Component({
   selector: 'app-tableau-administrateur',
-  imports: [MatButtonModule, RouterLink, Etiquette, EnTeteCarte, EtatVide],
+  imports: [MatButtonModule, RouterLink, CarteIndicateur, Etiquette, EnTeteCarte, EtatVide],
   templateUrl: './tableau-administrateur.html',
   styleUrls: [
     '../admin/structure/structure.scss',

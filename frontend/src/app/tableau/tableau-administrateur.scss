@@ -1,28 +1,10 @@
 .activite {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 
-  li {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 14px 16px;
-    border: 1px solid var(--pfe-bordure);
-    border-radius: 10px;
-  }
-
-  strong {
-    font-size: 26px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  span {
-    font-size: 13px;
-    color: var(--pfe-texte-secondaire);
+  // Sans détail, la valeur se place en bas : les chiffres restent alignés même quand un libellé
+  // passe sur deux lignes.
+  app-carte-indicateur {
+    justify-content: space-between;
   }
 }
 
