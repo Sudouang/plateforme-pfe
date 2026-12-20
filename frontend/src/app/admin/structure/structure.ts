@@ -51,7 +51,9 @@ export class Structure implements OnInit {
     const filtre = this.filtreDepartement();
     return filtre ? this.filieres().filter((f) => f.departementId === filtre) : this.filieres();
   });
-  protected readonly filieresActives = computed(() => this.filieres().filter((f) => f.actif).length);
+  protected readonly filieresActives = computed(
+    () => this.filieres().filter((f) => f.actif).length,
+  );
 
   ngOnInit(): void {
     this.charger();
@@ -99,8 +101,11 @@ export class Structure implements OnInit {
   }
 
   protected basculerDepartement(d: Departement): void {
-    if (d.actif && d.nombreFilieres > 0 &&
-        !confirm(`Désactiver « ${d.nom} » désactivera aussi ses filières. Continuer ?`)) {
+    if (
+      d.actif &&
+      d.nombreFilieres > 0 &&
+      !confirm(`Désactiver « ${d.nom} » désactivera aussi ses filières. Continuer ?`)
+    ) {
       return;
     }
     this.api.activerDepartement(d.id, !d.actif).subscribe({

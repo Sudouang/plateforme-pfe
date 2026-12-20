@@ -39,7 +39,8 @@ export class Connexion {
   protected readonly masquerMotDePasse = signal(true);
   protected readonly annee = inject(AnneeActive).annee;
   protected readonly sessionExpiree = this.route.snapshot.queryParamMap.has('expiree');
-  protected readonly motDePasseDefini = this.route.snapshot.queryParamMap.has('mot-de-passe-defini');
+  protected readonly motDePasseDefini =
+    this.route.snapshot.queryParamMap.has('mot-de-passe-defini');
 
   protected seConnecter(): void {
     if (this.formulaire.invalid) {

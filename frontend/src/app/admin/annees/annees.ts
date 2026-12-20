@@ -63,7 +63,11 @@ export class Annees implements OnInit {
   protected editer(existante: Annee | null = null): void {
     this.dialogue
       .open(AnneeDialog, {
-        data: { existante, aucuneActive: !this.active(), proposition: anneeSuivante(this.annees()) },
+        data: {
+          existante,
+          aucuneActive: !this.active(),
+          proposition: anneeSuivante(this.annees()),
+        },
       })
       .afterClosed()
       .subscribe((a: Annee | undefined) => {

@@ -8,7 +8,8 @@
     La colonne <code>filiere</code> contient le code de la filière
     @if (codesFilieres().length) {
       ({{ codesFilieres().join(', ') }})
-    }. Chaque étudiant recevra un e-mail pour activer son compte.
+    }
+    . Chaque étudiant recevra un e-mail pour activer son compte.
     <button mat-button type="button" class="modele" (click)="telechargerModele()">
       <mat-icon>download</mat-icon> Télécharger le modèle
     </button>
@@ -16,9 +17,17 @@
 
   <div class="choix">
     <label for="fichier-csv" class="invisible">Fichier CSV des étudiants</label>
-    <input #champ id="fichier-csv" type="file" accept=".csv,text/csv" hidden (change)="choisir($event)" />
+    <input
+      #champ
+      id="fichier-csv"
+      type="file"
+      accept=".csv,text/csv"
+      hidden
+      (change)="choisir($event)"
+    />
     <button mat-stroked-button type="button" (click)="champ.click()" [disabled]="enCours()">
-      <mat-icon>upload_file</mat-icon> {{ fichier() ? 'Choisir un autre fichier' : 'Choisir le fichier CSV' }}
+      <mat-icon>upload_file</mat-icon>
+      {{ fichier() ? 'Choisir un autre fichier' : 'Choisir le fichier CSV' }}
     </button>
     @if (fichier(); as f) {
       <span class="nom-fichier">{{ f.name }}</span>
@@ -34,7 +43,9 @@
 
   @if (rapport(); as r) {
     <div class="bilan" role="status">
-      <span>{{ r.lignes }} ligne{{ r.lignes > 1 ? 's' : '' }} lue{{ r.lignes > 1 ? 's' : '' }}</span>
+      <span
+        >{{ r.lignes }} ligne{{ r.lignes > 1 ? 's' : '' }} lue{{ r.lignes > 1 ? 's' : '' }}</span
+      >
       <span class="ok">{{ r.etudiants.length }} valide{{ r.etudiants.length > 1 ? 's' : '' }}</span>
       @if (r.erreurs.length) {
         <span class="ko">{{ r.erreurs.length }} en erreur</span>
@@ -48,7 +59,11 @@
       </p>
       <table class="rapport" aria-label="Lignes en erreur">
         <thead>
-          <tr><th scope="col">Ligne</th><th scope="col">Étudiant</th><th scope="col">Problème</th></tr>
+          <tr>
+            <th scope="col">Ligne</th>
+            <th scope="col">Étudiant</th>
+            <th scope="col">Problème</th>
+          </tr>
         </thead>
         <tbody>
           @for (e of r.erreurs; track e.ligne) {
@@ -68,8 +83,11 @@
       <table class="rapport" aria-label="Étudiants à importer">
         <thead>
           <tr>
-            <th scope="col">Ligne</th><th scope="col">Nom</th><th scope="col">E-mail</th>
-            <th scope="col">Matricule</th><th scope="col">Filière</th>
+            <th scope="col">Ligne</th>
+            <th scope="col">Nom</th>
+            <th scope="col">E-mail</th>
+            <th scope="col">Matricule</th>
+            <th scope="col">Filière</th>
           </tr>
         </thead>
         <tbody>

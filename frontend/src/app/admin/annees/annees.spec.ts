@@ -11,8 +11,20 @@ import { Annees } from './annees';
 
 registerLocaleData(localeFr);
 
-const a2025: Annee = { id: 1, libelle: '2025-2026', dateDebut: '2025-10-01', dateFin: '2026-07-31', active: true };
-const a2026: Annee = { id: 2, libelle: '2026-2027', dateDebut: '2026-10-01', dateFin: '2027-07-31', active: false };
+const a2025: Annee = {
+  id: 1,
+  libelle: '2025-2026',
+  dateDebut: '2025-10-01',
+  dateFin: '2026-07-31',
+  active: true,
+};
+const a2026: Annee = {
+  id: 2,
+  libelle: '2026-2027',
+  dateDebut: '2026-10-01',
+  dateFin: '2027-07-31',
+  active: false,
+};
 
 function saisir(el: HTMLElement, selecteur: string, valeur: string) {
   const champ = el.querySelector<HTMLInputElement>(selecteur)!;
@@ -27,7 +39,11 @@ describe('Annees', () => {
   async function creer(annees: Annee[]) {
     TestBed.configureTestingModule({
       imports: [Annees],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCALE_ID, useValue: 'fr' },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Annees);
@@ -56,20 +72,28 @@ describe('Annees', () => {
   it('annonce le chargement dans le tableau, puis la liste vide (US-64)', async () => {
     TestBed.configureTestingModule({
       imports: [Annees],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCALE_ID, useValue: 'fr' },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Annees);
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('tbody app-chargement[role=status]')?.textContent).toContain('Chargement…');
+    expect(el.querySelector('tbody app-chargement[role=status]')?.textContent).toContain(
+      'Chargement…',
+    );
     expect(el.querySelector('tbody app-etat-vide')).toBeNull();
 
     http.expectOne('/api/admin/annees').flush([]);
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el.querySelector('tbody app-chargement')).toBeNull();
-    expect(el.querySelector('tbody app-etat-vide')?.textContent).toContain('Aucune année pour le moment.');
+    expect(el.querySelector('tbody app-etat-vide')?.textContent).toContain(
+      'Aucune année pour le moment.',
+    );
   });
 
   it("signale l'absence d'année active", async () => {
@@ -83,9 +107,14 @@ describe('Annees', () => {
     el.querySelector<HTMLButtonElement>('button[aria-label="Rendre 2026-2027 active"]')!.click();
     expect(confirmation.mock.calls[0][0]).toContain('2025-2026 ne le sera plus');
 
-    http.expectOne({ method: 'POST', url: '/api/admin/annees/2/activation' }).flush({ ...a2026, active: true });
+    http
+      .expectOne({ method: 'POST', url: '/api/admin/annees/2/activation' })
+      .flush({ ...a2026, active: true });
     await fixture.whenStable();
-    http.expectOne('/api/admin/annees').flush([{ ...a2026, active: true }, { ...a2025, active: false }]);
+    http.expectOne('/api/admin/annees').flush([
+      { ...a2026, active: true },
+      { ...a2025, active: false },
+    ]);
     http.expectOne('/api/annees/active').flush({ ...a2026, active: true });
   });
 
@@ -136,7 +165,9 @@ describe('AnneeDialog', () => {
 
   it("pré-remplit l'année suivante et annonce qu'elle deviendra active", () => {
     const { el } = creer();
-    expect(el.querySelector<HTMLInputElement>('input[formcontrolname=libelle]')!.value).toBe('2026-2027');
+    expect(el.querySelector<HTMLInputElement>('input[formcontrolname=libelle]')!.value).toBe(
+      '2026-2027',
+    );
     expect(el.textContent).toContain('celle-ci le deviendra');
   });
 
@@ -153,7 +184,11 @@ describe('AnneeDialog', () => {
     const { fixture, el } = creer();
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     const req = http.expectOne({ method: 'POST', url: '/api/admin/annees' });
-    expect(req.request.body).toEqual({ libelle: '2026-2027', dateDebut: '2026-10-01', dateFin: '2027-07-31' });
+    expect(req.request.body).toEqual({
+      libelle: '2026-2027',
+      dateDebut: '2026-10-01',
+      dateFin: '2027-07-31',
+    });
     req.flush(a2026);
     await fixture.whenStable();
     expect(fermer).toHaveBeenCalledWith(a2026);
@@ -162,10 +197,12 @@ describe('AnneeDialog', () => {
   it('affiche le refus du serveur', async () => {
     const { fixture, el } = creer();
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
-    http.expectOne('/api/admin/annees').flush(
-      { detail: "Ces dates chevauchent l'année 2025-2026." },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne('/api/admin/annees')
+      .flush(
+        { detail: "Ces dates chevauchent l'année 2025-2026." },
+        { status: 409, statusText: 'Conflict' },
+      );
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el.querySelector('[role=alert]')?.textContent).toContain('chevauchent');

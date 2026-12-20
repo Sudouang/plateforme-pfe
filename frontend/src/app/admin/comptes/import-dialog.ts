@@ -57,7 +57,10 @@ export class ImportDialog {
   protected telechargerModele(): void {
     const code = this.codesFilieres()[0] ?? 'GL';
     const contenu =
-      '\uFEFF' + this.colonnes.join(';') + '\r\n' + `Mahamat;Abdel;abdel.mahamat@insta.td;${code}-2026-001;${code}\r\n`;
+      '\uFEFF' +
+      this.colonnes.join(';') +
+      '\r\n' +
+      `Mahamat;Abdel;abdel.mahamat@insta.td;${code}-2026-001;${code}\r\n`;
     const lien = document.createElement('a');
     lien.href = URL.createObjectURL(new Blob([contenu], { type: 'text/csv;charset=utf-8' }));
     lien.download = 'modele-import-etudiants.csv';

@@ -55,7 +55,9 @@ describe('Connexion', () => {
     http.expectOne('/api/auth/connexion').flush(null, { status: 401, statusText: 'Unauthorized' });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('E-mail ou mot de passe incorrect.');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(
+      'E-mail ou mot de passe incorrect.',
+    );
   });
 
   it('annonce la connexion en cours dans le bouton, désactivé (US-64)', async () => {
@@ -77,7 +79,7 @@ describe('Connexion', () => {
     expect(bouton.textContent).toContain('Se connecter');
   });
 
-  it("revient à la page demandée après la connexion, si elle est interne", async () => {
+  it('revient à la page demandée après la connexion, si elle est interne', async () => {
     const fixture = creer({ retour: '/sujets' });
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const el: HTMLElement = fixture.nativeElement;
@@ -92,7 +94,7 @@ describe('Connexion', () => {
     expect(naviguer).toHaveBeenCalledWith('/sujets');
   });
 
-  it("ignore une adresse de retour externe", () => {
+  it('ignore une adresse de retour externe', () => {
     const fixture = creer({ retour: '//site-malveillant.example' });
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const el: HTMLElement = fixture.nativeElement;
@@ -114,7 +116,13 @@ describe('Connexion', () => {
     TestBed.inject(AnneeActive).charger();
     http
       .expectOne('/api/annees/active')
-      .flush({ id: 1, libelle: '2025-2026', dateDebut: '2025-10-01', dateFin: '2026-07-31', active: true });
+      .flush({
+        id: 1,
+        libelle: '2025-2026',
+        dateDebut: '2025-10-01',
+        dateFin: '2026-07-31',
+        active: true,
+      });
     await fixture.whenStable();
     fixture.detectChanges();
     expect(el.querySelector('.annee')?.textContent).toContain('Année universitaire 2025-2026');

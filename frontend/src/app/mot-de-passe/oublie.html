@@ -1,13 +1,16 @@
 <div class="page">
-  <div class="marque"><div class="logo">PFE</div><strong>INSTA · Plateforme PFE</strong></div>
+  <div class="marque">
+    <div class="logo">PFE</div>
+    <strong>INSTA · Plateforme PFE</strong>
+  </div>
 
   <form class="carte" [formGroup]="formulaire" (ngSubmit)="envoyer()" novalidate>
     <h1>Mot de passe oublié</h1>
 
     @if (envoye()) {
       <p class="message succes" role="status">
-        Si un compte actif correspond à <strong>{{ formulaire.controls.email.value }}</strong>,
-        un e-mail vient d'y être envoyé. Le lien qu'il contient est valable 1 heure.
+        Si un compte actif correspond à <strong>{{ formulaire.controls.email.value }}</strong>, un
+        e-mail vient d'y être envoyé. Le lien qu'il contient est valable 1 heure.
       </p>
       <p class="sous-titre">
         Rien reçu après quelques minutes ? Vérifiez le dossier « courrier indésirable », puis
@@ -15,8 +18,8 @@
       </p>
     } @else {
       <p class="sous-titre">
-        Saisissez l'adresse de votre compte : vous recevrez un lien pour choisir un nouveau mot
-        de passe.
+        Saisissez l'adresse de votre compte : vous recevrez un lien pour choisir un nouveau mot de
+        passe.
       </p>
 
       @if (erreur(); as message) {

@@ -4,7 +4,12 @@
     <p>Structure pédagogique de l'INSTA utilisée pour les sujets, les vœux et les jurys.</p>
   </div>
   <div class="actions">
-    <button mat-stroked-button type="button" (click)="editerFiliere()" [disabled]="departements().length === 0">
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="editerFiliere()"
+      [disabled]="departements().length === 0"
+    >
       <mat-icon>add</mat-icon> Nouvelle filière
     </button>
     <button mat-flat-button type="button" (click)="editerDepartement()">
@@ -20,7 +25,11 @@
 }
 
 <div class="chiffres">
-  <app-carte-indicateur libelle="Départements" [valeur]="departements().length" icone="account_tree" />
+  <app-carte-indicateur
+    libelle="Départements"
+    [valeur]="departements().length"
+    icone="account_tree"
+  />
   <app-carte-indicateur libelle="Filières" [valeur]="filieres().length" icone="menu_book" />
   <app-carte-indicateur libelle="Filières actives" [valeur]="filieresActives()" icone="toggle_on" />
 </div>
@@ -44,15 +53,28 @@
             <td>{{ d.code }}</td>
             <th scope="row">{{ d.nom }}</th>
             <td>{{ d.nombreFilieres }}</td>
-            <td><app-etiquette [etat]="d.actif ? 'succes' : 'neutre'">{{ d.actif ? 'Actif' : 'Désactivé' }}</app-etiquette></td>
+            <td>
+              <app-etiquette [etat]="d.actif ? 'succes' : 'neutre'">{{
+                d.actif ? 'Actif' : 'Désactivé'
+              }}</app-etiquette>
+            </td>
             <td class="boutons">
-              <button mat-icon-button type="button" (click)="editerDepartement(d)"
-                      [attr.aria-label]="'Modifier ' + d.nom" matTooltip="Modifier">
+              <button
+                mat-icon-button
+                type="button"
+                (click)="editerDepartement(d)"
+                [attr.aria-label]="'Modifier ' + d.nom"
+                matTooltip="Modifier"
+              >
                 <mat-icon>edit</mat-icon>
               </button>
-              <button mat-icon-button type="button" (click)="basculerDepartement(d)"
-                      [attr.aria-label]="(d.actif ? 'Désactiver ' : 'Réactiver ') + d.nom"
-                      [matTooltip]="d.actif ? 'Désactiver' : 'Réactiver'">
+              <button
+                mat-icon-button
+                type="button"
+                (click)="basculerDepartement(d)"
+                [attr.aria-label]="(d.actif ? 'Désactiver ' : 'Réactiver ') + d.nom"
+                [matTooltip]="d.actif ? 'Désactiver' : 'Réactiver'"
+              >
                 <mat-icon>{{ d.actif ? 'toggle_on' : 'toggle_off' }}</mat-icon>
               </button>
             </td>
@@ -112,15 +134,28 @@
                 <span class="manquant">À désigner</span>
               }
             </td>
-            <td><app-etiquette [etat]="f.actif ? 'succes' : 'neutre'">{{ f.actif ? 'Active' : 'Désactivée' }}</app-etiquette></td>
+            <td>
+              <app-etiquette [etat]="f.actif ? 'succes' : 'neutre'">{{
+                f.actif ? 'Active' : 'Désactivée'
+              }}</app-etiquette>
+            </td>
             <td class="boutons">
-              <button mat-icon-button type="button" (click)="editerFiliere(f)"
-                      [attr.aria-label]="'Modifier ' + f.nom" matTooltip="Modifier">
+              <button
+                mat-icon-button
+                type="button"
+                (click)="editerFiliere(f)"
+                [attr.aria-label]="'Modifier ' + f.nom"
+                matTooltip="Modifier"
+              >
                 <mat-icon>edit</mat-icon>
               </button>
-              <button mat-icon-button type="button" (click)="basculerFiliere(f)"
-                      [attr.aria-label]="(f.actif ? 'Désactiver ' : 'Réactiver ') + f.nom"
-                      [matTooltip]="f.actif ? 'Désactiver' : 'Réactiver'">
+              <button
+                mat-icon-button
+                type="button"
+                (click)="basculerFiliere(f)"
+                [attr.aria-label]="(f.actif ? 'Désactiver ' : 'Réactiver ') + f.nom"
+                [matTooltip]="f.actif ? 'Désactiver' : 'Réactiver'"
+              >
                 <mat-icon>{{ f.actif ? 'toggle_on' : 'toggle_off' }}</mat-icon>
               </button>
             </td>
