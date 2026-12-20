@@ -6,11 +6,11 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { MotDePasseApi } from './mot-de-passe.api';
 import { confirmationIdentique, robustesse } from './robustesse';
+import { Chargement } from '../commun/chargement';
 
 /**
  * « Choisir mon mot de passe » (US-09) : page ouverte depuis l'e-mail d'activation ou de
@@ -25,8 +25,8 @@ import { confirmationIdentique, robustesse } from './robustesse';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule,
     RouterLink,
+    Chargement,
   ],
   templateUrl: './nouveau.html',
   styleUrl: './mot-de-passe.scss',

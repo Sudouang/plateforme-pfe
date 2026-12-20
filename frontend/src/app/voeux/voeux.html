@@ -49,7 +49,7 @@
   }
 
   <section class="bloc carte" aria-labelledby="titre-classement">
-    <h2 id="titre-classement">Mon classement</h2>
+    <app-en-tete-carte titre="Mon classement" idTitre="titre-classement" />
     <p class="aide">
       @if (e.camarade) {
         Liste commune avec {{ e.camarade }}.
@@ -108,7 +108,7 @@
           }
         </li>
       } @empty {
-        <li class="vide">Aucun vœu pour l'instant.</li>
+        <li class="vide"><app-etat-vide compact>Aucun vœu pour l'instant.</app-etat-vide></li>
       }
     </ol>
 

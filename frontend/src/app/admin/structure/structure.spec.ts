@@ -48,7 +48,7 @@ describe('Structure (départements et filières)', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
 
-    expect(el.querySelectorAll('.chiffre strong')[2].textContent).toBe('1'); // filières actives
+    expect(el.querySelectorAll('app-carte-indicateur .valeur')[2].textContent).toBe('1'); // filières actives
     expect(el.textContent).toContain('Génie civil');
     expect(el.textContent).toContain('Ousmane Brahim');
     expect(el.textContent).toContain('À désigner');

@@ -5,10 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AnneeActive } from '../core/annee/annee-active.service';
 import { AuthService } from '../core/auth/auth.service';
+import { Chargement } from '../commun/chargement';
 
 /** Écran de connexion (US-08, maquette 01). */
 @Component({
@@ -19,8 +19,8 @@ import { AuthService } from '../core/auth/auth.service';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatProgressSpinnerModule,
     RouterLink,
+    Chargement,
   ],
   templateUrl: './connexion.html',
   styleUrl: './connexion.scss',

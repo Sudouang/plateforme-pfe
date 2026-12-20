@@ -3,9 +3,9 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { MotDePasseApi } from './mot-de-passe.api';
+import { Chargement } from '../commun/chargement';
 
 /** « Mot de passe oublié » (US-09) : demande d'un lien de réinitialisation. */
 @Component({
@@ -15,8 +15,8 @@ import { MotDePasseApi } from './mot-de-passe.api';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
-    MatProgressSpinnerModule,
     RouterLink,
+    Chargement,
   ],
   templateUrl: './oublie.html',
   styleUrl: './mot-de-passe.scss',

@@ -21,17 +21,14 @@
 @if (jalons(); as j) {
   @for (f of j.filieres; track f.filiereId) {
     <section class="bloc" [attr.aria-labelledby]="'titre-' + f.filiereId">
-      <div class="bloc-entete">
-        <h2 [id]="'titre-' + f.filiereId">
-          <span class="code">{{ f.code }}</span> {{ f.nom }}
-        </h2>
+      <app-en-tete-carte [titre]="f.nom" [code]="f.code" [idTitre]="'titre-' + f.filiereId">
         <span class="meta">
           {{ f.projets }} projet{{ f.projets > 1 ? 's' : '' }}
           @if (f.modifiePar) {
             · modifiés par {{ f.modifiePar }}, le {{ f.modifieLe | date: 'd MMMM y' }}
           }
         </span>
-      </div>
+      </app-en-tete-carte>
       @if (proposition(f)) {
         <p class="note">
           Jalons proposés : renommez-les, retirez-en ou ajoutez-en, puis fixez leurs dates.
@@ -70,7 +67,7 @@
                     [attr.aria-label]="'Date limite du jalon ' + (l.nom || i + 1) + ' de ' + f.code"
                   />
                   @if (passe(f, l)) {
-                    <span class="statut off">Date passée</span>
+                    <app-etiquette>Date passée</app-etiquette>
                   }
                 </td>
                 <td class="boutons">
@@ -86,7 +83,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="3" class="vide">Aucun jalon.</td>
+                <td colspan="3"><app-etat-vide compact>Aucun jalon.</app-etat-vide></td>
               </tr>
             }
           </tbody>
@@ -121,6 +118,6 @@
       </div>
     </section>
   } @empty {
-    <p class="vide">Aucune filière active.</p>
+    <app-etat-vide icone="menu_book">Aucune filière active.</app-etat-vide>
   }
 }

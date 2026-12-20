@@ -20,13 +20,13 @@
 }
 
 <div class="chiffres">
-  <div class="chiffre"><span>Départements</span><strong>{{ departements().length }}</strong></div>
-  <div class="chiffre"><span>Filières</span><strong>{{ filieres().length }}</strong></div>
-  <div class="chiffre"><span>Filières actives</span><strong>{{ filieresActives() }}</strong></div>
+  <app-carte-indicateur libelle="Départements" [valeur]="departements().length" icone="account_tree" />
+  <app-carte-indicateur libelle="Filières" [valeur]="filieres().length" icone="menu_book" />
+  <app-carte-indicateur libelle="Filières actives" [valeur]="filieresActives()" icone="toggle_on" />
 </div>
 
 <section class="bloc" aria-labelledby="titre-departements">
-  <h2 id="titre-departements">Départements</h2>
+  <app-en-tete-carte titre="Départements" idTitre="titre-departements" />
   <div class="defilement">
     <table class="tableau">
       <thead>
@@ -44,7 +44,7 @@
             <td>{{ d.code }}</td>
             <th scope="row">{{ d.nom }}</th>
             <td>{{ d.nombreFilieres }}</td>
-            <td><span class="statut" [class.off]="!d.actif">{{ d.actif ? 'Actif' : 'Désactivé' }}</span></td>
+            <td><app-etiquette [etat]="d.actif ? 'succes' : 'neutre'">{{ d.actif ? 'Actif' : 'Désactivé' }}</app-etiquette></td>
             <td class="boutons">
               <button mat-icon-button type="button" (click)="editerDepartement(d)"
                       [attr.aria-label]="'Modifier ' + d.nom" matTooltip="Modifier">
@@ -59,8 +59,12 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="5" class="vide">
-              {{ chargement() ? 'Chargement…' : 'Aucun département. Commencez par en créer un.' }}
+            <td colspan="5">
+              @if (chargement()) {
+                <app-chargement />
+              } @else {
+                <app-etat-vide compact>Aucun département. Commencez par en créer un.</app-etat-vide>
+              }
             </td>
           </tr>
         }
@@ -70,8 +74,7 @@
 </section>
 
 <section class="bloc" aria-labelledby="titre-filieres">
-  <div class="bloc-entete">
-    <h2 id="titre-filieres">Filières</h2>
+  <app-en-tete-carte titre="Filières" idTitre="titre-filieres">
     <mat-form-field appearance="outline" subscriptSizing="dynamic" class="filtre">
       <mat-label>Département</mat-label>
       <mat-select [value]="filtreDepartement()" (valueChange)="filtreDepartement.set($event)">
@@ -81,7 +84,7 @@
         }
       </mat-select>
     </mat-form-field>
-  </div>
+  </app-en-tete-carte>
   <div class="defilement">
     <table class="tableau">
       <thead>
@@ -109,7 +112,7 @@
                 <span class="manquant">À désigner</span>
               }
             </td>
-            <td><span class="statut" [class.off]="!f.actif">{{ f.actif ? 'Active' : 'Désactivée' }}</span></td>
+            <td><app-etiquette [etat]="f.actif ? 'succes' : 'neutre'">{{ f.actif ? 'Active' : 'Désactivée' }}</app-etiquette></td>
             <td class="boutons">
               <button mat-icon-button type="button" (click)="editerFiliere(f)"
                       [attr.aria-label]="'Modifier ' + f.nom" matTooltip="Modifier">
@@ -124,7 +127,13 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="7" class="vide">{{ chargement() ? 'Chargement…' : 'Aucune filière.' }}</td>
+            <td colspan="7">
+              @if (chargement()) {
+                <app-chargement />
+              } @else {
+                <app-etat-vide compact>Aucune filière.</app-etat-vide>
+              }
+            </td>
           </tr>
         }
       </tbody>

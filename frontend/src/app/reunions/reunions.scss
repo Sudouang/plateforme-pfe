@@ -6,17 +6,6 @@
   margin-bottom: 16px;
 }
 
-.code {
-  font-weight: 600;
-  margin-right: 6px;
-}
-
-.qui {
-  margin: -8px 16px 12px;
-  color: var(--pfe-texte-secondaire);
-  font-size: 14px;
-}
-
 .reste {
   color: var(--pfe-attention);
   font-weight: 500;
@@ -76,11 +65,6 @@
     color: var(--pfe-texte-secondaire);
     font-size: 13px;
   }
-}
-
-.statut.retard {
-  background: var(--pfe-danger-fond);
-  color: var(--pfe-danger);
 }
 
 .sans-tache {

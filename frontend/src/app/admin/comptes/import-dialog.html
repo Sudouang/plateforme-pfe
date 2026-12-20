@@ -26,7 +26,7 @@
   </div>
 
   @if (enCours()) {
-    <mat-progress-bar mode="indeterminate" />
+    <app-chargement libelle="Traitement du fichier en cours…" variante="barre" compact />
   }
   @if (erreur(); as message) {
     <p class="erreur" role="alert">{{ message }}</p>

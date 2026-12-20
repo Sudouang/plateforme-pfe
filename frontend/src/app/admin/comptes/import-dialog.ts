@@ -3,10 +3,10 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { messageErreurApi } from '../messages';
 import { StructureApi } from '../structure/structure.api';
 import { ComptesApi, RapportImport } from './comptes.api';
+import { Chargement } from '../../commun/chargement';
 
 export const COLONNES_IMPORT = ['nom', 'prenom', 'email', 'matricule', 'filiere'];
 
@@ -17,7 +17,7 @@ export const COLONNES_IMPORT = ['nom', 'prenom', 'email', 'matricule', 'filiere'
  */
 @Component({
   selector: 'app-import-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatIconModule, MatProgressBarModule],
+  imports: [MatButtonModule, MatDialogModule, MatIconModule, Chargement],
   templateUrl: './import-dialog.html',
   styleUrls: ['../structure/dialogues.scss', './import-dialog.scss'],
 })

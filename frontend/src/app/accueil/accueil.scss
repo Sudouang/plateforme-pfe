@@ -4,16 +4,5 @@
 }
 
 .etat {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   font-weight: 500;
-
-  &[data-etat='disponible'] {
-    color: var(--pfe-succes);
-  }
-
-  &[data-etat='indisponible'] {
-    color: var(--pfe-danger);
-  }
 }

@@ -1,0 +1,41 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  background: var(--pfe-surface-carte);
+  border: 1px solid var(--pfe-bordure);
+  border-radius: var(--pfe-rayon-grand);
+}
+
+.haut {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pfe-espace-2);
+}
+
+.libelle,
+.detail {
+  font-size: 13px;
+  color: var(--pfe-texte-secondaire);
+}
+
+mat-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  box-sizing: border-box;
+  font-size: 20px;
+  border-radius: var(--pfe-rayon-moyen);
+  background: var(--pfe-accent-fond);
+  color: var(--pfe-accent-fort);
+}
+
+.valeur {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--pfe-texte);
+}

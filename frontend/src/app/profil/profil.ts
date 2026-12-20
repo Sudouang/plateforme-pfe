@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { messageErreurApi } from '../admin/messages';
 import { LIBELLES_ROLES } from '../core/auth/auth.service';
 import { Profil as Vue, ProfilApi } from './profil.api';
+import { EnTeteCarte } from '../commun/en-tete-carte';
 
 /** Avis qui partent toujours par e-mail, quelle que soit la préférence. */
 export const AVIS_IMPORTANTS = [
@@ -21,7 +22,7 @@ export const AVIS_IMPORTANTS = [
  */
 @Component({
   selector: 'app-profil',
-  imports: [MatButtonModule, MatCheckboxModule, MatIconModule],
+  imports: [MatButtonModule, MatCheckboxModule, MatIconModule, EnTeteCarte],
   templateUrl: './profil.html',
   styleUrls: ['../admin/structure/structure.scss', './profil.scss'],
 })

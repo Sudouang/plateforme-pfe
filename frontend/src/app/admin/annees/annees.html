@@ -21,7 +21,7 @@
 }
 
 <section class="bloc" aria-labelledby="titre-annees">
-  <h2 id="titre-annees">Années</h2>
+  <app-en-tete-carte titre="Années" idTitre="titre-annees" />
   <div class="defilement">
     <table class="tableau">
       <thead>
@@ -41,9 +41,9 @@
             <td>{{ a.dateFin | date: 'd MMMM y' }}</td>
             <td>
               @if (a.active) {
-                <span class="statut">Active</span>
+                <app-etiquette etat="succes">Active</app-etiquette>
               } @else {
-                <span class="statut off">Inactive</span>
+                <app-etiquette>Inactive</app-etiquette>
               }
             </td>
             <td class="boutons">
@@ -61,7 +61,13 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="5" class="vide">{{ chargement() ? 'Chargement…' : 'Aucune année pour le moment.' }}</td>
+            <td colspan="5">
+              @if (chargement()) {
+                <app-chargement />
+              } @else {
+                <app-etat-vide compact>Aucune année pour le moment.</app-etat-vide>
+              }
+            </td>
           </tr>
         }
       </tbody>

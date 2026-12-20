@@ -17,10 +17,15 @@ import {
   Moyennes,
   ResultatAffectation,
   SansVoeux,
+  Statistiques,
   SujetAffecte,
   SujetLibre,
 } from './affectation.api';
 import { DonneesImportMoyennes, ImportMoyennesDialog } from './import-moyennes-dialog';
+import { Etiquette } from '../commun/etiquette';
+import { CarteIndicateur } from '../commun/carte-indicateur';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /** « 1er », « 2e »… */
 export function ordinal(n: number): string {
@@ -60,6 +65,12 @@ export interface BarreRepartition {
 }
 
 /** Répartition des groupes ayant classé des sujets selon ce qu'ils ont obtenu (US-25). */
+/** Détail de la carte « 1er vœu obtenu » : sur combien de groupes ayant classé des sujets. */
+export function detailPremierVoeu(st: Statistiques): string {
+  const n = st.parRang[0];
+  return `${n} groupe${n > 1 ? 's' : ''} sur ${st.groupesAvecVoeux} ayant classé des sujets`;
+}
+
 export function repartition(r: ResultatAffectation): BarreRepartition[] {
   const st = r.statistiques;
   if (!st) {
@@ -89,7 +100,17 @@ export function repartition(r: ResultatAffectation): BarreRepartition[] {
  */
 @Component({
   selector: 'app-affectation',
-  imports: [DatePipe, DecimalPipe, MatButtonModule, MatIconModule, MatTabsModule],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    MatButtonModule,
+    MatIconModule,
+    MatTabsModule,
+    Etiquette,
+    CarteIndicateur,
+    EnTeteCarte,
+    EtatVide,
+  ],
   templateUrl: './affectation.html',
   styleUrls: ['../admin/structure/structure.scss', './affectation.scss'],
 })
@@ -99,6 +120,7 @@ export class Affectation implements OnInit {
   private readonly notification = inject(MatSnackBar);
 
   protected readonly ordinal = ordinal;
+  protected readonly detailPremierVoeu = detailPremierVoeu;
   protected readonly filieres = signal<FilieresAffectation | null>(null);
   protected readonly erreur = signal<string | null>(null);
   protected readonly choisie = signal<FiliereAffectation | null>(null);

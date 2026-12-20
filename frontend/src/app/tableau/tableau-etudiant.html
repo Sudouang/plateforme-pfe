@@ -19,7 +19,7 @@
 @if (vue(); as v) {
   @if (v.etapes; as e) {
     <section class="carte" aria-labelledby="titre-etapes">
-      <h2 id="titre-etapes">En attendant votre sujet</h2>
+      <app-en-tete-carte titre="En attendant votre sujet" idTitre="titre-etapes" />
       <p>L'affectation des sujets n'est pas encore publiée pour vous. Où vous en êtes :</p>
       <ul class="etapes">
         <li>
@@ -62,15 +62,17 @@
 
     <div class="grille">
       <section class="carte" aria-labelledby="titre-echeance">
-        <h2 id="titre-echeance">Prochaine échéance</h2>
+        <app-en-tete-carte titre="Prochaine échéance" idTitre="titre-echeance" />
         @if (v.prochaine; as j) {
           <p class="jalon">
             <strong>{{ j.nom }}</strong>
             <span class="date">{{ j.dateLimite | date: 'EEEE d MMMM' }}, {{ quand(j.jours) }}</span>
           </p>
-          <p class="etat" [attr.data-etat]="j.etat">{{ libelleEtat(j) }}</p>
+          <p class="etat">
+            <app-etiquette [etat]="etatEcheance(j)">{{ libelleEtat(j) }}</app-etiquette>
+          </p>
         } @else {
-          <p class="vide">Aucun jalon à venir.</p>
+          <app-etat-vide icone="flag">Aucun jalon à venir.</app-etat-vide>
         }
         @if (v.retards.length > 0) {
           <div class="retards" role="note">
@@ -89,13 +91,13 @@
       </section>
 
       <section class="carte" aria-labelledby="titre-retours">
-        <h2 id="titre-retours">Derniers retours</h2>
+        <app-en-tete-carte titre="Derniers retours" idTitre="titre-retours" />
         @for (r of v.relectures; track $index) {
           <article class="retour">
             <p>
-              <span class="statut" [attr.data-etat]="r.statut">{{
+              <app-etiquette [etat]="r.statut === 'VALIDE' ? 'succes' : 'attention'">{{
                 r.statut === 'VALIDE' ? 'Validé' : 'À revoir'
-              }}</span>
+              }}</app-etiquette>
               <strong>{{ r.jalon }}</strong> (v{{ r.version }})
             </p>
             @if (r.commentaire) {
@@ -104,13 +106,13 @@
             <p class="meta">{{ r.reluPar }}, le {{ r.reluLe | date: "d MMMM 'à' HH:mm" }}</p>
           </article>
         } @empty {
-          <p class="vide">Aucune relecture pour le moment.</p>
+          <app-etat-vide icone="rate_review">Aucune relecture pour le moment.</app-etat-vide>
         }
       </section>
     </div>
 
     <section class="carte" aria-labelledby="titre-reunion">
-      <h2 id="titre-reunion">Dernière réunion</h2>
+      <app-en-tete-carte titre="Dernière réunion" idTitre="titre-reunion" />
       @if (v.reunion; as r) {
         <p class="meta">{{ r.date | date: 'd MMMM y' }}, avec {{ r.encadrant }}</p>
         <p class="resume">{{ r.resume }}</p>
@@ -138,7 +140,7 @@
           <p class="ok">Toutes les tâches sont faites.</p>
         }
       } @else {
-        <p class="vide">Aucune réunion consignée pour le moment.</p>
+        <app-etat-vide icone="event">Aucune réunion consignée pour le moment.</app-etat-vide>
       }
       <a mat-button routerLink="/reunions" class="lien">Voir les réunions</a>
     </section>

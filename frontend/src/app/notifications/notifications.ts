@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { messageErreurApi } from '../admin/messages';
 import { Notification, NotificationsApi } from './notifications.api';
 import { NotificationsService } from './notifications.service';
+import { EtatVide } from '../commun/etat-vide';
 
 export const TAILLE_PAGE = 20;
 
@@ -14,7 +15,7 @@ export const TAILLE_PAGE = 20;
  */
 @Component({
   selector: 'app-notifications',
-  imports: [DatePipe, MatButtonModule, MatIconModule],
+  imports: [DatePipe, MatButtonModule, MatIconModule, EtatVide],
   templateUrl: './notifications.html',
   styleUrls: ['../admin/structure/structure.scss', './notifications.scss'],
 })

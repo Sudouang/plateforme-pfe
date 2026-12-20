@@ -10,6 +10,8 @@ import { Router, RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { AuthService } from '../core/auth/auth.service';
 import { MAX_MOTIF, STATUTS, Sujet, SujetsApi } from './sujets.api';
+import { Etiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
 
 /**
  * Fiche d'un sujet (US-14). Son auteur le modifie ou le retire (US-15) et le soumet ; le
@@ -26,6 +28,8 @@ import { MAX_MOTIF, STATUTS, Sujet, SujetsApi } from './sujets.api';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    Etiquette,
+    EnTeteCarte,
   ],
   templateUrl: './fiche-sujet.html',
   styleUrls: ['../admin/structure/structure.scss', './sujets.scss', './fiche-sujet.scss'],

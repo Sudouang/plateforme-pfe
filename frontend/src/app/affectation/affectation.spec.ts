@@ -432,7 +432,7 @@ describe('Affectation', () => {
       affecte,
     );
     expect(el.textContent).toContain('1er vœu : 50 % · 3 étudiants sans sujet');
-    const chiffres = [...el.querySelectorAll('.chiffre')].map((c) =>
+    const chiffres = [...el.querySelectorAll('app-carte-indicateur')].map((c) =>
       c.textContent!.replace(/\s+/g, ' '),
     );
     expect(chiffres[0]).toContain('50 %');

@@ -35,7 +35,7 @@
 
       <button mat-flat-button type="submit" class="valider" [disabled]="enCours()">
         @if (enCours()) {
-          <mat-progress-spinner mode="indeterminate" diameter="20" />
+          <app-chargement libelle="Envoi en cours…" compact />
         } @else {
           Recevoir le lien
         }

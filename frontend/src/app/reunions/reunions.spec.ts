@@ -119,10 +119,12 @@ describe('Reunions', () => {
     const taches = premiere.querySelectorAll('ul.taches > li');
     expect(taches.length).toBe(3);
     expect(taches[0].textContent).toContain('pour le 12 décembre 2026');
-    expect(taches[0].querySelector('.statut.retard')?.textContent).toBe('En retard');
+    expect(taches[0].querySelector('app-etiquette[data-etat="danger"]')?.textContent).toContain(
+      'En retard',
+    );
     expect(taches[1].classList).toContain('faite');
     expect(taches[1].textContent).toContain('faite par Ali Haggar le 11 décembre');
-    expect(taches[2].querySelector('.statut.retard')).toBeNull();
+    expect(taches[2].querySelector('app-etiquette[data-etat="danger"]')).toBeNull();
     expect(seconde.textContent).toContain('Aucune tâche fixée.');
     expect(el.querySelector('button.consigner')).toBeNull();
     expect(el.querySelector('button.modifier')).toBeNull();
@@ -149,7 +151,7 @@ describe('Reunions', () => {
     const ligne = reunions(el)[0].querySelector('ul.taches > li') as HTMLElement;
     expect(ligne.classList).toContain('faite');
     expect(ligne.textContent).toContain('faite par Fatimé Ahmat le 17 décembre');
-    expect(ligne.querySelector('.statut.retard')).toBeNull();
+    expect(ligne.querySelector('app-etiquette[data-etat="danger"]')).toBeNull();
     expect(el.querySelector('.reste')?.textContent).toBe('1 tâche à faire');
   });
 

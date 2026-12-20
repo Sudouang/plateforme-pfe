@@ -64,7 +64,7 @@
             <td>{{ c.email }}</td>
             <td><span class="role">{{ libellesRoles[c.role] }}</span></td>
             <td>{{ detail(c) }}</td>
-            <td><span class="statut" [class.off]="!c.actif">{{ c.actif ? 'Actif' : 'Désactivé' }}</span></td>
+            <td><app-etiquette [etat]="c.actif ? 'succes' : 'neutre'">{{ c.actif ? 'Actif' : 'Désactivé' }}</app-etiquette></td>
             <td class="boutons">
               <button mat-icon-button type="button" (click)="editer(c)"
                       [attr.aria-label]="'Modifier ' + c.prenom + ' ' + c.nom" matTooltip="Modifier">
@@ -88,7 +88,13 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="6" class="vide">{{ chargement() ? 'Chargement…' : 'Aucun compte ne correspond.' }}</td>
+            <td colspan="6">
+              @if (chargement()) {
+                <app-chargement />
+              } @else {
+                <app-etat-vide compact>Aucun compte ne correspond.</app-etat-vide>
+              }
+            </td>
           </tr>
         }
       </tbody>

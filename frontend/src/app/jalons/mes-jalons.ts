@@ -8,6 +8,7 @@ import { messageErreurApi } from '../admin/messages';
 import { AuthService } from '../core/auth/auth.service';
 import { enregistrer } from '../sujets/sujets.api';
 import {
+  ETATS_RELECTURE,
   JalonVue,
   JalonsApi,
   LivrableVue,
@@ -17,6 +18,9 @@ import {
   TAILLE_MAX_LIVRABLE,
 } from './jalons.api';
 import { DonneesRelecture, RelectureDialog } from './relecture-dialog';
+import { Etiquette, EtatEtiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 const LIBELLES_STATUT: Record<StatutRelecture, string> = {
   EN_ATTENTE: 'En attente de relecture',
@@ -64,7 +68,7 @@ export function refus(fichier: File): string | null {
  */
 @Component({
   selector: 'app-mes-jalons',
-  imports: [DatePipe, MatButtonModule, MatIconModule],
+  imports: [DatePipe, MatButtonModule, MatIconModule, Etiquette, EnTeteCarte, EtatVide],
   templateUrl: './mes-jalons.html',
   styleUrls: ['../admin/structure/structure.scss', './mes-jalons.scss'],
 })
@@ -133,8 +137,8 @@ export class MesJalons implements OnInit {
     return LIBELLES_STATUT[l.statut];
   }
 
-  protected classeStatut(l: LivrableVue): string {
-    return { EN_ATTENTE: 'off attente', A_REVOIR: 'revoir', VALIDE: 'valide' }[l.statut];
+  protected etatStatut(l: LivrableVue): EtatEtiquette {
+    return ETATS_RELECTURE[l.statut];
   }
 
   /** US-29 : l'encadrant pose ou corrige son statut sur la dernière version. */

@@ -1,0 +1,41 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pfe-espace-1);
+  padding: 2px 10px;
+  border-radius: var(--pfe-rayon-pilule);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  vertical-align: middle;
+  background: var(--pfe-neutre-fond);
+  color: var(--pfe-neutre);
+}
+
+:host([data-etat='succes']) {
+  background: var(--pfe-succes-fond);
+  color: var(--pfe-succes);
+}
+
+:host([data-etat='attention']) {
+  background: var(--pfe-attention-fond);
+  color: var(--pfe-attention);
+}
+
+:host([data-etat='danger']) {
+  background: var(--pfe-danger-fond);
+  color: var(--pfe-danger);
+}
+
+:host([data-etat='info']) {
+  background: var(--pfe-info-fond);
+  color: var(--pfe-info);
+}
+
+mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  margin-left: -2px;
+}

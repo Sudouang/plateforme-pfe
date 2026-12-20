@@ -18,20 +18,20 @@
 
 @if (vue(); as v) {
   @if (v.filieres.length === 0) {
-    <p class="vide">Aucune filière active.</p>
+    <app-etat-vide icone="menu_book">Aucune filière active.</app-etat-vide>
   }
   @for (f of v.filieres; track f.id) {
     <section class="bloc" [attr.aria-labelledby]="'titre-' + f.code">
-      <h2 [id]="'titre-' + f.code">
-        <span class="code">{{ f.code }}</span> {{ f.nom }}
-      </h2>
+      <app-en-tete-carte [titre]="f.nom" [code]="f.code" [idTitre]="'titre-' + f.code" />
 
       <div class="chiffres">
-        <div class="chiffre taux">
-          <span>Taux d'affectation</span>
-          <strong>{{
-            f.affectation.pourcentage === null ? '—' : f.affectation.pourcentage + ' %'
-          }}</strong>
+        <app-carte-indicateur
+          class="taux"
+          libelle="Taux d'affectation"
+          [valeur]="f.affectation.pourcentage === null ? '—' : f.affectation.pourcentage + ' %'"
+          [detail]="detailAffectation(f)"
+          icone="trending_up"
+        >
           @if (f.affectation.pourcentage !== null) {
             <div
               class="barre"
@@ -44,29 +44,26 @@
               <div class="rempli" [style.width.%]="f.affectation.pourcentage"></div>
             </div>
           }
-          <span
-            >{{ f.affectation.affectes }} étudiant{{ f.affectation.affectes > 1 ? 's' : '' }} sur
-            {{ f.affectation.etudiants }} · {{ compte(f.affectation.projets, 'projet') }}</span
-          >
-        </div>
-        <div class="chiffre">
-          <span>Sujets validés</span>
-          <strong>{{ f.sujets.valides }}</strong>
-          <span>dont {{ f.sujets.pourvus }} pourvu{{ f.sujets.pourvus > 1 ? 's' : '' }}</span>
-        </div>
-        <div class="chiffre">
-          <span>Sujets en attente de décision</span>
-          <strong>{{ f.sujets.soumis }}</strong>
-        </div>
-        <div class="chiffre">
-          <span>Sujets refusés</span>
-          <strong>{{ f.sujets.refuses }}</strong>
-        </div>
+        </app-carte-indicateur>
+        <app-carte-indicateur
+          libelle="Sujets validés"
+          [valeur]="f.sujets.valides"
+          [detail]="'dont ' + f.sujets.pourvus + ' pourvu' + (f.sujets.pourvus > 1 ? 's' : '')"
+          icone="check_circle"
+        />
+        <app-carte-indicateur
+          libelle="Sujets en attente de décision"
+          [valeur]="f.sujets.soumis"
+          icone="hourglass_empty"
+        />
+        <app-carte-indicateur libelle="Sujets refusés" [valeur]="f.sujets.refuses" icone="cancel" />
       </div>
 
       <h3>Domaines : offre et demande</h3>
       @if (f.domaines.length === 0) {
-        <p class="vide">Aucun sujet validé ni vœu pour l'instant.</p>
+        <app-etat-vide icone="format_list_numbered"
+          >Aucun sujet validé ni vœu pour l'instant.</app-etat-vide
+        >
       } @else {
         <div class="defilement">
           <table class="tableau domaines">
@@ -107,7 +104,9 @@
 
       <h3>Charge des encadrants</h3>
       @if (f.charges.length === 0) {
-        <p class="vide">Aucun projet n'est encore affecté dans cette filière.</p>
+        <app-etat-vide icone="assignment_turned_in"
+          >Aucun projet n'est encore affecté dans cette filière.</app-etat-vide
+        >
       } @else {
         <div class="defilement">
           <table class="tableau charges">
@@ -140,9 +139,7 @@
                   <td class="nombre">{{ c.capacite ?? '—' }}</td>
                   <td>
                     @if (c.depassement) {
-                      <span class="statut depassement">
-                        <mat-icon aria-hidden="true">error</mat-icon> {{ marge(c) }}
-                      </span>
+                      <app-etiquette etat="danger">{{ marge(c) }}</app-etiquette>
                     } @else {
                       <span class="marge">{{ marge(c) }}</span>
                     }

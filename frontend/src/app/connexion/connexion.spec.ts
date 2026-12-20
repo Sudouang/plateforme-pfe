@@ -58,6 +58,25 @@ describe('Connexion', () => {
     expect(el.querySelector('[role=alert]')?.textContent).toContain('E-mail ou mot de passe incorrect.');
   });
 
+  it('annonce la connexion en cours dans le bouton, désactivé (US-64)', async () => {
+    const fixture = creer();
+    const el: HTMLElement = fixture.nativeElement;
+    saisir(el, 'input[type=email]', 'a@insta.td');
+    saisir(el, 'input[formcontrolname=motDePasse]', 'secret');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    const bouton = el.querySelector<HTMLButtonElement>('button.valider')!;
+    expect(bouton.disabled).toBe(true);
+    expect(bouton.querySelector('app-chargement[role=status]')?.textContent).toContain(
+      'Connexion en cours…',
+    );
+    http.expectOne('/api/auth/connexion').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(bouton.querySelector('app-chargement')).toBeNull();
+    expect(bouton.textContent).toContain('Se connecter');
+  });
+
   it("revient à la page demandée après la connexion, si elle est interne", async () => {
     const fixture = creer({ retour: '/sujets' });
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);

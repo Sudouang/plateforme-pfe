@@ -18,7 +18,7 @@
 }
 
 <section class="bloc" aria-labelledby="titre-sujets">
-  <h2 id="titre-sujets">Sujets proposés</h2>
+  <app-en-tete-carte titre="Sujets proposés" idTitre="titre-sujets" />
   <div class="defilement">
     <table class="tableau">
       <thead>
@@ -49,16 +49,20 @@
             <td>{{ s.nbEtudiants === 1 ? 'Seul' : 'Binôme' }}</td>
             <td>{{ s.annee }}</td>
             <td>
-              <span class="statut-sujet" [class]="statuts[s.statut].classe">{{
+              <app-etiquette [etat]="statuts[s.statut].etat">{{
                 statuts[s.statut].libelle
-              }}</span>
+              }}</app-etiquette>
             </td>
             <td>{{ s.dateModification | date: 'd MMM y' }}</td>
           </tr>
         } @empty {
           <tr>
-            <td colspan="7" class="vide">
-              {{ chargement() ? 'Chargement…' : "Vous n'avez encore proposé aucun sujet." }}
+            <td colspan="7">
+              @if (chargement()) {
+                <app-chargement />
+              } @else {
+                <app-etat-vide compact>Vous n'avez encore proposé aucun sujet.</app-etat-vide>
+              }
             </td>
           </tr>
         }

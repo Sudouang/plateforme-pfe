@@ -9,11 +9,24 @@ import { Annee, AnneeActive } from '../../core/annee/annee-active.service';
 import { messageErreurApi } from '../messages';
 import { AnneeDialog, anneeSuivante } from './annee-dialog';
 import { AnneesApi } from './annees.api';
+import { Etiquette } from '../../commun/etiquette';
+import { EnTeteCarte } from '../../commun/en-tete-carte';
+import { EtatVide } from '../../commun/etat-vide';
+import { Chargement } from '../../commun/chargement';
 
 /** Écran « Années universitaires » de l'administrateur (US-13). */
 @Component({
   selector: 'app-annees',
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatTooltipModule],
+  imports: [
+    DatePipe,
+    MatButtonModule,
+    MatIconModule,
+    MatTooltipModule,
+    Etiquette,
+    EnTeteCarte,
+    EtatVide,
+    Chargement,
+  ],
   templateUrl: './annees.html',
   styleUrls: ['../structure/structure.scss', './annees.scss'],
 })

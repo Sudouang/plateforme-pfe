@@ -25,24 +25,19 @@
 @if (suivi(); as s) {
   @for (p of s.projets; track p.id) {
     <section class="bloc" [attr.aria-labelledby]="'projet-' + p.id">
-      <div class="bloc-entete">
-        <div>
-          <h2 [id]="'projet-' + p.id">
-            <span class="code">{{ p.filiere }}</span> {{ p.titre }}
-          </h2>
-          <p class="qui">
-            {{ p.etudiants }} – encadré par {{ p.encadrant }}
-            @if (resteAFaire(p); as reste) {
-              · <span class="reste">{{ reste }}</span>
-            }
-          </p>
-        </div>
+      <app-en-tete-carte [titre]="p.titre" [code]="p.filiere" [idTitre]="'projet-' + p.id">
+        <span sous-titre class="qui">
+          {{ p.etudiants }} – encadré par {{ p.encadrant }}
+          @if (resteAFaire(p); as reste) {
+            · <span class="reste">{{ reste }}</span>
+          }
+        </span>
         @if (!etudiant()) {
           <button mat-flat-button type="button" class="consigner" (click)="saisir(p)">
             <mat-icon>add</mat-icon> Consigner une réunion
           </button>
         }
-      </div>
+      </app-en-tete-carte>
       @for (r of p.reunions; track r.id) {
         @let date = r.date | date: 'd MMMM y';
         <article class="reunion" [attr.aria-label]="'Réunion du ' + date">
@@ -90,7 +85,7 @@
                     <span class="echeance">pour le {{ t.echeance | date: 'd MMMM y' }}</span>
                   }
                   @if (t.enRetard) {
-                    <span class="statut retard">En retard</span>
+                    <app-etiquette etat="danger">En retard</app-etiquette>
                   }
                   @if (t.faite && t.faitePar) {
                     <span class="faite-par"
@@ -105,16 +100,16 @@
           }
         </article>
       } @empty {
-        <p class="vide">Aucune réunion consignée pour ce projet.</p>
+        <app-etat-vide icone="event">Aucune réunion consignée pour ce projet.</app-etat-vide>
       }
     </section>
   } @empty {
-    <p class="vide bloc">
+    <app-etat-vide class="bloc" icone="event">
       @if (etudiant()) {
         Vos réunions apparaîtront ici une fois votre sujet affecté.
       } @else {
         Vous n'encadrez aucun projet cette année.
       }
-    </p>
+    </app-etat-vide>
   }
 }

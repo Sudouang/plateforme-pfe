@@ -9,6 +9,9 @@ import { messageErreurApi } from '../admin/messages';
 import { AuthService } from '../core/auth/auth.service';
 import { DonneesReunion, ReunionDialog } from './reunion-dialog';
 import { MesReunions, ProjetReunions, ReunionsApi, ReunionVue, TacheVue } from './reunions.api';
+import { Etiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
 
 /** « 3 tâches à faire, dont 1 en retard » ; null quand tout est fait. */
 export function resteAFaire(p: ProjetReunions): string | null {
@@ -30,7 +33,15 @@ export function resteAFaire(p: ProjetReunions): string | null {
  */
 @Component({
   selector: 'app-reunions',
-  imports: [DatePipe, MatButtonModule, MatCheckboxModule, MatIconModule],
+  imports: [
+    DatePipe,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatIconModule,
+    Etiquette,
+    EnTeteCarte,
+    EtatVide,
+  ],
   templateUrl: './reunions.html',
   styleUrls: ['../admin/structure/structure.scss', './reunions.scss'],
 })

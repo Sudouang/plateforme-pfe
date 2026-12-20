@@ -53,6 +53,25 @@ describe('Annees', () => {
     expect(el.querySelector('button[aria-label="Rendre 2026-2027 active"]')).not.toBeNull();
   });
 
+  it('annonce le chargement dans le tableau, puis la liste vide (US-64)', async () => {
+    TestBed.configureTestingModule({
+      imports: [Annees],
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'fr' }],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Annees);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('tbody app-chargement[role=status]')?.textContent).toContain('Chargement…');
+    expect(el.querySelector('tbody app-etat-vide')).toBeNull();
+
+    http.expectOne('/api/admin/annees').flush([]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('tbody app-chargement')).toBeNull();
+    expect(el.querySelector('tbody app-etat-vide')?.textContent).toContain('Aucune année pour le moment.');
+  });
+
   it("signale l'absence d'année active", async () => {
     const { el } = await creer([]);
     expect(el.querySelector('[role=status]')?.textContent).toContain("Aucune année n'est active");

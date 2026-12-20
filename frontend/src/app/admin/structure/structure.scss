@@ -44,44 +44,14 @@
   gap: 16px;
 }
 
-.chiffre {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 18px 20px;
-  background: var(--pfe-surface-carte);
-  border: 1px solid var(--pfe-bordure);
-  border-radius: 12px;
-
-  span {
-    font-size: 13px;
-    color: var(--pfe-texte-secondaire);
-  }
-
-  strong {
-    font-size: 28px;
-  }
-}
-
 .bloc {
   background: var(--pfe-surface-carte);
   border: 1px solid var(--pfe-bordure);
   border-radius: 12px;
-
-  h2 {
-    margin: 0;
-    padding: 16px;
-    font-size: 18px;
-    font-weight: 500;
-  }
 }
 
-.bloc-entete {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  padding-right: 16px;
+.bloc > app-en-tete-carte {
+  padding: 16px;
 }
 
 .filtre {
@@ -124,28 +94,8 @@
   text-align: right;
 }
 
-.statut {
-  font-size: 12px;
-  font-weight: 500;
-  padding: 4px 10px;
-  border-radius: 12px;
-  background: var(--pfe-succes-fond);
-  color: var(--pfe-succes);
-
-  &.off {
-    background: var(--pfe-neutre-fond);
-    color: var(--pfe-texte);
-  }
-}
-
 .manquant {
   color: var(--pfe-attention);
-}
-
-.vide {
-  text-align: center;
-  color: var(--pfe-texte-secondaire);
-  padding: 24px;
 }
 
 .invisible {

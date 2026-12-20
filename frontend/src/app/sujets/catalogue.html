@@ -117,11 +117,15 @@
       } @empty {
         @if (!chargement()) {
           <li class="vide">
-            @if (r.totalVisible === 0) {
-              Aucun sujet n'a encore été validé{{ r.filiereImposee ? ' pour votre filière' : '' }}.
-            } @else {
-              Aucun sujet ne correspond à ces filtres.
-            }
+            <app-etat-vide [icone]="r.totalVisible === 0 ? 'description' : 'filter_alt_off'">
+              @if (r.totalVisible === 0) {
+                Aucun sujet n'a encore été validé{{
+                  r.filiereImposee ? ' pour votre filière' : ''
+                }}.
+              } @else {
+                Aucun sujet ne correspond à ces filtres.
+              }
+            </app-etat-vide>
           </li>
         }
       }

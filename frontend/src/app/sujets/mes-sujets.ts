@@ -5,11 +5,24 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { STATUTS, SujetResume, SujetsApi } from './sujets.api';
+import { Etiquette } from '../commun/etiquette';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { EtatVide } from '../commun/etat-vide';
+import { Chargement } from '../commun/chargement';
 
 /** « Mes sujets » : les sujets proposés par l'enseignant connecté (US-14). */
 @Component({
   selector: 'app-mes-sujets',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule],
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    Etiquette,
+    EnTeteCarte,
+    EtatVide,
+    Chargement,
+  ],
   templateUrl: './mes-sujets.html',
   styleUrls: ['../admin/structure/structure.scss', './sujets.scss'],
 })
