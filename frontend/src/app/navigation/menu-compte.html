@@ -1,10 +1,12 @@
 @if (auth.utilisateur(); as utilisateur) {
-  <button type="button" class="compte" [matMenuTriggerFor]="menuCompte" aria-label="Menu du compte">
+  <!-- US-70 (WCAG 2.5.3) : nommé par son contenu, le bouton est lu à partir du nom affiché. -->
+  <button type="button" class="compte" [matMenuTriggerFor]="menuCompte">
     <span class="avatar" aria-hidden="true">{{ initiales() }}</span>
     <span class="identite">
       <strong>{{ utilisateur.prenom }} {{ utilisateur.nom }}</strong>
       <span>{{ libellesRoles[utilisateur.role] }}</span>
     </span>
+    <span class="cdk-visually-hidden">, menu du compte</span>
     <mat-icon aria-hidden="true">expand_more</mat-icon>
   </button>
 
