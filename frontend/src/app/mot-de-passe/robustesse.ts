@@ -1,4 +1,11 @@
-import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import {
+  AbstractControl,
+  FormGroupDirective,
+  NgForm,
+  ValidationErrors,
+  ValidatorFn,
+} from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
 
 /** Même règle que le serveur : 10 à 72 caractères, au moins une lettre et un chiffre. */
 export const robustesse: ValidatorFn = (c: AbstractControl): ValidationErrors | null => {
@@ -24,3 +31,15 @@ export const confirmationIdentique: ValidatorFn = (g: AbstractControl): Validati
   const conf = g.get('confirmation')?.value;
   return conf && mdp !== conf ? { differents: true } : null;
 };
+
+/**
+ * Affiche l'erreur « deux saisies différentes » sous le champ Confirmation (US-65). Material
+ * réévalue cet état à chaque vérification : il suit donc aussi les modifications du premier champ.
+ * Comme pour les autres erreurs, il n'apparaît qu'une fois le champ quitté ou le formulaire soumis.
+ */
+export class ConfirmationEnErreur implements ErrorStateMatcher {
+  isErrorState(control: AbstractControl | null, form: FormGroupDirective | NgForm | null): boolean {
+    const enErreur = !!control?.invalid || !!control?.parent?.hasError('differents');
+    return enErreur && (!!control?.touched || !!form?.submitted);
+  }
+}

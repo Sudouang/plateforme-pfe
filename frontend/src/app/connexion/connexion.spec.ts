@@ -49,7 +49,7 @@ describe('Connexion', () => {
   it("affiche l'erreur renvoyée pour de mauvais identifiants", async () => {
     const fixture = creer();
     const el: HTMLElement = fixture.nativeElement;
-    saisir(el, 'input[type=email]', 'a@insta.td');
+    saisir(el, 'input[type=email]', 'a@insta.example');
     saisir(el, 'input[formcontrolname=motDePasse]', 'faux');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     http.expectOne('/api/auth/connexion').flush(null, { status: 401, statusText: 'Unauthorized' });
@@ -60,10 +60,45 @@ describe('Connexion', () => {
     );
   });
 
+  it('place le formulaire dans le cadre commun, avec un seul titre h1 (US-65)', () => {
+    const el: HTMLElement = creer().nativeElement;
+    expect(el.querySelector('app-cadre-connexion main form')).not.toBeNull();
+    const titres = el.querySelectorAll('h1');
+    expect(titres).toHaveLength(1);
+    expect(titres[0].textContent).toBe('Connexion');
+  });
+
+  it('donne le focus au premier champ en erreur, au clavier comme à la souris (US-65)', () => {
+    const fixture = creer();
+    const el: HTMLElement = fixture.nativeElement;
+    document.body.append(el);
+    saisir(el, 'input[type=email]', 'etudiant@insta.example');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+    http.expectNone('/api/auth/connexion');
+    expect(document.activeElement?.getAttribute('formcontrolname')).toBe('motDePasse');
+    expect(el.querySelector('mat-error')?.textContent).toContain('Saisissez votre mot de passe.');
+    el.remove();
+  });
+
+  it('donne le focus au message du serveur quand la connexion est refusée (US-65)', async () => {
+    const fixture = creer();
+    const el: HTMLElement = fixture.nativeElement;
+    document.body.append(el);
+    saisir(el, 'input[type=email]', 'a@insta.example');
+    saisir(el, 'input[formcontrolname=motDePasse]', 'faux');
+    el.querySelector('form')!.dispatchEvent(new Event('submit'));
+    http.expectOne('/api/auth/connexion').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await fixture.whenStable();
+    expect(document.activeElement?.getAttribute('role')).toBe('alert');
+    expect(document.activeElement?.textContent).toContain('E-mail ou mot de passe incorrect.');
+    el.remove();
+  });
+
   it('annonce la connexion en cours dans le bouton, désactivé (US-64)', async () => {
     const fixture = creer();
     const el: HTMLElement = fixture.nativeElement;
-    saisir(el, 'input[type=email]', 'a@insta.td');
+    saisir(el, 'input[type=email]', 'a@insta.example');
     saisir(el, 'input[formcontrolname=motDePasse]', 'secret');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
@@ -83,13 +118,13 @@ describe('Connexion', () => {
     const fixture = creer({ retour: '/sujets' });
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const el: HTMLElement = fixture.nativeElement;
-    saisir(el, 'input[type=email]', 'a@insta.td');
+    saisir(el, 'input[type=email]', 'a@insta.example');
     saisir(el, 'input[formcontrolname=motDePasse]', 'bon');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     http.expectOne('/api/auth/connexion').flush({
       jeton: 'j',
       expiration: new Date(Date.now() + 60_000).toISOString(),
-      utilisateur: { id: 1, nom: 'M', prenom: 'A', email: 'a@insta.td', role: 'ETUDIANT' },
+      utilisateur: { id: 1, nom: 'M', prenom: 'A', email: 'a@insta.example', role: 'ETUDIANT' },
     });
     expect(naviguer).toHaveBeenCalledWith('/sujets');
   });
@@ -98,13 +133,13 @@ describe('Connexion', () => {
     const fixture = creer({ retour: '//site-malveillant.example' });
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const el: HTMLElement = fixture.nativeElement;
-    saisir(el, 'input[type=email]', 'a@insta.td');
+    saisir(el, 'input[type=email]', 'a@insta.example');
     saisir(el, 'input[formcontrolname=motDePasse]', 'bon');
     el.querySelector('form')!.dispatchEvent(new Event('submit'));
     http.expectOne('/api/auth/connexion').flush({
       jeton: 'j',
       expiration: new Date(Date.now() + 60_000).toISOString(),
-      utilisateur: { id: 1, nom: 'M', prenom: 'A', email: 'a@insta.td', role: 'ETUDIANT' },
+      utilisateur: { id: 1, nom: 'M', prenom: 'A', email: 'a@insta.example', role: 'ETUDIANT' },
     });
     expect(naviguer).toHaveBeenCalledWith('/');
   });

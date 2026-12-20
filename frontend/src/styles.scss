@@ -1,6 +1,7 @@
 // Thème de la plateforme (US-62) : Angular Material 3 avec une palette générée à partir du
 // sarcelle de la maquette (styles/_palettes.scss), et les jetons de la charte (styles/_jetons.scss).
 // Mode clair seulement. Guide : https://material.angular.dev/guide/theming
+@use '@angular/cdk' as cdk;
 @use '@angular/material' as mat;
 @use 'styles/palettes';
 @use 'styles/jetons';
@@ -84,3 +85,7 @@ a {
   font-feature-settings: 'liga';
   -webkit-font-smoothing: antialiased;
 }
+
+// Texte réservé aux lecteurs d'écran (US-65). La CDK ne fournit cette classe qu'une fois chargé
+// un composant Material qui en a besoin : sur les pages publiques, elle manquait encore.
+@include cdk.a11y-visually-hidden();

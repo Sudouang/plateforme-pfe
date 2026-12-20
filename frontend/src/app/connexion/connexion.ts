@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -9,8 +9,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AnneeActive } from '../core/annee/annee-active.service';
 import { AuthService } from '../core/auth/auth.service';
 import { Chargement } from '../commun/chargement';
+import { focaliserApresRendu, focaliserPremiereErreur } from '../commun/focus';
+import { CadreConnexion } from './cadre-connexion';
 
-/** Écran de connexion (US-08, maquette 01). */
+/** Écran de connexion (US-08, maquette 01 ; cadre et accès au clavier : US-65). */
 @Component({
   selector: 'app-connexion',
   imports: [
@@ -21,14 +23,18 @@ import { Chargement } from '../commun/chargement';
     MatInputModule,
     RouterLink,
     Chargement,
+    CadreConnexion,
   ],
   templateUrl: './connexion.html',
-  styleUrl: './connexion.scss',
+  styleUrls: ['./formulaire-connexion.scss', './connexion.scss'],
 })
 export class Connexion {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly injector = inject(Injector);
+  private readonly form = viewChild.required<ElementRef<HTMLFormElement>>('form');
+  private readonly alerte = viewChild<ElementRef<HTMLElement>>('alerte');
 
   protected readonly formulaire = inject(NonNullableFormBuilder).group({
     email: ['', [Validators.required, Validators.email]],
@@ -45,6 +51,7 @@ export class Connexion {
   protected seConnecter(): void {
     if (this.formulaire.invalid) {
       this.formulaire.markAllAsTouched();
+      focaliserPremiereErreur(this.form().nativeElement, this.formulaire);
       return;
     }
     const { email, motDePasse } = this.formulaire.getRawValue();
@@ -55,6 +62,7 @@ export class Connexion {
       error: (e: unknown) => {
         this.enCours.set(false);
         this.erreur.set(messageErreur(e));
+        focaliserApresRendu(this.injector, () => this.alerte()?.nativeElement);
       },
     });
   }

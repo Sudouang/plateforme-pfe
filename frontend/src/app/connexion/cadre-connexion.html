@@ -1,0 +1,27 @@
+<div class="page">
+  <section class="presentation" aria-label="Présentation de la plateforme">
+    <div class="marque">
+      <div class="logo" aria-hidden="true">PFE</div>
+      <div>
+        <strong>INSTA</strong>
+        <span>Institut National Supérieur des Sciences et Techniques d'Abéché</span>
+      </div>
+    </div>
+    <div class="accroche">
+      <p class="titre-plateforme">Plateforme de gestion des projets de fin d'études</p>
+      <p class="description">
+        Proposition et validation des sujets, vœux et affectation, suivi des livrables,
+        planification automatique des soutenances et notation, en un seul endroit.
+      </p>
+    </div>
+    @if (annee(); as a) {
+      <span class="annee">Année universitaire {{ a }}</span>
+    }
+  </section>
+
+  <main class="zone-formulaire">
+    <div class="carte">
+      <ng-content />
+    </div>
+  </main>
+</div>

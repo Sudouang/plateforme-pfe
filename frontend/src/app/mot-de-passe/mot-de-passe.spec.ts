@@ -39,10 +39,10 @@ describe('MotDePasseOublie', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
 
-    saisir(el, 'input[type=email]', ' etudiant@insta.td ');
+    saisir(el, 'input[type=email]', ' etudiant@insta.example ');
     soumettre(el);
     const req = http.expectOne('/api/auth/mot-de-passe-oublie');
-    expect(req.request.body).toEqual({ email: 'etudiant@insta.td' });
+    expect(req.request.body).toEqual({ email: 'etudiant@insta.example' });
     req.flush(null, { status: 202, statusText: 'Accepted' });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -50,6 +50,50 @@ describe('MotDePasseOublie', () => {
     expect(el.querySelector('[role=status]')?.textContent).toContain('Si un compte actif correspond');
     expect(el.querySelector('input')).toBeNull();
     http.verify();
+  });
+
+  it('affiche exactement le même message pour un compte existant ou inconnu', async () => {
+    const http = configurer();
+    async function messagePour(adresse: string): Promise<string> {
+      const fixture = TestBed.createComponent(MotDePasseOublie);
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      saisir(el, 'input[type=email]', adresse);
+      soumettre(el);
+      // Le serveur répond 202 dans tous les cas (MotDePasseControllerTest).
+      http.expectOne('/api/auth/mot-de-passe-oublie').flush(null, {
+        status: 202,
+        statusText: 'Accepted',
+      });
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return el.querySelector('[role=status]')!.textContent!.replace(adresse, '<adresse>');
+    }
+    const existant = await messagePour('abdel.abakar@insta.example');
+    const inconnu = await messagePour('personne@insta.example');
+    expect(inconnu).toBe(existant);
+    http.verify();
+  });
+
+  it('donne le focus au champ en erreur, puis au message si le serveur ne répond pas', async () => {
+    const http = configurer();
+    const fixture = TestBed.createComponent(MotDePasseOublie);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    document.body.append(el);
+    soumettre(el);
+    fixture.detectChanges();
+    expect(document.activeElement?.getAttribute('formcontrolname')).toBe('email');
+
+    saisir(el, 'input[type=email]', 'etudiant@insta.example');
+    soumettre(el);
+    http.expectOne('/api/auth/mot-de-passe-oublie').flush(null, {
+      status: 0,
+      statusText: 'Unknown Error',
+    });
+    await fixture.whenStable();
+    expect(document.activeElement?.textContent).toContain('Le serveur ne répond pas.');
+    el.remove();
   });
 
   it("n'appelle pas l'API pour une adresse invalide", () => {
@@ -98,14 +142,60 @@ describe('NouveauMotDePasse', () => {
     expect(regles[1].classList).not.toContain('ok');
   });
 
-  it('refuse deux saisies différentes', () => {
+  /** Message d'erreur affiché sous le champ Confirmation, s'il y en a un. */
+  function erreurConfirmation(el: HTMLElement): string | null {
+    const champ = el.querySelector('input[formcontrolname=confirmation]')!;
+    return champ.closest('mat-form-field')!.querySelector('mat-error')?.textContent?.trim() ?? null;
+  }
+
+  it('refuse deux saisies différentes, avec l’erreur sous le champ Confirmation', () => {
     const { http, fixture, el } = creer();
     saisir(el, 'input[formcontrolname=motDePasse]', 'Abeche2026pfe');
     saisir(el, 'input[formcontrolname=confirmation]', 'Abeche2026pfX');
     soumettre(el);
     fixture.detectChanges();
     http.expectNone('/api/auth/mot-de-passe');
-    expect(el.textContent).toContain('Les deux saisies ne sont pas identiques.');
+    expect(erreurConfirmation(el)).toBe('Les deux saisies ne sont pas identiques.');
+    const confirmation = el.querySelector('input[formcontrolname=confirmation]')!;
+    expect(confirmation.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('met à jour l’erreur de confirmation quand on modifie le premier champ', () => {
+    const { fixture, el } = creer();
+    saisir(el, 'input[formcontrolname=motDePasse]', 'Abeche2026pfe');
+    saisir(el, 'input[formcontrolname=confirmation]', 'Abeche2026pfe');
+    fixture.detectChanges();
+    expect(erreurConfirmation(el)).toBeNull();
+
+    saisir(el, 'input[formcontrolname=motDePasse]', 'Abeche2026pfeX');
+    fixture.detectChanges();
+    expect(erreurConfirmation(el)).toBe('Les deux saisies ne sont pas identiques.');
+
+    saisir(el, 'input[formcontrolname=motDePasse]', 'Abeche2026pfe');
+    fixture.detectChanges();
+    expect(erreurConfirmation(el)).toBeNull();
+  });
+
+  it('dit chaque règle respectée ou non par une icône et un texte, pas par la couleur seule', () => {
+    const { fixture, el } = creer();
+    saisir(el, 'input[formcontrolname=motDePasse]', 'motdepasse');
+    fixture.detectChanges();
+    const regles = el.querySelectorAll('.regles li');
+    expect(regles[0].querySelector('mat-icon')?.textContent).toBe('check_circle');
+    expect(regles[0].querySelector('.cdk-visually-hidden')?.textContent).toBe('respectée');
+    expect(regles[1].querySelector('mat-icon')?.textContent).toBe('cancel');
+    expect(regles[1].querySelector('.cdk-visually-hidden')?.textContent).toBe('non respectée');
+    expect(regles[1].querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('donne le focus au premier champ en erreur', () => {
+    const { fixture, el } = creer();
+    document.body.append(el);
+    saisir(el, 'input[formcontrolname=motDePasse]', 'Abeche2026pfe');
+    soumettre(el);
+    fixture.detectChanges();
+    expect(document.activeElement?.getAttribute('formcontrolname')).toBe('confirmation');
+    el.remove();
   });
 
   it('enregistre puis renvoie vers la connexion', async () => {
