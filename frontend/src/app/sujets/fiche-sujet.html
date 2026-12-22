@@ -113,7 +113,8 @@
     </section>
   }
 
-  <section class="bloc fiche" aria-label="Détails du sujet">
+  <section class="bloc fiche" aria-labelledby="titre-resume">
+    <app-en-tete-carte titre="En bref" idTitre="titre-resume" icone="description" />
     <dl class="resume">
       <div>
         <dt>Domaine</dt>
@@ -127,7 +128,9 @@
         <dt>Filières visées</dt>
         <dd class="codes">
           @for (f of s.filieres; track f.id) {
-            <span class="code" [title]="f.nom">{{ f.code }}</span>
+            <app-etiquette etat="info" [title]="f.nom"
+              >{{ f.code }}<span class="cdk-visually-hidden"> – {{ f.nom }}</span></app-etiquette
+            >
           }
         </dd>
       </div>
@@ -135,21 +138,30 @@
         <dt>Technologies</dt>
         <dd class="codes">
           @for (t of s.technologies; track t) {
-            <span class="code">{{ t }}</span>
+            <app-etiquette>{{ t }}</app-etiquette>
           } @empty {
             Non précisées
           }
         </dd>
       </div>
     </dl>
-
-    <h2>Description</h2>
-    <p class="texte">{{ s.description }}</p>
-    <h2>Objectifs</h2>
-    <p class="texte">{{ s.objectifs }}</p>
-    @if (s.prerequis) {
-      <h2>Prérequis</h2>
-      <p class="texte">{{ s.prerequis }}</p>
-    }
   </section>
+
+  <section class="bloc fiche" aria-labelledby="titre-description">
+    <app-en-tete-carte titre="Description" idTitre="titre-description" />
+    <p class="texte">{{ s.description }}</p>
+  </section>
+
+  <div class="colonnes">
+    <section class="bloc fiche" aria-labelledby="titre-objectifs">
+      <app-en-tete-carte titre="Objectifs" idTitre="titre-objectifs" icone="flag" />
+      <p class="texte">{{ s.objectifs }}</p>
+    </section>
+    @if (s.prerequis) {
+      <section class="bloc fiche" aria-labelledby="titre-prerequis">
+        <app-en-tete-carte titre="Prérequis" idTitre="titre-prerequis" icone="fact_check" />
+        <p class="texte">{{ s.prerequis }}</p>
+      </section>
+    }
+  </div>
 }

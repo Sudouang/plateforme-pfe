@@ -26,62 +26,57 @@
       Aucune année universitaire n'est ouverte : le catalogue sera disponible à son ouverture.
     </p>
   } @else {
-    <form class="bloc filtres" [formGroup]="filtres" aria-label="Filtrer les sujets">
-      <mat-form-field class="recherche">
-        <mat-label>Rechercher</mat-label>
-        <mat-icon matPrefix>search</mat-icon>
-        <input matInput formControlName="texte" placeholder="Mot du titre, de la description…" />
-      </mat-form-field>
-      @if (!r.filiereImposee) {
-        <mat-form-field>
-          <mat-label>Filière</mat-label>
-          <mat-select formControlName="filiere">
-            <mat-option [value]="0">Toutes</mat-option>
-            @for (f of r.facettes.filieres; track f.id) {
-              <mat-option [value]="f.id">{{ f.code }} – {{ f.nom }}</mat-option>
+    <form [formGroup]="filtres" aria-label="Filtrer les sujets">
+      <app-barre-filtres
+        [decompte]="chargement() ? 'Recherche…' : decompte()"
+        [actif]="filtreActif()"
+        (effacer)="reinitialiser()"
+      >
+        <mat-form-field class="recherche" subscriptSizing="dynamic">
+          <mat-label>Rechercher</mat-label>
+          <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+          <input matInput formControlName="texte" placeholder="Mot du titre, de la description…" />
+        </mat-form-field>
+        @if (!r.filiereImposee) {
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Filière</mat-label>
+            <mat-select formControlName="filiere">
+              <mat-option [value]="0">Toutes</mat-option>
+              @for (f of r.facettes.filieres; track f.id) {
+                <mat-option [value]="f.id">{{ f.code }} – {{ f.nom }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Domaine</mat-label>
+          <mat-select formControlName="domaine">
+            <mat-option value="">Tous</mat-option>
+            @for (d of r.facettes.domaines; track d) {
+              <mat-option [value]="d">{{ d }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
-      }
-      <mat-form-field>
-        <mat-label>Domaine</mat-label>
-        <mat-select formControlName="domaine">
-          <mat-option value="">Tous</mat-option>
-          @for (d of r.facettes.domaines; track d) {
-            <mat-option [value]="d">{{ d }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Technologie</mat-label>
-        <mat-select formControlName="technologie">
-          <mat-option value="">Toutes</mat-option>
-          @for (t of r.facettes.technologies; track t) {
-            <mat-option [value]="t">{{ t }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-      <mat-form-field>
-        <mat-label>Encadrant</mat-label>
-        <mat-select formControlName="encadrant">
-          <mat-option [value]="0">Tous</mat-option>
-          @for (e of r.facettes.encadrants; track e.id) {
-            <mat-option [value]="e.id">{{ e.prenom }} {{ e.nom }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Technologie</mat-label>
+          <mat-select formControlName="technologie">
+            <mat-option value="">Toutes</mat-option>
+            @for (t of r.facettes.technologies; track t) {
+              <mat-option [value]="t">{{ t }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Encadrant</mat-label>
+          <mat-select formControlName="encadrant">
+            <mat-option [value]="0">Tous</mat-option>
+            @for (e of r.facettes.encadrants; track e.id) {
+              <mat-option [value]="e.id">{{ e.prenom }} {{ e.nom }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </app-barre-filtres>
     </form>
-
-    <div class="resultat">
-      <p role="status" aria-live="polite">
-        {{ chargement() ? 'Recherche…' : decompte() }}
-      </p>
-      @if (filtreActif()) {
-        <button mat-button type="button" (click)="reinitialiser()">
-          <mat-icon>filter_alt_off</mat-icon> Effacer les filtres
-        </button>
-      }
-    </div>
 
     <ul class="cartes" aria-label="Sujets du catalogue">
       @for (s of r.sujets; track s.id) {
@@ -107,10 +102,12 @@
           <p class="apercu">{{ s.apercu }}</p>
           <div class="codes">
             @for (f of s.filieres; track f.id) {
-              <span class="code" [title]="f.nom">{{ f.code }}</span>
+              <app-etiquette etat="info" [title]="f.nom"
+                >{{ f.code }}<span class="cdk-visually-hidden"> – {{ f.nom }}</span></app-etiquette
+              >
             }
             @for (t of s.technologies; track t) {
-              <span class="code techno">{{ t }}</span>
+              <app-etiquette>{{ t }}</app-etiquette>
             }
           </div>
         </li>

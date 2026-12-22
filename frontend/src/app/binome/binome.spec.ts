@@ -7,7 +7,7 @@ import { TestBed } from '@angular/core/testing';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { vi } from 'vitest';
 import { provideRouter } from '@angular/router';
-import { Binome } from './binome';
+import { Binome, etatGroupe } from './binome';
 import { Etudiant, MonBinome, normaliser } from './binome.api';
 
 registerLocaleData(localeFr);
@@ -125,6 +125,19 @@ describe('Binome', () => {
     expect(el.textContent).toContain('Zara Mahamat.');
     expect(el.textContent).toContain('Yacoub Ali vous invite à former un binôme');
     expect(bouton(el, "Envoyer l'invitation")).toBeUndefined();
+  });
+
+  it("dit l'état du groupe par une étiquette avec texte, et compte les invitations (US-67)", async () => {
+    const fixture = await ouvrir({
+      ...enAttente,
+      invitationsRecues: [{ id: 3, etudiant: yacoub, dateEnvoi: '2026-01-14T08:00:00Z' }],
+    });
+    const el = fixture.nativeElement as HTMLElement;
+    const etiquette = el.querySelector('#titre-groupe')!.closest('app-en-tete-carte')!;
+    const etat = etiquette.querySelector('app-etiquette.etat-groupe')!;
+    expect(etat.getAttribute('data-etat')).toBe('info');
+    expect(etat.textContent).toContain('Invitation en attente');
+    expect(el.querySelector('#titre-recues .compteur')?.textContent).toBe('1');
   });
 
   it('affiche le refus du serveur', async () => {
@@ -276,6 +289,23 @@ describe('Binome', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[role="alert"]')!.textContent).toContain('aucune filière');
     expect(el.textContent).not.toContain('Mon groupe');
+  });
+});
+
+describe('etatGroupe', () => {
+  it('distingue binôme formé, invitation en attente, PFE seul et sans binôme', () => {
+    const libelles = [
+      { ...seul, membres: [fatime, zara], complet: true },
+      enAttente,
+      { ...seul, binomesAutorises: false },
+      seul,
+    ].map((e) => [etatGroupe(e).etat, etatGroupe(e).libelle]);
+    expect(libelles).toEqual([
+      ['succes', 'Binôme formé'],
+      ['info', 'Invitation en attente'],
+      ['neutre', 'PFE réalisé seul'],
+      ['neutre', 'Sans binôme'],
+    ]);
   });
 });
 

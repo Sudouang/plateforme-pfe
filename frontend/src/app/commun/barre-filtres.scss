@@ -1,0 +1,32 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pfe-espace-2) 16px;
+  padding: 12px 16px;
+  background: var(--pfe-surface-carte);
+  border: 1px solid var(--pfe-bordure);
+  border-radius: var(--pfe-rayon-grand);
+}
+
+.champs {
+  display: flex;
+  flex: 1 1 520px;
+  flex-wrap: wrap;
+  gap: var(--pfe-espace-2) 12px;
+  min-width: 0;
+}
+
+.bilan {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pfe-espace-2);
+}
+
+.decompte {
+  margin: 0;
+  font-size: 14px;
+  color: var(--pfe-texte-secondaire);
+  white-space: nowrap;
+}

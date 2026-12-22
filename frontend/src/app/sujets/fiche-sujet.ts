@@ -16,7 +16,7 @@ import { EnTeteCarte } from '../commun/en-tete-carte';
 /**
  * Fiche d'un sujet (US-14). Son auteur le modifie ou le retire (US-15) et le soumet ; le
  * responsable d'une filière visée le valide ou le refuse avec un motif (US-16).
- * L'identifiant vient de l'URL /sujets/:id.
+ * L'identifiant vient de l'URL /sujets/:id. Sections en cartes de la charte : US-67.
  */
 @Component({
   selector: 'app-fiche-sujet',

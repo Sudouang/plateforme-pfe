@@ -443,9 +443,13 @@ describe('Affectation', () => {
     expect(barres.length).toBe(7);
     expect(barres[0].textContent).toContain('1er vœu');
     expect(barres[0].textContent).toContain('1 (50 %)');
-    expect((barres[0].querySelector('.barre') as HTMLElement).style.width).toBe('100%');
+    // US-67 : barres de la charte, décoratives puisque le nombre est écrit à côté.
+    expect((barres[0].querySelector('.rempli') as HTMLElement).style.width).toBe('100%');
+    expect(barres[0].querySelector('app-barre-progression')!.getAttribute('aria-hidden')).toBe(
+      'true',
+    );
     expect(barres[6].textContent).toContain('Sans sujet');
-    expect(barres[6].querySelector('.barre')!.classList).toContain('neutre');
+    expect(barres[6].querySelector('app-barre-progression')!.classList).toContain('ton-neutre');
   });
 
   it('attribue un sujet à un étudiant qui n’a classé aucun sujet', () => {

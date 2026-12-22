@@ -4,7 +4,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { Voeux } from './voeux';
 import { MesVoeux, SujetVoeu } from './voeux.api';
 
@@ -205,6 +207,51 @@ describe('Voeux', () => {
     expect(el.querySelector('[role="alert"]')).toBeNull();
   });
 
+  it('garde le focus sur le sujet déplacé et annonce son nouveau rang (US-67)', async () => {
+    const fixture = ouvrir(ouverts);
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.append(el);
+    const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    page(fixture).ajouter(a);
+    page(fixture).ajouter(b);
+    page(fixture).ajouter(c);
+    fixture.detectChanges();
+
+    // Monté une fois, le sujet n'est pas encore en tête : le focus reste sur « Monter ».
+    bouton(el, 'Monter Chatbot d’orientation')!.click();
+    await fixture.whenStable();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Monter Chatbot d’orientation');
+    // Arrivé en tête, « Monter » se désactive : le focus passe sur « Descendre ».
+    (document.activeElement as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(titres(el)[0]).toBe('Chatbot d’orientation');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
+      'Descendre Chatbot d’orientation',
+    );
+    expect(annonce.mock.calls.map((appel) => appel[0])).toEqual([
+      'Chatbot d’orientation : rang 2 sur 3',
+      'Chatbot d’orientation : rang 1 sur 3',
+    ]);
+    el.remove();
+  });
+
+  it('après un retrait, donne le focus au sujet suivant et annonce le retrait (US-67)', async () => {
+    const fixture = ouvrir(ouverts);
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.append(el);
+    const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    page(fixture).ajouter(a);
+    page(fixture).ajouter(b);
+    fixture.detectChanges();
+    bouton(el, 'Retirer Application de stock')!.click();
+    await fixture.whenStable();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
+      'Retirer Bibliothèque numérique',
+    );
+    expect(annonce).toHaveBeenCalledWith('Application de stock retiré du classement');
+    el.remove();
+  });
+
   it('affiche le sujet attribué une fois l’affectation publiée', () => {
     const fixture = ouvrir({
       ...ouverts,
@@ -216,6 +263,11 @@ describe('Voeux', () => {
     expect(encart.textContent).toContain('Votre sujet de PFE');
     expect(encart.querySelector('a')!.textContent).toContain('Bibliothèque numérique');
     expect(encart.textContent).toContain('Encadrant : Nour Hissein (Exemple Services SARL)');
+    // US-67 : une carte titrée, l'état en étiquette avec texte.
+    expect(encart.getAttribute('aria-labelledby')).toBe('titre-sujet-affecte');
+    const etat = encart.querySelector('app-etiquette')!;
+    expect(etat.getAttribute('data-etat')).toBe('succes');
+    expect(etat.textContent).toContain('Affectation publiée');
   });
 
   it('n’affiche pas d’encart sans sujet attribué', () => {

@@ -89,3 +89,18 @@ a {
 // Texte réservé aux lecteurs d'écran (US-65). La CDK ne fournit cette classe qu'une fois chargé
 // un composant Material qui en a besoin : sur les pages publiques, elle manquait encore.
 @include cdk.a11y-visually-hidden();
+
+// Barre de filtres (US-67) : champs compacts, sur une ligne au-dessus des listes. Chaque champ
+// prend sa part de la ligne ; la recherche, plus large, garde la première place.
+app-barre-filtres {
+  @include mat.form-field-density(-2);
+
+  .mat-mdc-form-field {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  .mat-mdc-form-field.recherche {
+    flex: 2 1 240px;
+  }
+}
