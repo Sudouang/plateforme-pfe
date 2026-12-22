@@ -24,6 +24,10 @@
   background: var(--pfe-donnees-1);
 }
 
+:host(.ton-neutre) .rempli {
+  background: var(--pfe-texte-discret);
+}
+
 .texte {
   flex: none;
   font-size: 14px;

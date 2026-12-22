@@ -6,29 +6,6 @@
   color: var(--pfe-accent-fort);
 }
 
-.filtres {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 0 16px;
-  padding: 16px 16px 0;
-
-  .recherche {
-    grid-column: 1 / -1;
-  }
-}
-
-.resultat {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 40px;
-
-  p {
-    margin: 0;
-    color: var(--pfe-texte-secondaire);
-  }
-}
-
 .cartes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -80,11 +57,6 @@
     flex: 1;
     line-height: 1.5;
   }
-}
-
-.code.techno {
-  background: var(--pfe-surface-sourdine);
-  color: var(--pfe-texte);
 }
 
 .vide {

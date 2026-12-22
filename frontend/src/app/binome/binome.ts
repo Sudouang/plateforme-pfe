@@ -13,11 +13,26 @@ import { Observable } from 'rxjs';
 import { messageErreurApi } from '../admin/messages';
 import { BinomeApi, Etudiant, InvitationVue, MOTIF_MAX, MonBinome, normaliser } from './binome.api';
 import { EnTeteCarte } from '../commun/en-tete-carte';
+import { Etiquette, EtatEtiquette } from '../commun/etiquette';
 import { EtatVide } from '../commun/etat-vide';
+
+/** L'état du groupe, en étiquette de la charte (US-67) : icône et texte, jamais la couleur seule. */
+export function etatGroupe(e: MonBinome): { etat: EtatEtiquette; libelle: string; icone: string } {
+  if (e.complet) {
+    return { etat: 'succes', libelle: 'Binôme formé', icone: 'group' };
+  }
+  if (e.invitationEnvoyee) {
+    return { etat: 'info', libelle: 'Invitation en attente', icone: 'schedule_send' };
+  }
+  if (!e.binomesAutorises) {
+    return { etat: 'neutre', libelle: 'PFE réalisé seul', icone: 'person' };
+  }
+  return { etat: 'neutre', libelle: 'Sans binôme', icone: 'person' };
+}
 
 /**
  * « Mon binôme » : l'étudiant invite un camarade de sa filière (US-20), suit son invitation, et
- * accepte ou refuse celles qu'il a reçues (US-21).
+ * accepte ou refuse celles qu'il a reçues (US-21). État du groupe en étiquette : US-67.
  */
 @Component({
   selector: 'app-binome',
@@ -29,6 +44,7 @@ import { EtatVide } from '../commun/etat-vide';
     MatIconModule,
     MatInputModule,
     EnTeteCarte,
+    Etiquette,
     EtatVide,
   ],
   templateUrl: './binome.html',
@@ -37,6 +53,7 @@ import { EtatVide } from '../commun/etat-vide';
 export class Binome implements OnInit {
   private readonly api = inject(BinomeApi);
   private readonly notification = inject(MatSnackBar);
+  protected readonly etatGroupe = etatGroupe;
 
   protected readonly etat = signal<MonBinome | null>(null);
   protected readonly erreur = signal<string | null>(null);

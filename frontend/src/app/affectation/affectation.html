@@ -226,13 +226,12 @@
                       [attr.title]="b.libelle + ' : ' + b.nombre + ' groupe(s), ' + b.part + ' %'"
                     >
                       <span class="libelle">{{ b.libelle }}</span>
-                      <span class="piste">
-                        <span
-                          class="barre"
-                          [class.neutre]="b.neutre"
-                          [style.width.%]="(100 * b.nombre) / maxRepartition()"
-                        ></span>
-                      </span>
+                      <app-barre-progression
+                        [valeur]="b.nombre"
+                        [max]="maxRepartition()"
+                        [ton]="b.neutre ? 'neutre' : 'donnees'"
+                        decoratif
+                      />
                       <span class="valeur"
                         >{{ b.nombre }} <span class="secondaire">({{ b.part }} %)</span></span
                       >

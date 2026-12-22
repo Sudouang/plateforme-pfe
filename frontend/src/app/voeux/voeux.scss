@@ -22,6 +22,11 @@
   border-radius: 8px;
   margin: 0 0 16px;
 
+  // Sur un écran étroit, le texte passe à la ligne sans rogner l'icône.
+  mat-icon {
+    flex: none;
+  }
+
   &.ouverts {
     background: var(--pfe-accent-fond);
     color: var(--pfe-accent-fort);
@@ -106,30 +111,26 @@
   }
 }
 
+// Résultat de l'affectation (US-67) : une carte, l'état en étiquette avec texte.
 .sujet-affecte {
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin: 0;
-  padding: 14px 16px;
-  border-radius: 8px;
-  background: var(--pfe-succes-fond);
-  color: var(--pfe-succes);
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+  border-left: 4px solid var(--pfe-succes);
 
-  h2 {
-    margin: 0 0 4px;
-    font-size: 1rem;
-  }
-
-  a {
-    display: block;
-    color: inherit;
+  .titre-sujet {
+    font-size: 18px;
     font-weight: 600;
   }
 
   .meta {
-    display: block;
-    color: var(--pfe-succes);
-    font-size: 0.9em;
+    color: var(--pfe-texte-secondaire);
+    font-size: 14px;
+  }
+
+  // Aligné sur le titre du sujet : pas le retrait des en-têtes de carte ordinaires.
+  > app-en-tete-carte {
+    padding: 0 0 4px;
   }
 }

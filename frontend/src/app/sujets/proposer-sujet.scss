@@ -1,22 +1,23 @@
+// Trois cartes (US-67) : le sujet, son public, son contenu.
 .formulaire {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 0 24px 24px;
+  gap: 24px;
 
-  h2 {
-    padding: 16px 0 8px;
+  > .bloc {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 24px 16px;
+
+    > app-en-tete-carte {
+      padding: 16px 0 8px;
+    }
   }
 }
 
 .large {
   width: 100%;
-}
-
-.ligne {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
 }
 
 .radios {
@@ -35,5 +36,9 @@
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  margin-top: 8px;
+}
+
+.alerte:focus-visible {
+  outline: 2px solid var(--pfe-accent-fort);
+  outline-offset: 2px;
 }

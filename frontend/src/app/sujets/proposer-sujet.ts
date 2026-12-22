@@ -1,5 +1,15 @@
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
@@ -13,6 +23,8 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Router, RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { AnneeActive } from '../core/annee/annee-active.service';
+import { EnTeteCarte } from '../commun/en-tete-carte';
+import { focaliserApresRendu, focaliserPremiereErreur } from '../commun/focus';
 import { FiliereOption, Sujet, SujetsApi } from './sujets.api';
 
 export const MAX_TECHNOLOGIES = 10;
@@ -20,6 +32,7 @@ export const MAX_TECHNOLOGIES = 10;
 /**
  * Formulaire « Proposer un sujet » (US-14, BF-01), aussi utilisé pour modifier un brouillon ou un
  * sujet refusé (US-15, BF-02) quand l'URL porte un identifiant : /sujets/:id/modifier.
+ * Trois cartes, erreurs sous les champs et focus sur la première erreur : US-67.
  */
 @Component({
   selector: 'app-proposer-sujet',
@@ -34,6 +47,7 @@ export const MAX_TECHNOLOGIES = 10;
     MatInputModule,
     MatRadioModule,
     MatSelectModule,
+    EnTeteCarte,
   ],
   templateUrl: './proposer-sujet.html',
   styleUrls: ['../admin/structure/structure.scss', './proposer-sujet.scss'],
@@ -42,6 +56,9 @@ export class ProposerSujet implements OnInit {
   private readonly api = inject(SujetsApi);
   private readonly router = inject(Router);
   private readonly notification = inject(MatSnackBar);
+  private readonly injector = inject(Injector);
+  private readonly formulaire = viewChild.required<ElementRef<HTMLFormElement>>('formulaire');
+  private readonly alerte = viewChild<ElementRef<HTMLElement>>('alerte');
   protected readonly annee = inject(AnneeActive).annee;
   protected readonly precisionAnnee = computed(() => {
     const a = this.annee();
@@ -150,6 +167,7 @@ export class ProposerSujet implements OnInit {
   protected enregistrer(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      focaliserPremiereErreur(this.formulaire().nativeElement, this.form);
       return;
     }
     this.envoi.set(true);
@@ -166,6 +184,7 @@ export class ProposerSujet implements OnInit {
       error: (e: unknown) => {
         this.envoi.set(false);
         this.erreur.set(messageErreurApi(e));
+        focaliserApresRendu(this.injector, () => this.alerte()?.nativeElement);
       },
     });
   }

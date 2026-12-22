@@ -42,6 +42,11 @@ describe('BarreProgression', () => {
     expect(e.querySelector<HTMLElement>('.rempli')!.style.width).toBe('0%');
   });
 
+  it('propose un ton neutre pour une catégorie à part (US-67)', () => {
+    const e = rendre('<app-barre-progression [valeur]="1" [max]="2" ton="neutre" decoratif />');
+    expect(e.classList).toContain('ton-neutre');
+  });
+
   it('se cache aux lecteurs d’écran en mode décoratif', () => {
     const e = rendre('<app-barre-progression [valeur]="4" [max]="8" ton="donnees" decoratif />');
     expect(e.getAttribute('aria-hidden')).toBe('true');

@@ -8,6 +8,17 @@
 
 .fiche {
   padding-bottom: 16px;
+
+  > app-en-tete-carte {
+    padding: 16px;
+  }
+}
+
+// Objectifs et prérequis côte à côte sur un écran large (US-67).
+.colonnes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 24px;
 }
 
 .resume {
@@ -15,8 +26,7 @@
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
   margin: 0;
-  padding: 16px;
-  border-bottom: 1px solid var(--pfe-neutre-fond);
+  padding: 0 16px;
 
   dt {
     font-size: 13px;

@@ -212,6 +212,49 @@ describe('ProposerSujet', () => {
     http.expectNone('/api/sujets');
   });
 
+  it('range le formulaire en trois cartes titrées (US-67)', async () => {
+    const { el } = await creer();
+    const titres = [...el.querySelectorAll('form section.bloc h2')].map((h) => h.textContent);
+    expect(titres.map((t) => t?.trim())).toEqual(['Le sujet', 'Public visé', 'Contenu']);
+    const contenu = el.querySelector('section[aria-labelledby="titre-contenu"]')!;
+    expect(contenu.querySelector('[formcontrolname=description]')).not.toBeNull();
+  });
+
+  it('donne le focus au premier champ en erreur, erreurs sous les champs (US-67)', async () => {
+    const { fixture, el, composant } = await creer();
+    document.body.append(el);
+    composant.form.patchValue({ titre: 'Supervision du réseau du campus' });
+    el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    fixture.detectChanges();
+    http.expectNone('/api/sujets');
+    expect(document.activeElement?.getAttribute('formcontrolname')).toBe('domaine');
+    const champ = el.querySelector('[formcontrolname=domaine]')!.closest('mat-form-field')!;
+    expect(champ.querySelector('mat-error')?.textContent).toContain('Le domaine est obligatoire.');
+    el.remove();
+  });
+
+  it('donne le focus au message du serveur après un refus (US-67)', async () => {
+    const { fixture, el, composant } = await creer();
+    document.body.append(el);
+    composant.form.setValue({
+      titre: 'Sujet',
+      domaine: 'Réseaux',
+      nbEtudiants: 1,
+      filiereIds: [2],
+      description: 'D',
+      objectifs: 'O',
+      prerequis: '',
+    });
+    el.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    http
+      .expectOne('/api/sujets')
+      .flush({ detail: 'Un sujet porte déjà ce titre.' }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    expect(document.activeElement?.getAttribute('role')).toBe('alert');
+    expect(document.activeElement?.textContent).toContain('Un sujet porte déjà ce titre.');
+    el.remove();
+  });
+
   it('ajoute les technologies sans doublon et dans la limite autorisée', async () => {
     const { composant } = await creer();
     composant.ajouterTechnologie(jeton(' Angular '));
@@ -393,6 +436,20 @@ describe('FicheSujet', () => {
     expect(el.querySelector('.entreprise')).toBeNull();
   });
 
+  it('présente la fiche en cartes titrées, filières et technologies en étiquettes (US-67)', async () => {
+    const el = await creer({ ...sujet, prerequis: 'Bases de Java.' });
+    const titres = [...el.querySelectorAll('section.fiche h2')].map((h) => h.textContent?.trim());
+    expect(titres).toEqual(['En bref', 'Description', 'Objectifs', 'Prérequis']);
+    for (const section of el.querySelectorAll('section.fiche')) {
+      const id = section.getAttribute('aria-labelledby')!;
+      expect(section.querySelector(`#${id}`)).not.toBeNull();
+    }
+    const etiquettes = el.querySelectorAll('.resume app-etiquette');
+    expect(etiquettes[0].getAttribute('data-etat')).toBe('info');
+    expect(etiquettes[0].textContent).toContain('GL');
+    expect([...etiquettes].some((e) => e.textContent?.includes('Spring Boot'))).toBe(true);
+  });
+
   it("signale un sujet d'entreprise et son entreprise", async () => {
     const el = await creer({ ...sujet, entreprise: 'Exemple Télécom SA' });
     expect(el.querySelector('.entreprise')!.textContent).toContain(
@@ -416,7 +473,7 @@ describe('FicheSujet', () => {
       dateDecision: '2026-01-20T08:30:00Z',
     });
     expect(el.querySelector('a[href="/sujets/7/modifier"]')).toBeNull();
-    expect(el.querySelector('.actions')).toBeNull();
+    expect(el.querySelector('.entete .actions')).toBeNull();
     expect(el.querySelector('.info')!.textContent).toContain(
       'Validé par Zara Mahamat le 20 janvier 2026',
     );
@@ -673,6 +730,32 @@ describe('Catalogue', () => {
     expect(el.querySelector('[role=status]')!.textContent).toContain('2 sujets');
     expect(el.querySelectorAll('li.carte .entreprise').length).toBe(0);
     expect(el.querySelectorAll('li.carte .seul').length).toBe(0);
+  });
+
+  it('place les filtres sur une ligne au-dessus de la liste, avec le décompte (US-67)', () => {
+    const fixture = creer();
+    const el = charger(fixture, reponse);
+    const barre = el.querySelector('form[aria-label="Filtrer les sujets"] app-barre-filtres')!;
+    expect(barre.querySelectorAll('.champs mat-form-field')).toHaveLength(5);
+    expect(barre.querySelector('.decompte')?.textContent).toContain('2 sujets');
+    // La barre précède la liste dans l'ordre du document, donc au clavier.
+    const liste = el.querySelector('ul.cartes')!;
+    expect(barre.compareDocumentPosition(liste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('montre filières et technologies en étiquettes, le nom de la filière pour les lecteurs d’écran', () => {
+    const fixture = creer();
+    const el = charger(fixture, reponse);
+    const etiquettes = el.querySelectorAll('li.carte')[0].querySelectorAll('.codes app-etiquette');
+    expect([...etiquettes].map((e) => e.getAttribute('data-etat'))).toEqual([
+      'info',
+      'neutre',
+      'neutre',
+    ]);
+    expect(etiquettes[0].querySelector('.cdk-visually-hidden')?.textContent).toBe(
+      ' – Génie logiciel',
+    );
+    expect(etiquettes[1].textContent).toContain('Angular');
   });
 
   it('prévient que les sujets pour deux sont réalisés seuls quand la filière interdit les binômes', () => {

@@ -19,16 +19,19 @@
 
 @if (etat(); as e) {
   @if (e.sujetAffecte; as s) {
-    <div class="sujet-affecte" role="region" aria-labelledby="titre-sujet-affecte">
-      <mat-icon aria-hidden="true">assignment_turned_in</mat-icon>
-      <div>
-        <h2 id="titre-sujet-affecte">Votre sujet de PFE</h2>
-        <a [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
-        <span class="meta"
-          >Encadrant : {{ s.encadrant }}{{ s.entreprise ? ' (' + s.entreprise + ')' : '' }}</span
-        >
-      </div>
-    </div>
+    <section class="bloc sujet-affecte" aria-labelledby="titre-sujet-affecte">
+      <app-en-tete-carte
+        titre="Votre sujet de PFE"
+        idTitre="titre-sujet-affecte"
+        icone="assignment_turned_in"
+      >
+        <app-etiquette etat="succes" icone="check_circle">Affectation publiée</app-etiquette>
+      </app-en-tete-carte>
+      <a class="titre-sujet" [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
+      <span class="meta"
+        >Encadrant : {{ s.encadrant }}{{ s.entreprise ? ' (' + s.entreprise + ')' : '' }}</span
+      >
+    </section>
   }
 
   @if (e.dateLimite === null) {
@@ -62,9 +65,9 @@
       }
     </p>
 
-    <ol class="classement" aria-label="Sujets classés par ordre de préférence">
+    <ol #liste class="classement" aria-label="Sujets classés par ordre de préférence">
       @for (s of classement(); track s.id; let i = $index, premier = $first, dernier = $last) {
-        <li>
+        <li [attr.data-sujet]="s.id">
           <span class="rang" aria-hidden="true">{{ i + 1 }}</span>
           <div class="sujet">
             <a [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
@@ -78,6 +81,7 @@
               <button
                 mat-icon-button
                 type="button"
+                data-action="monter"
                 (click)="deplacer(i, -1)"
                 [disabled]="premier"
                 [attr.aria-label]="'Monter ' + s.titre"
@@ -88,6 +92,7 @@
               <button
                 mat-icon-button
                 type="button"
+                data-action="descendre"
                 (click)="deplacer(i, 1)"
                 [disabled]="dernier"
                 [attr.aria-label]="'Descendre ' + s.titre"
@@ -98,6 +103,7 @@
               <button
                 mat-icon-button
                 type="button"
+                data-action="retirer"
                 (click)="retirer(i)"
                 [attr.aria-label]="'Retirer ' + s.titre"
                 matTooltip="Retirer"

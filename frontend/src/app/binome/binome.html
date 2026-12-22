@@ -18,7 +18,12 @@
 
 @if (etat(); as e) {
   <section class="bloc carte" aria-labelledby="titre-groupe">
-    <app-en-tete-carte titre="Mon groupe" idTitre="titre-groupe" />
+    <app-en-tete-carte titre="Mon groupe" idTitre="titre-groupe">
+      @let g = etatGroupe(e);
+      <app-etiquette class="etat-groupe" [etat]="g.etat" [icone]="g.icone">{{
+        g.libelle
+      }}</app-etiquette>
+    </app-en-tete-carte>
     @if (e.complet) {
       <p class="membres">
         <mat-icon aria-hidden="true">group</mat-icon>
@@ -100,7 +105,11 @@
   </section>
 
   <section class="bloc carte" aria-labelledby="titre-recues">
-    <app-en-tete-carte titre="Invitations reçues" idTitre="titre-recues" />
+    <app-en-tete-carte
+      titre="Invitations reçues"
+      idTitre="titre-recues"
+      [compteur]="e.invitationsRecues.length > 0 ? e.invitationsRecues.length : null"
+    />
     @for (i of e.invitationsRecues; track i.id) {
       <div class="recue">
         <p>

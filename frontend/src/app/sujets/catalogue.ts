@@ -19,6 +19,8 @@ import {
 } from 'rxjs';
 import { messageErreurApi } from '../admin/messages';
 import { Catalogue as Reponse, FiltresCatalogue, SujetsApi } from './sujets.api';
+import { BarreFiltres } from '../commun/barre-filtres';
+import { Etiquette } from '../commun/etiquette';
 import { EtatVide } from '../commun/etat-vide';
 
 /** Délai après la dernière frappe avant de relancer la recherche par mot-clé. */
@@ -27,6 +29,7 @@ export const DELAI_RECHERCHE_MS = 300;
 /**
  * Catalogue des sujets validés de l'année active (US-17, BF-04). Un étudiant n'y voit que les sujets
  * de sa filière ; les filtres se combinent et la liste se met à jour à chaque changement.
+ * Barre de filtres sur une ligne et étiquettes de la charte : US-67.
  */
 @Component({
   selector: 'app-catalogue',
@@ -38,6 +41,8 @@ export const DELAI_RECHERCHE_MS = 300;
     MatIconModule,
     MatInputModule,
     MatSelectModule,
+    BarreFiltres,
+    Etiquette,
     EtatVide,
   ],
   templateUrl: './catalogue.html',

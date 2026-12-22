@@ -6,8 +6,11 @@ import {
   input,
 } from '@angular/core';
 
-/** Couleur de remplissage : succès pour un avancement, données pour une comparaison. */
-export type TonBarre = 'succes' | 'donnees';
+/**
+ * Couleur de remplissage : succès pour un avancement, données pour une comparaison, neutre pour
+ * une catégorie à part (« Sans sujet », par exemple ; US-67).
+ */
+export type TonBarre = 'succes' | 'donnees' | 'neutre';
 
 /**
  * Barre de progression de la charte (US-66), qui remplace les barres recodées dans chaque écran.

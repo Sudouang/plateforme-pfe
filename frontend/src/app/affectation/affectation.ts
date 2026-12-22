@@ -23,6 +23,7 @@ import {
 } from './affectation.api';
 import { DonneesImportMoyennes, ImportMoyennesDialog } from './import-moyennes-dialog';
 import { Etiquette } from '../commun/etiquette';
+import { BarreProgression } from '../commun/barre-progression';
 import { CarteIndicateur } from '../commun/carte-indicateur';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
@@ -97,6 +98,7 @@ export function repartition(r: ResultatAffectation): BarreRepartition[] {
  * ajuste ensuite le résultat groupe par groupe, puis le publie : projets créés, chacun prévenu.
  * Les statistiques (taux de 1er vœu, répartition, non affectés) jugent l'équité du résultat ; les
  * étudiants sans vœux y reçoivent un sujet à la main, et le résultat s'exporte en CSV.
+ * L'histogramme de répartition reprend les barres de la charte (US-67).
  */
 @Component({
   selector: 'app-affectation',
@@ -108,6 +110,7 @@ export function repartition(r: ResultatAffectation): BarreRepartition[] {
     MatTabsModule,
     Etiquette,
     CarteIndicateur,
+    BarreProgression,
     EnTeteCarte,
     EtatVide,
   ],
