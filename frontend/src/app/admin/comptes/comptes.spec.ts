@@ -1,5 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting, TestRequest } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Compte } from './comptes.api';
 import { Comptes } from './comptes';
@@ -43,7 +47,13 @@ describe('Comptes', () => {
       JSON.stringify({
         jeton: 'j',
         expiration: new Date(Date.now() + 60_000).toISOString(),
-        utilisateur: { id: 1, nom: 'Admin', prenom: 'Chef', email: 'admin@insta.td', role: 'ADMINISTRATEUR' },
+        utilisateur: {
+          id: 1,
+          nom: 'Admin',
+          prenom: 'Chef',
+          email: 'admin@insta.td',
+          role: 'ADMINISTRATEUR',
+        },
       }),
     );
     TestBed.configureTestingModule({
@@ -99,7 +109,9 @@ describe('Comptes', () => {
     attendreRecherche().flush({ contenu: [], total: 0, page: 0, taille: 20 });
     await fixture.whenStable();
 
-    (fixture.componentInstance as unknown as { filtrer(c: object): void }).filtrer({ role: 'ENSEIGNANT' });
+    (fixture.componentInstance as unknown as { filtrer(c: object): void }).filtrer({
+      role: 'ENSEIGNANT',
+    });
     const req = attendreRecherche();
     expect(req.request.params.get('role')).toBe('ENSEIGNANT');
     expect(req.request.params.get('page')).toBe('0');
@@ -109,16 +121,24 @@ describe('Comptes', () => {
 
   it("affiche l'erreur de l'API lors d'une désactivation refusée", async () => {
     const fixture = creer();
-    const enseignant = { ...etudiant, id: 3, prenom: 'Ousmane', nom: 'Brahim', role: 'ENSEIGNANT' as const };
+    const enseignant = {
+      ...etudiant,
+      id: 3,
+      prenom: 'Ousmane',
+      nom: 'Brahim',
+      role: 'ENSEIGNANT' as const,
+    };
     attendreRecherche().flush({ contenu: [enseignant], total: 1, page: 0, taille: 20 });
     await fixture.whenStable();
     fixture.detectChanges();
 
     fixture.nativeElement.querySelector('button[aria-label="Désactiver Ousmane Brahim"]').click();
-    http.expectOne('/api/admin/utilisateurs/3/activation').flush(
-      { detail: 'Ce compte est responsable de : Génie logiciel.' },
-      { status: 409, statusText: 'Conflict' },
-    );
+    http
+      .expectOne('/api/admin/utilisateurs/3/activation')
+      .flush(
+        { detail: 'Ce compte est responsable de : Génie logiciel.' },
+        { status: 409, statusText: 'Conflict' },
+      );
     await fixture.whenStable();
     expect(document.body.textContent).toContain('Ce compte est responsable de : Génie logiciel.');
   });
@@ -131,8 +151,12 @@ describe('Comptes', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
 
-    expect(el.querySelector('button[aria-label^="Renvoyer le lien d\'activation à Zara"]')).toBeNull();
-    el.querySelector<HTMLButtonElement>('button[aria-label="Renvoyer le lien d\'activation à Abdel Mahamat"]')!.click();
+    expect(
+      el.querySelector('button[aria-label^="Renvoyer le lien d\'activation à Zara"]'),
+    ).toBeNull();
+    el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Renvoyer le lien d\'activation à Abdel Mahamat"]',
+    )!.click();
     const req = http.expectOne('/api/admin/utilisateurs/2/invitation');
     expect(req.request.method).toBe('POST');
     req.flush(null, { status: 202, statusText: 'Accepted' });
