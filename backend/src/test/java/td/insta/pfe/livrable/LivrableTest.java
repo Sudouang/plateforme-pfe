@@ -185,6 +185,20 @@ class LivrableTest {
     }
 
     @Test
+    void unJalonNEstPasseQuApresLeJourDeSonEcheance() throws Exception {
+        // US-72 : la page « Jalons » signale « En retard » un jalon passé sans dépôt, d'après ce seul champ.
+        Jalon hier = jalons.save(new Jalon(rt, annee, "Cahier des charges", aujourdhui.minusDays(1), responsable));
+        Jalon duJour = jalons.save(new Jalon(rt, annee, "Maquettes", aujourdhui, responsable));
+
+        mockMvc.perform(get("/api/jalons/mes-jalons").with(role(ali)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.filieres[0].jalons[*].id",
+                        contains(hier.getId().intValue(), duJour.getId().intValue(), conception.getId().intValue())))
+                .andExpect(jsonPath("$.filieres[0].jalons[*].passe", contains(true, false, false)))
+                .andExpect(jsonPath("$.filieres[0].projets[0].livrables").isEmpty());
+    }
+
+    @Test
     void ceuxQuiSuiventLeProjetTelechargentLeFichier() throws Exception {
         deposer(ali, conception, "conception été.pdf", PDF).andExpect(status().isOk());
         Long id = livrables.findAll().getFirst().getId();
