@@ -79,6 +79,13 @@ mat-icon {
     border-left-color: var(--pfe-danger);
   }
 
+  // Une étiquette sur sa propre ligne, au-dessus de l'état de la case.
+  .nb-retards,
+  .mention {
+    display: flex;
+    width: fit-content;
+  }
+
   .nb-retards {
     margin-top: 4px;
   }
@@ -111,6 +118,6 @@ mat-icon {
   }
 
   .mention {
-    margin-bottom: 4px;
+    margin-bottom: 6px;
   }
 }

@@ -8,7 +8,9 @@
 
 // Tâches restantes en étiquette (US-68) : « danger » s'il y a un retard, toujours écrit en texte.
 .reste {
-  margin-left: 8px;
+  display: flex;
+  width: fit-content;
+  margin-top: 6px;
 }
 
 // Chaque réunion dans une carte intérieure de la charte (US-68).

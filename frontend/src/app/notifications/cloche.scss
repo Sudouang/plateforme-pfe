@@ -32,7 +32,8 @@
     gap: 10px;
   }
 
-  // Non lue : une étiquette « Nouvelle » écrite en toutes lettres (US-68).
+  // Non lue : une étiquette « Nouvelle » écrite en toutes lettres (US-68), sans icône : dans un
+  // élément de menu, Material décale les icônes.
   .nouvelle {
     margin-right: 6px;
     vertical-align: middle;
