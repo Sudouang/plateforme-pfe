@@ -56,15 +56,20 @@ describe('Menu de la barre latérale', () => {
     ]);
   });
 
-  it('range les pages du responsable en espace, campagne, pilotage et compte', () => {
+  it('range les pages du responsable en espace, campagne, soutenances, pilotage et compte', () => {
     expect(MENUS.RESPONSABLE.map((r) => r.titre)).toEqual([
       'Espace PFE',
       'Campagne',
+      'Soutenances',
       'Pilotage',
       'Compte',
     ]);
     expect(libelles('RESPONSABLE')).toContain('Sujets à valider');
     expect(libelles('RESPONSABLE')).toContain('Statistiques');
+    // US-39 : la période des soutenances, pour le responsable et l'administrateur seulement.
+    expect(libelles('RESPONSABLE')).toContain('Période et créneaux');
+    expect(libelles('ADMINISTRATEUR')).toContain('Période et créneaux');
+    expect(libelles('ENSEIGNANT')).not.toContain('Période et créneaux');
   });
 
   it("réserve la rubrique Administration à l'administrateur", () => {

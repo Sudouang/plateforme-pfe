@@ -47,6 +47,12 @@ const CAMPAGNE: RubriqueMenu = {
   ],
 };
 
+/** Planification des soutenances par filière (sprint 6) : responsable et administrateur. */
+const SOUTENANCES: RubriqueMenu = {
+  titre: 'Soutenances',
+  entrees: [{ libelle: 'Période et créneaux', lien: '/soutenances/periodes', icone: 'date_range' }],
+};
+
 const PILOTAGE: RubriqueMenu = {
   titre: 'Pilotage',
   entrees: [
@@ -65,7 +71,7 @@ const COMPTE: RubriqueMenu = {
 
 /**
  * Menu de chaque rôle : seulement les pages qui existent, avec les mêmes accès que les gardes
- * des routes (app.routes.ts). Les soutenances et évaluations s'ajouteront aux sprints 6 à 8.
+ * des routes (app.routes.ts). Les évaluations s'ajouteront au sprint 8.
  */
 export const MENUS: Record<Role, RubriqueMenu[]> = {
   ETUDIANT: [
@@ -102,6 +108,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
       ],
     },
     CAMPAGNE,
+    SOUTENANCES,
     PILOTAGE,
     COMPTE,
   ],
@@ -117,6 +124,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
       ],
     },
     CAMPAGNE,
+    SOUTENANCES,
     PILOTAGE,
     COMPTE,
   ],

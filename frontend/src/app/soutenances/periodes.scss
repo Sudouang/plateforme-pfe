@@ -1,0 +1,29 @@
+.resume {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px 24px;
+  margin: 0;
+  padding: 12px 16px 4px;
+
+  dt {
+    font-size: 13px;
+    color: var(--pfe-texte-secondaire);
+  }
+
+  dd {
+    margin: 2px 0 0;
+  }
+}
+
+.meta {
+  margin: 4px 16px 8px;
+  font-size: 13px;
+  color: var(--pfe-texte-secondaire);
+}
+
+.heures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-variant-numeric: tabular-nums;
+}

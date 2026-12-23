@@ -1,0 +1,118 @@
+<h2 mat-dialog-title>Période des soutenances – {{ data.filiere.code }}</h2>
+<form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+  <mat-dialog-content class="champs">
+    @if (erreur(); as message) {
+      <p class="erreur" role="alert">{{ message }}</p>
+    }
+    <p class="note">
+      Valeurs proposées par défaut, modifiables : elles restent à confirmer par l'établissement.
+    </p>
+
+    <div class="ligne">
+      <mat-form-field appearance="outline">
+        <mat-label>Premier jour</mat-label>
+        <input
+          matInput
+          type="date"
+          formControlName="dateDebut"
+          [min]="data.debutAnnee"
+          [max]="data.finAnnee"
+        />
+        @if (formulaire.controls.dateDebut.invalid) {
+          <mat-error>Choisissez le premier jour.</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Dernier jour</mat-label>
+        <input
+          matInput
+          type="date"
+          formControlName="dateFin"
+          [min]="data.debutAnnee"
+          [max]="data.finAnnee"
+        />
+        <mat-hint>{{ data.defauts.joursMax }} jours au plus</mat-hint>
+        @if (formulaire.controls.dateFin.invalid) {
+          <mat-error>Choisissez le dernier jour.</mat-error>
+        }
+      </mat-form-field>
+    </div>
+
+    <div class="ligne">
+      <mat-form-field appearance="outline">
+        <mat-label>Début de journée</mat-label>
+        <input matInput type="time" formControlName="heureDebut" />
+        @if (formulaire.controls.heureDebut.invalid) {
+          <mat-error>Indiquez l'heure.</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Fin de journée</mat-label>
+        <input matInput type="time" formControlName="heureFin" />
+        @if (formulaire.controls.heureFin.invalid) {
+          <mat-error>Indiquez l'heure.</mat-error>
+        }
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="court">
+        <mat-label>Durée (min)</mat-label>
+        <input
+          matInput
+          type="number"
+          formControlName="dureeMinutes"
+          [min]="data.defauts.dureeMinMinutes"
+          [max]="data.defauts.dureeMaxMinutes"
+        />
+        @if (formulaire.controls.dureeMinutes.invalid) {
+          <mat-error
+            >De {{ data.defauts.dureeMinMinutes }} à {{ data.defauts.dureeMaxMinutes }}.</mat-error
+          >
+        }
+      </mat-form-field>
+    </div>
+
+    <fieldset class="groupe">
+      <legend>Jours de soutenance</legend>
+      <div class="jours">
+        @for (j of joursSemaine; track j.valeur) {
+          <mat-checkbox
+            [checked]="jours().includes(j.valeur)"
+            (change)="basculerJour(j.valeur, $event.checked)"
+            >{{ j.libelle }}</mat-checkbox
+          >
+        }
+      </div>
+    </fieldset>
+
+    <fieldset class="groupe">
+      <legend>Pause de midi (facultative)</legend>
+      <div class="ligne">
+        <mat-form-field appearance="outline">
+          <mat-label>Début de la pause</mat-label>
+          <input matInput type="time" formControlName="pauseDebut" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Fin de la pause</mat-label>
+          <input matInput type="time" formControlName="pauseFin" />
+        </mat-form-field>
+      </div>
+      <p class="note">Laissez vide s'il n'y a pas de pause. Aucun créneau ne la chevauche.</p>
+    </fieldset>
+
+    <p class="apercu" role="status">
+      @if (probleme(); as p) {
+        <mat-icon aria-hidden="true">warning</mat-icon> {{ p }}
+      } @else if (apercu().length > 0) {
+        <mat-icon aria-hidden="true">event</mat-icon>
+        {{ apercu().length }} créneaux sur {{ nombreJours() }} jour{{
+          nombreJours() > 1 ? 's' : ''
+        }}
+      }
+    </p>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="enCours() || probleme() !== null">
+      Générer les créneaux
+    </button>
+  </mat-dialog-actions>
+</form>
