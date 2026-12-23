@@ -160,6 +160,38 @@ describe('Comptes', () => {
     expect(document.body.textContent).toContain('Ce compte est responsable de : Génie logiciel.');
   });
 
+  it('trie les comptes sur le serveur et revient à la première page', async () => {
+    const fixture = creer();
+    const premiere = attendreRecherche();
+    expect(premiere.request.params.get('tri')).toBe('nom');
+    expect(premiere.request.params.get('sens')).toBe('asc');
+    premiere.flush({ contenu: [etudiant], total: 60, page: 0, taille: 20 });
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const entete = (texte: string) =>
+      Array.from(el.querySelectorAll<HTMLElement>('th.colonne-triable')).find((th) =>
+        th.textContent?.includes(texte),
+      )!;
+    expect(entete('Nom').getAttribute('aria-sort')).toBe('ascending');
+    expect(el.querySelectorAll('th.colonne-triable').length).toBe(4);
+
+    entete('E-mail').querySelector('button')!.click();
+    let requete = attendreRecherche();
+    expect(requete.request.params.get('tri')).toBe('email');
+    expect(requete.request.params.get('sens')).toBe('asc');
+    expect(requete.request.params.get('page')).toBe('0');
+    requete.flush({ contenu: [etudiant], total: 60, page: 0, taille: 20 });
+    await fixture.whenStable();
+
+    entete('E-mail').querySelector('button')!.click();
+    requete = attendreRecherche();
+    expect(requete.request.params.get('sens')).toBe('desc');
+    requete.flush({ contenu: [etudiant], total: 60, page: 0, taille: 20 });
+    await fixture.whenStable();
+    expect(entete('E-mail').getAttribute('aria-sort')).toBe('descending');
+    expect(entete('Nom').hasAttribute('aria-sort')).toBe(false);
+  });
+
   it("renvoie le lien d'activation d'un compte actif", async () => {
     const fixture = creer();
     const inactif = { ...etudiant, id: 4, prenom: 'Zara', nom: 'Idriss', actif: false };

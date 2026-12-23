@@ -1,6 +1,7 @@
 package td.insta.pfe.compte;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,6 +10,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -185,6 +189,56 @@ class CompteAdminControllerTest {
         mockMvc.perform(get("/api/admin/utilisateurs").param("recherche", "MOUS").with(admin()))
                 .andExpect(jsonPath("$.contenu", hasSize(1)))
                 .andExpect(jsonPath("$.contenu[0].grade").value("Maître-assistant"));
+    }
+
+    @Test
+    void trieLesComptesSurUneColonneDeLaListeFermeePuisSurLIdentifiant() throws Exception {
+        // US-69 : deux homonymes ; l'identifiant les départage, d'une page à l'autre.
+        Long premier = utilisateurs.save(new Utilisateur("Abakar", "Zara", "zara.abakar@insta.example", "x",
+                Role.ETUDIANT)).getId();
+        Long second = utilisateurs.save(new Utilisateur("Abakar", "Zara", "zara.abakar2@insta.example", "x",
+                Role.ETUDIANT)).getId();
+        Utilisateur inactif = new Utilisateur("Youssouf", "Ali", "ali.youssouf@insta.example", "x", Role.ENSEIGNANT);
+        inactif.desactiver();
+        utilisateurs.save(inactif);
+
+        for (String sens : List.of("asc", "desc")) {
+            List<Long> ids = new ArrayList<>();
+            for (int page = 0; page < 2; page++) {
+                String reponse = mockMvc.perform(get("/api/admin/utilisateurs").param("recherche", "abakar")
+                                .param("tri", "nom").param("sens", sens).param("taille", "1")
+                                .param("page", String.valueOf(page)).with(admin()))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString();
+                ids.add(((Number) JsonPath.read(reponse, "$.contenu[0].id")).longValue());
+            }
+            assertThat(ids).containsExactly(premier, second);
+        }
+
+        mockMvc.perform(get("/api/admin/utilisateurs").param("tri", "email").param("sens", "desc").with(admin()))
+                .andExpect(jsonPath("$.contenu[*].email", contains("zara.abakar@insta.example",
+                        "zara.abakar2@insta.example", "chef@insta.td", "ali.youssouf@insta.example")));
+        mockMvc.perform(get("/api/admin/utilisateurs").param("tri", "STATUT").with(admin()))
+                .andExpect(jsonPath("$.contenu[0].email").value("ali.youssouf@insta.example"));
+        mockMvc.perform(get("/api/admin/utilisateurs").param("tri", "role").param("sens", "desc").with(admin()))
+                .andExpect(jsonPath("$.contenu[0].role").value("ETUDIANT"))
+                .andExpect(jsonPath("$.contenu[0].email").value("zara.abakar@insta.example"));
+        // Sans tri : le nom, comme avant.
+        mockMvc.perform(get("/api/admin/utilisateurs").with(admin()))
+                .andExpect(jsonPath("$.contenu[*].nom", contains("Abakar", "Abakar", "Admin", "Youssouf")));
+    }
+
+    @Test
+    void refuseUnTriOuUnSensHorsDeLaListe() throws Exception {
+        mockMvc.perform(get("/api/admin/utilisateurs").param("tri", "motDePasse").with(admin()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(
+                        "Tri inconnu : « motDePasse ». Colonnes possibles : nom, email, role, statut."));
+        mockMvc.perform(get("/api/admin/utilisateurs").param("tri", "nom; drop table utilisateur").with(admin()))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/utilisateurs").param("sens", "haut").with(admin()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Sens de tri inconnu : « haut ». Valeurs possibles : asc, desc."));
     }
 
     @Test

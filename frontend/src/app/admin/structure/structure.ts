@@ -17,6 +17,10 @@ import { EnTeteCarte } from '../../commun/en-tete-carte';
 import { EtatVide } from '../../commun/etat-vide';
 import { Chargement } from '../../commun/chargement';
 import { Confirmation } from '../../commun/confirmation';
+import { ColonneTriable, Tri, trierListe } from '../../commun/colonne-triable';
+
+type ColonneDepartement = 'code' | 'nom' | 'filieres' | 'statut';
+type ColonneFiliere = 'code' | 'nom' | 'niveau' | 'departement' | 'responsable' | 'statut';
 
 /** Écran « Départements et filières » de l'administrateur (US-10, maquette 02). */
 @Component({
@@ -32,6 +36,7 @@ import { Confirmation } from '../../commun/confirmation';
     EnTeteCarte,
     EtatVide,
     Chargement,
+    ColonneTriable,
   ],
   templateUrl: './structure.html',
   styleUrl: './structure.scss',
@@ -49,9 +54,31 @@ export class Structure implements OnInit {
   protected readonly erreurChargement = signal<string | null>(null);
   protected readonly libellesNiveaux = LIBELLES_NIVEAUX;
 
+  /** Tri des deux tableaux, fait dans le navigateur : les listes sont courtes (US-69). */
+  protected readonly triDepartements = signal<Tri>({ colonne: 'nom', sens: 'asc' });
+  protected readonly triFilieres = signal<Tri>({ colonne: 'nom', sens: 'asc' });
+
+  protected readonly departementsTries = computed(() =>
+    trierListe(this.departements(), this.triDepartements() as Tri<ColonneDepartement>, {
+      code: (d) => d.code,
+      nom: (d) => d.nom,
+      filieres: (d) => d.nombreFilieres,
+      statut: (d) => d.actif,
+    }),
+  );
   protected readonly filieresAffichees = computed(() => {
     const filtre = this.filtreDepartement();
-    return filtre ? this.filieres().filter((f) => f.departementId === filtre) : this.filieres();
+    const liste = filtre
+      ? this.filieres().filter((f) => f.departementId === filtre)
+      : this.filieres();
+    return trierListe(liste, this.triFilieres() as Tri<ColonneFiliere>, {
+      code: (f) => f.code,
+      nom: (f) => f.nom,
+      niveau: (f) => LIBELLES_NIVEAUX[f.niveau],
+      departement: (f) => f.departementNom,
+      responsable: (f) => (f.responsable ? `${f.responsable.prenom} ${f.responsable.nom}` : null),
+      statut: (f) => f.actif,
+    });
   });
   protected readonly filieresActives = computed(
     () => this.filieres().filter((f) => f.actif).length,

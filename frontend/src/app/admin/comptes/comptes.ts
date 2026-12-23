@@ -13,12 +13,13 @@ import { debounceTime, Subject } from 'rxjs';
 import { AuthService, LIBELLES_ROLES, Role } from '../../core/auth/auth.service';
 import { messageErreurApi } from '../messages';
 import { CompteDialog } from './compte-dialog';
-import { Compte, ComptesApi, CriteresComptes } from './comptes.api';
+import { ColonneComptes, Compte, ComptesApi, CriteresComptes } from './comptes.api';
 import { ImportDialog } from './import-dialog';
 import { Etiquette } from '../../commun/etiquette';
 import { EtatVide } from '../../commun/etat-vide';
 import { Chargement } from '../../commun/chargement';
 import { Confirmation } from '../../commun/confirmation';
+import { ColonneTriable, Tri } from '../../commun/colonne-triable';
 
 /** Écran « Comptes utilisateurs » de l'administrateur (US-11, import CSV : US-12). */
 @Component({
@@ -35,6 +36,7 @@ import { Confirmation } from '../../commun/confirmation';
     Etiquette,
     EtatVide,
     Chargement,
+    ColonneTriable,
   ],
   templateUrl: './comptes.html',
   styleUrls: ['../structure/structure.scss', './comptes.scss'],
@@ -59,6 +61,7 @@ export class Comptes implements OnInit {
     recherche: '',
     page: 0,
     taille: 20,
+    tri: { colonne: 'nom', sens: 'asc' },
   });
 
   constructor() {
@@ -76,6 +79,11 @@ export class Comptes implements OnInit {
     } else {
       this.charger();
     }
+  }
+
+  /** Le tri se fait sur le serveur (US-69) : on revient à la première page. */
+  protected trier(tri: Tri): void {
+    this.filtrer({ tri: tri as Tri<ColonneComptes> });
   }
 
   protected changerPage(e: PageEvent): void {

@@ -14,6 +14,7 @@ import { EnTeteCarte } from '../../commun/en-tete-carte';
 import { EtatVide } from '../../commun/etat-vide';
 import { Chargement } from '../../commun/chargement';
 import { Confirmation } from '../../commun/confirmation';
+import { ColonneTriable, Tri, trierListe } from '../../commun/colonne-triable';
 
 /** Écran « Années universitaires » de l'administrateur (US-13). */
 @Component({
@@ -27,6 +28,7 @@ import { Confirmation } from '../../commun/confirmation';
     EnTeteCarte,
     EtatVide,
     Chargement,
+    ColonneTriable,
   ],
   templateUrl: './annees.html',
   styleUrls: ['../structure/structure.scss', './annees.scss'],
@@ -40,6 +42,16 @@ export class Annees implements OnInit {
 
   protected readonly annees = signal<Annee[]>([]);
   protected readonly active = computed(() => this.annees().find((a) => a.active) ?? null);
+  /** Tri fait dans le navigateur (US-69) ; par défaut la plus récente d'abord, comme le serveur. */
+  protected readonly tri = signal<Tri>({ colonne: 'debut', sens: 'desc' });
+  protected readonly anneesTriees = computed(() =>
+    trierListe(this.annees(), this.tri() as Tri<'libelle' | 'debut' | 'fin' | 'statut'>, {
+      libelle: (a) => a.libelle,
+      debut: (a) => a.dateDebut,
+      fin: (a) => a.dateFin,
+      statut: (a) => a.active,
+    }),
+  );
   protected readonly chargement = signal(true);
   protected readonly erreurChargement = signal<string | null>(null);
 

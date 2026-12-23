@@ -71,6 +71,20 @@ describe('Annees', () => {
     expect(el.querySelector('button[aria-label="Rendre 2026-2027 active"]')).not.toBeNull();
   });
 
+  it('trie les années dans le navigateur, la plus récente d’abord par défaut', async () => {
+    const { fixture, el } = await creer([a2025, a2026]);
+    const premiereColonne = () =>
+      Array.from(el.querySelectorAll('tbody tr th')).map((th) => th.textContent?.trim());
+    expect(premiereColonne()).toEqual(['2026-2027', '2025-2026']);
+    const debut = el.querySelectorAll<HTMLElement>('th.colonne-triable')[1];
+    expect(debut.getAttribute('aria-sort')).toBe('descending');
+
+    debut.querySelector('button')!.click();
+    await fixture.whenStable();
+    expect(premiereColonne()).toEqual(['2025-2026', '2026-2027']);
+    expect(debut.getAttribute('aria-sort')).toBe('ascending');
+  });
+
   it('annonce le chargement dans le tableau, puis la liste vide (US-64)', async () => {
     TestBed.configureTestingModule({
       imports: [Annees],

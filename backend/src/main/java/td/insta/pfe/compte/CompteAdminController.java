@@ -54,8 +54,10 @@ public class CompteAdminController {
             @RequestParam(required = false) Boolean actif,
             @RequestParam(required = false) String recherche,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int taille) {
-        return service.rechercher(role, actif, recherche, page, taille);
+            @RequestParam(defaultValue = "20") int taille,
+            @RequestParam(required = false) String tri,
+            @RequestParam(required = false) String sens) {
+        return service.rechercher(role, actif, recherche, page, taille, TriComptes.lire(tri), TriComptes.sens(sens));
     }
 
     @GetMapping("/{id}")

@@ -69,6 +69,37 @@ describe('Structure (départements et filières)', () => {
     expect(el.textContent).toContain('Désactivée');
   });
 
+  it('trie les départements et les filières dans le navigateur', async () => {
+    const fixture = creer();
+    repondre([gi, gc], [gl, rt]);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const noms = (section: number) =>
+      Array.from(el.querySelectorAll('section.bloc')[section].querySelectorAll('tbody th')).map(
+        (th) => th.textContent?.trim(),
+      );
+    // Par défaut, le nom, dans l'ordre français.
+    expect(noms(0)).toEqual(['Génie civil', 'Génie informatique']);
+    expect(noms(1)).toEqual(['Génie logiciel', 'Réseaux et télécoms']);
+
+    const entete = (section: number, texte: string) =>
+      Array.from(
+        el
+          .querySelectorAll('section.bloc')
+          [section].querySelectorAll<HTMLElement>('th.colonne-triable'),
+      ).find((th) => th.textContent?.includes(texte))!;
+    entete(0, 'Filières').querySelector('button')!.click();
+    entete(0, 'Filières').querySelector('button')!.click();
+    await fixture.whenStable();
+    expect(noms(0)).toEqual(['Génie informatique', 'Génie civil']);
+    expect(entete(0, 'Filières').getAttribute('aria-sort')).toBe('descending');
+
+    entete(1, 'Responsable').querySelector('button')!.click();
+    await fixture.whenStable();
+    // « À désigner » (aucun responsable) passe en premier.
+    expect(noms(1)).toEqual(['Réseaux et télécoms', 'Génie logiciel']);
+  });
+
   it('propose de créer un premier département quand il n’y en a aucun', async () => {
     const fixture = creer();
     repondre([], []);
