@@ -11,6 +11,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { ReunionDialog } from './reunion-dialog';
 import { aDesRetards, Reunions, resteAFaire } from './reunions';
 import { MesReunions, ReunionVue } from './reunions.api';
+import { Confirmation } from '../commun/confirmation';
 
 registerLocaleData(localeFr);
 
@@ -239,15 +240,20 @@ describe('Reunions', () => {
 
   it('supprime un compte rendu après confirmation', () => {
     const el = ouvrir('ENSEIGNANT');
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    const confirmation = vi
+      .spyOn(Confirmation.prototype, 'demander')
+      .mockReturnValueOnce(of(false));
     const bouton = reunions(el)[0].querySelector('button.supprimer') as HTMLButtonElement;
     bouton.click();
-    expect(confirmation).toHaveBeenCalledWith(
-      'Supprimer le compte rendu de la réunion du 10 décembre 2026 et ses 3 tâches ?',
-    );
+    expect(confirmation).toHaveBeenCalledWith({
+      titre: 'Supprimer le compte rendu',
+      message: 'Supprimer le compte rendu de la réunion du 10 décembre 2026 et ses 3 tâches ?',
+      action: 'Supprimer',
+      danger: true,
+    });
     http.expectNone('/api/reunions/2');
 
-    confirmation.mockReturnValueOnce(true);
+    confirmation.mockReturnValueOnce(of(true));
     bouton.click();
     const requete = http.expectOne('/api/reunions/2');
     expect(requete.request.method).toBe('DELETE');

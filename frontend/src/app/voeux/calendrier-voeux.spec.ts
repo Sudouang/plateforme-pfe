@@ -7,6 +7,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CalendrierVoeux } from './calendrier-voeux';
 import { CalendrierFiliere, Calendriers } from './voeux.api';
+import { Confirmation } from '../commun/confirmation';
+import { of } from 'rxjs';
 
 registerLocaleData(localeFr);
 
@@ -91,9 +93,9 @@ describe('CalendrierVoeux', () => {
 
   it('demande confirmation avant de rouvrir des vœux clos', () => {
     const confirmation = vi
-      .spyOn(window, 'confirm')
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+      .spyOn(Confirmation.prototype, 'demander')
+      .mockReturnValueOnce(of(false))
+      .mockReturnValueOnce(of(true));
     const fixture = ouvrir({
       ...calendriers,
       filieres: [{ ...gl, dateLimite: '2026-01-05', ouverts: false }],
@@ -105,7 +107,7 @@ describe('CalendrierVoeux', () => {
     fixture.detectChanges();
 
     bouton(el).click();
-    expect(confirmation.mock.calls[0][0]).toContain("l'affectation déjà lancée");
+    expect(confirmation.mock.calls[0][0].message).toContain("l'affectation déjà lancée");
     http.expectNone('/api/calendrier-voeux/1');
 
     bouton(el).click();

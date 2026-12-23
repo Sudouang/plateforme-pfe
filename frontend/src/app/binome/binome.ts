@@ -15,6 +15,7 @@ import { BinomeApi, Etudiant, InvitationVue, MOTIF_MAX, MonBinome, normaliser } 
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { Etiquette, EtatEtiquette } from '../commun/etiquette';
 import { EtatVide } from '../commun/etat-vide';
+import { Confirmation } from '../commun/confirmation';
 
 /** L'état du groupe, en étiquette de la charte (US-67) : icône et texte, jamais la couleur seule. */
 export function etatGroupe(e: MonBinome): { etat: EtatEtiquette; libelle: string; icone: string } {
@@ -53,6 +54,7 @@ export function etatGroupe(e: MonBinome): { etat: EtatEtiquette; libelle: string
 export class Binome implements OnInit {
   private readonly api = inject(BinomeApi);
   private readonly notification = inject(MatSnackBar);
+  private readonly confirmation = inject(Confirmation);
   protected readonly etatGroupe = etatGroupe;
 
   protected readonly etat = signal<MonBinome | null>(null);
@@ -158,10 +160,13 @@ export class Binome implements OnInit {
     if (autres > 0) {
       message += ` Vos autres invitations en attente seront annulées.`;
     }
-    if (!confirm(message)) {
-      return;
-    }
-    this.repondre(this.api.accepter(i.id), `Vous formez désormais un binôme avec ${nom}.`);
+    this.confirmation
+      .demander({ titre: 'Former le binôme', message, action: 'Former le binôme', danger: true })
+      .subscribe((oui) => {
+        if (oui) {
+          this.repondre(this.api.accepter(i.id), `Vous formez désormais un binôme avec ${nom}.`);
+        }
+      });
   }
 
   protected commencerRefus(i: InvitationVue): void {

@@ -7,6 +7,8 @@ import {
 import { TestBed } from '@angular/core/testing';
 import { Compte } from './comptes.api';
 import { Comptes } from './comptes';
+import { Confirmation } from '../../commun/confirmation';
+import { of } from 'rxjs';
 
 const etudiant: Compte = {
   id: 2,
@@ -132,7 +134,22 @@ describe('Comptes', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    fixture.nativeElement.querySelector('button[aria-label="Désactiver Ousmane Brahim"]').click();
+    const confirmation = vi
+      .spyOn(Confirmation.prototype, 'demander')
+      .mockReturnValueOnce(of(false))
+      .mockReturnValueOnce(of(true));
+    const bouton = fixture.nativeElement.querySelector(
+      'button[aria-label="Désactiver Ousmane Brahim"]',
+    ) as HTMLButtonElement;
+    // Annuler ne désactive rien ; la désactivation part après confirmation (US-69).
+    bouton.click();
+    http.expectNone('/api/admin/utilisateurs/3/activation');
+    bouton.click();
+    expect(confirmation).toHaveBeenCalledTimes(2);
+    expect(confirmation.mock.calls[0][0].message).toContain(
+      'Désactiver le compte de Ousmane Brahim',
+    );
+    expect(confirmation.mock.calls[0][0].message).toContain('ne pourra plus se connecter');
     http
       .expectOne('/api/admin/utilisateurs/3/activation')
       .flush(

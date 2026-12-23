@@ -20,6 +20,8 @@ import {
   SujetAValider,
   SujetResume,
 } from './sujets.api';
+import { Confirmation } from '../commun/confirmation';
+import { of } from 'rxjs';
 
 registerLocaleData(localeFr);
 
@@ -481,9 +483,9 @@ describe('FicheSujet', () => {
 
   it('soumet le brouillon après confirmation, puis le montre en attente', async () => {
     const el = await creer(sujet);
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(true));
     bouton(el, 'Soumettre')!.click();
-    expect(confirmation.mock.calls[0][0]).toContain('Vous ne pourrez plus le modifier');
+    expect(confirmation.mock.calls[0][0].message).toContain('Vous ne pourrez plus le modifier');
     http
       .expectOne({ method: 'POST', url: '/api/sujets/7/soumission' })
       .flush({ ...soumis, decidable: false });
@@ -496,7 +498,7 @@ describe('FicheSujet', () => {
 
   it("ne soumet rien si l'enseignant annule", async () => {
     const el = await creer(sujet);
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
     bouton(el, 'Soumettre')!.click();
     expect(confirmation).toHaveBeenCalledOnce();
     http.expectNone('/api/sujets/7/soumission');
@@ -581,17 +583,17 @@ describe('FicheSujet', () => {
 
   it('retire le sujet après confirmation puis revient à la liste', async () => {
     const el = await creer(sujet);
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(true));
     const navigation = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Retirer'))!.click();
-    expect(confirmation.mock.calls[0][0]).toContain('Plateforme de gestion des PFE');
+    expect(confirmation.mock.calls[0][0].message).toContain('Plateforme de gestion des PFE');
     http.expectOne({ method: 'DELETE', url: '/api/sujets/7' }).flush(null);
     expect(navigation).toHaveBeenCalledWith(['/sujets']);
   });
 
   it("ne retire rien si l'enseignant annule", async () => {
     const el = await creer(sujet);
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
     [...el.querySelectorAll('button')].find((b) => b.textContent!.includes('Retirer'))!.click();
     expect(confirmation).toHaveBeenCalledOnce();
     http.expectNone({ method: 'DELETE', url: '/api/sujets/7' });

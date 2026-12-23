@@ -8,6 +8,7 @@ import { CalendrierFiliere, Calendriers, VoeuxApi } from './voeux.api';
 import { Etiquette } from '../commun/etiquette';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
+import { Confirmation } from '../commun/confirmation';
 
 /** Aujourd'hui au format des champs date (aaaa-mm-jj), heure locale. */
 function aujourdhui(): string {
@@ -28,6 +29,7 @@ function aujourdhui(): string {
 export class CalendrierVoeux implements OnInit {
   private readonly api = inject(VoeuxApi);
   private readonly notification = inject(MatSnackBar);
+  private readonly confirmation = inject(Confirmation);
 
   protected readonly aujourdhui = aujourdhui();
   protected readonly calendriers = signal<Calendriers | null>(null);
@@ -64,16 +66,27 @@ export class CalendrierVoeux implements OnInit {
 
   protected enregistrer(f: CalendrierFiliere): void {
     const date = this.saisies()[f.filiereId];
-    if (
-      f.dateLimite !== null &&
-      !f.ouverts &&
-      !confirm(
-        `Les vœux de ${f.code} sont clos. Repousser la date limite les rouvre, et l'affectation ` +
-          "déjà lancée pour cette filière, s'il y en a une, sera effacée. Continuer ?",
-      )
-    ) {
+    if (f.dateLimite === null || f.ouverts) {
+      this.fixer(f, date);
       return;
     }
+    this.confirmation
+      .demander({
+        titre: `Rouvrir les vœux de ${f.code}`,
+        message:
+          `Les vœux de ${f.code} sont clos. Repousser la date limite les rouvre, et l'affectation ` +
+          "déjà lancée pour cette filière, s'il y en a une, sera effacée. Continuer ?",
+        action: 'Repousser la date',
+        danger: true,
+      })
+      .subscribe((oui) => {
+        if (oui) {
+          this.fixer(f, date);
+        }
+      });
+  }
+
+  private fixer(f: CalendrierFiliere, date: string): void {
     this.envoi.set(f.filiereId);
     this.api.fixer(f.filiereId, date).subscribe({
       next: (maj) => {

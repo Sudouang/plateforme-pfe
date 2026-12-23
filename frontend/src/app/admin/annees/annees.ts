@@ -13,6 +13,7 @@ import { Etiquette } from '../../commun/etiquette';
 import { EnTeteCarte } from '../../commun/en-tete-carte';
 import { EtatVide } from '../../commun/etat-vide';
 import { Chargement } from '../../commun/chargement';
+import { Confirmation } from '../../commun/confirmation';
 
 /** Écran « Années universitaires » de l'administrateur (US-13). */
 @Component({
@@ -35,6 +36,7 @@ export class Annees implements OnInit {
   private readonly anneeActive = inject(AnneeActive);
   private readonly dialogue = inject(MatDialog);
   private readonly notification = inject(MatSnackBar);
+  private readonly confirmation = inject(Confirmation);
 
   protected readonly annees = signal<Annee[]>([]);
   protected readonly active = computed(() => this.annees().find((a) => a.active) ?? null);
@@ -84,9 +86,16 @@ export class Annees implements OnInit {
       ? `Rendre ${a.libelle} active ? ${actuelle.libelle} ne le sera plus : les nouveaux sujets, vœux ` +
         `et soutenances seront rattachés à ${a.libelle}.`
       : `Rendre ${a.libelle} active ?`;
-    if (!confirm(message)) {
-      return;
-    }
+    this.confirmation
+      .demander({ titre: "Changer d'année active", message, action: 'Rendre active' })
+      .subscribe((oui) => {
+        if (oui) {
+          this.rendreActive(a);
+        }
+      });
+  }
+
+  private rendreActive(a: Annee): void {
     this.api.activer(a.id).subscribe({
       next: () => {
         this.informer(`${a.libelle} est maintenant l'année active.`);

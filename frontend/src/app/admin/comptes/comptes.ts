@@ -18,6 +18,7 @@ import { ImportDialog } from './import-dialog';
 import { Etiquette } from '../../commun/etiquette';
 import { EtatVide } from '../../commun/etat-vide';
 import { Chargement } from '../../commun/chargement';
+import { Confirmation } from '../../commun/confirmation';
 
 /** Écran « Comptes utilisateurs » de l'administrateur (US-11, import CSV : US-12). */
 @Component({
@@ -42,6 +43,7 @@ export class Comptes implements OnInit {
   private readonly api = inject(ComptesApi);
   private readonly dialogue = inject(MatDialog);
   private readonly notification = inject(MatSnackBar);
+  private readonly confirmation = inject(Confirmation);
   private readonly saisie = new Subject<void>();
 
   protected readonly moi = inject(AuthService).utilisateur;
@@ -124,7 +126,28 @@ export class Comptes implements OnInit {
       });
   }
 
+  /** Désactiver demande confirmation (US-69) ; réactiver, non. */
   protected basculer(c: Compte): void {
+    if (!c.actif) {
+      this.activer(c);
+      return;
+    }
+    this.confirmation
+      .demander({
+        titre: 'Désactiver le compte',
+        message:
+          `Désactiver le compte de ${c.prenom} ${c.nom} (${c.email}) ? Cette personne ne pourra ` +
+          'plus se connecter ; vous pourrez réactiver le compte plus tard.',
+        action: 'Désactiver',
+      })
+      .subscribe((oui) => {
+        if (oui) {
+          this.activer(c);
+        }
+      });
+  }
+
+  private activer(c: Compte): void {
     this.api.activer(c.id, !c.actif).subscribe({
       next: () => {
         this.informer(c.actif ? 'Compte désactivé.' : 'Compte réactivé.');

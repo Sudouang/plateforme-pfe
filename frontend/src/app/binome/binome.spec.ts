@@ -9,6 +9,8 @@ import { vi } from 'vitest';
 import { provideRouter } from '@angular/router';
 import { Binome, etatGroupe } from './binome';
 import { Etudiant, MonBinome, normaliser } from './binome.api';
+import { Confirmation } from '../commun/confirmation';
+import { of } from 'rxjs';
 
 registerLocaleData(localeFr);
 
@@ -158,14 +160,14 @@ describe('Binome', () => {
   });
 
   it('accepte une invitation reçue après confirmation', async () => {
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(true));
     const recue = { id: 3, etudiant: yacoub, dateEnvoi: '2026-01-14T08:00:00Z' };
     const autre = { id: 4, etudiant: zara, dateEnvoi: '2026-01-15T08:00:00Z' };
     const fixture = await ouvrir({ ...seul, invitationsRecues: [recue, autre] }, []);
     const el = fixture.nativeElement as HTMLElement;
 
     bouton(el, 'Accepter')!.click();
-    const message = confirmation.mock.calls[0][0] as string;
+    const message = confirmation.mock.calls[0][0].message;
     expect(message).toContain('Former un binôme avec Yacoub Ali ?');
     expect(message).toContain('Vos autres invitations en attente seront annulées.');
     const requete = http.expectOne('/api/binome/invitations/3/acceptation');
@@ -178,12 +180,12 @@ describe('Binome', () => {
   });
 
   it("n'accepte rien si l'étudiant renonce", async () => {
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
     const recue = { id: 3, etudiant: yacoub, dateEnvoi: '2026-01-14T08:00:00Z' };
     const fixture = await ouvrir({ ...seul, invitationsRecues: [recue] }, []);
     const el = fixture.nativeElement as HTMLElement;
     bouton(el, 'Accepter')!.click();
-    expect(confirmation.mock.calls[0][0]).not.toContain('autres invitations');
+    expect(confirmation.mock.calls[0][0].message).not.toContain('autres invitations');
     http.expectNone('/api/binome/invitations/3/acceptation');
     expect(bouton(el, 'Accepter')).toBeDefined();
     confirmation.mockRestore();

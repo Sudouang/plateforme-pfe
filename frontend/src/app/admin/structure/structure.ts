@@ -16,6 +16,7 @@ import { CarteIndicateur } from '../../commun/carte-indicateur';
 import { EnTeteCarte } from '../../commun/en-tete-carte';
 import { EtatVide } from '../../commun/etat-vide';
 import { Chargement } from '../../commun/chargement';
+import { Confirmation } from '../../commun/confirmation';
 
 /** Écran « Départements et filières » de l'administrateur (US-10, maquette 02). */
 @Component({
@@ -39,6 +40,7 @@ export class Structure implements OnInit {
   private readonly api = inject(StructureApi);
   private readonly dialogue = inject(MatDialog);
   private readonly notification = inject(MatSnackBar);
+  private readonly confirmation = inject(Confirmation);
 
   protected readonly departements = signal<Departement[]>([]);
   protected readonly filieres = signal<Filiere[]>([]);
@@ -100,14 +102,29 @@ export class Structure implements OnInit {
       });
   }
 
+  /** Désactiver demande confirmation (US-69) ; réactiver, non. */
   protected basculerDepartement(d: Departement): void {
-    if (
-      d.actif &&
-      d.nombreFilieres > 0 &&
-      !confirm(`Désactiver « ${d.nom} » désactivera aussi ses filières. Continuer ?`)
-    ) {
+    if (!d.actif) {
+      this.activerDepartement(d);
       return;
     }
+    this.confirmation
+      .demander({
+        titre: 'Désactiver le département',
+        message:
+          d.nombreFilieres > 0
+            ? `Désactiver « ${d.nom} » désactivera aussi ses filières. Continuer ?`
+            : `Désactiver « ${d.nom} » ? Vous pourrez le réactiver plus tard.`,
+        action: 'Désactiver',
+      })
+      .subscribe((oui) => {
+        if (oui) {
+          this.activerDepartement(d);
+        }
+      });
+  }
+
+  private activerDepartement(d: Departement): void {
     this.api.activerDepartement(d.id, !d.actif).subscribe({
       next: () => {
         this.informer(d.actif ? 'Département désactivé.' : 'Département réactivé.');
@@ -117,7 +134,26 @@ export class Structure implements OnInit {
     });
   }
 
+  /** Désactiver demande confirmation (US-69) ; réactiver, non. */
   protected basculerFiliere(f: Filiere): void {
+    if (!f.actif) {
+      this.activerFiliere(f);
+      return;
+    }
+    this.confirmation
+      .demander({
+        titre: 'Désactiver la filière',
+        message: `Désactiver la filière « ${f.nom} » (${f.code}) ? Vous pourrez la réactiver plus tard.`,
+        action: 'Désactiver',
+      })
+      .subscribe((oui) => {
+        if (oui) {
+          this.activerFiliere(f);
+        }
+      });
+  }
+
+  private activerFiliere(f: Filiere): void {
     this.api.activerFiliere(f.id, !f.actif).subscribe({
       next: () => {
         this.informer(f.actif ? 'Filière désactivée.' : 'Filière réactivée.');

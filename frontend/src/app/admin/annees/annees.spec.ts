@@ -8,6 +8,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Annee } from '../../core/annee/annee-active.service';
 import { AnneeDialog, anneeSuivante } from './annee-dialog';
 import { Annees } from './annees';
+import { Confirmation } from '../../commun/confirmation';
+import { of } from 'rxjs';
 
 registerLocaleData(localeFr);
 
@@ -103,9 +105,9 @@ describe('Annees', () => {
 
   it("active une année après confirmation et met à jour l'année affichée partout", async () => {
     const { fixture, el } = await creer([a2026, a2025]);
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(true));
     el.querySelector<HTMLButtonElement>('button[aria-label="Rendre 2026-2027 active"]')!.click();
-    expect(confirmation.mock.calls[0][0]).toContain('2025-2026 ne le sera plus');
+    expect(confirmation.mock.calls[0][0].message).toContain('2025-2026 ne le sera plus');
 
     http
       .expectOne({ method: 'POST', url: '/api/admin/annees/2/activation' })
@@ -120,7 +122,7 @@ describe('Annees', () => {
 
   it("n'active rien si l'administrateur annule", async () => {
     const { el } = await creer([a2026, a2025]);
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
     el.querySelector<HTMLButtonElement>('button[aria-label="Rendre 2026-2027 active"]')!.click();
     expect(confirmation).toHaveBeenCalledOnce();
     http.expectNone('/api/admin/annees/2/activation');

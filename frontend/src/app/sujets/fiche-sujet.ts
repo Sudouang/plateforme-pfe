@@ -12,6 +12,7 @@ import { AuthService } from '../core/auth/auth.service';
 import { MAX_MOTIF, STATUTS, Sujet, SujetsApi } from './sujets.api';
 import { Etiquette } from '../commun/etiquette';
 import { EnTeteCarte } from '../commun/en-tete-carte';
+import { Confirmation } from '../commun/confirmation';
 
 /**
  * Fiche d'un sujet (US-14). Son auteur le modifie ou le retire (US-15) et le soumet ; le
@@ -39,6 +40,7 @@ export class FicheSujet implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notification = inject(MatSnackBar);
+  private readonly confirmation = inject(Confirmation);
 
   readonly id = input.required<string>();
   protected readonly sujet = signal<Sujet | null>(null);
@@ -77,11 +79,21 @@ export class FicheSujet implements OnInit {
 
   /** Retire définitivement un brouillon ou un sujet refusé, après confirmation (US-15). */
   protected retirer(s: Sujet): void {
-    if (
-      !confirm(`Retirer définitivement le sujet « ${s.titre} » ? Cette action est irréversible.`)
-    ) {
-      return;
-    }
+    this.confirmation
+      .demander({
+        titre: 'Retirer le sujet',
+        message: `Retirer définitivement le sujet « ${s.titre} » ? Cette action est irréversible.`,
+        action: 'Retirer définitivement',
+        danger: true,
+      })
+      .subscribe((oui) => {
+        if (oui) {
+          this.supprimer(s);
+        }
+      });
+  }
+
+  private supprimer(s: Sujet): void {
     this.api.retirer(s.id).subscribe({
       next: () => {
         this.notification.open('Sujet retiré.', 'Fermer', { duration: 5000 });
@@ -93,15 +105,19 @@ export class FicheSujet implements OnInit {
 
   /** Envoie le brouillon au responsable de filière ; il n'est plus modifiable ensuite (US-16). */
   protected soumettre(s: Sujet): void {
-    if (
-      !confirm(
-        `Soumettre le sujet « ${s.titre} » au responsable de filière ? ` +
+    this.confirmation
+      .demander({
+        titre: 'Soumettre le sujet',
+        message:
+          `Soumettre le sujet « ${s.titre} » au responsable de filière ? ` +
           'Vous ne pourrez plus le modifier tant qu’il n’aura pas été traité.',
-      )
-    ) {
-      return;
-    }
-    this.agir(this.api.soumettre(s.id), 'Sujet soumis au responsable de filière.');
+        action: 'Soumettre',
+      })
+      .subscribe((oui) => {
+        if (oui) {
+          this.agir(this.api.soumettre(s.id), 'Sujet soumis au responsable de filière.');
+        }
+      });
   }
 
   protected valider(s: Sujet): void {
