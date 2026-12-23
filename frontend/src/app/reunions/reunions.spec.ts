@@ -9,7 +9,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { ReunionDialog } from './reunion-dialog';
-import { Reunions, resteAFaire } from './reunions';
+import { aDesRetards, Reunions, resteAFaire } from './reunions';
 import { MesReunions, ReunionVue } from './reunions.api';
 
 registerLocaleData(localeFr);
@@ -109,7 +109,10 @@ describe('Reunions', () => {
     const el = ouvrir('ETUDIANT');
     expect(el.textContent).toContain('Cochez une tâche quand elle est faite');
     expect(el.textContent).toContain('Ali Haggar et Fatimé Ahmat – encadré par Hawa Ahmat');
-    expect(el.querySelector('.reste')?.textContent).toBe('2 tâches à faire, dont 1 en retard');
+    // US-68 : le reste à faire en étiquette « danger » puisqu'une tâche est en retard.
+    const reste = el.querySelector('app-etiquette.reste')!;
+    expect(reste.textContent).toContain('2 tâches à faire, dont 1 en retard');
+    expect(reste.getAttribute('data-etat')).toBe('danger');
     const [premiere, seconde] = reunions(el);
     expect(premiere.querySelector('h3')?.textContent).toBe('Réunion du 10 décembre 2026');
     expect(premiere.textContent).toContain('corrigée le 11 décembre 2026');
@@ -152,7 +155,8 @@ describe('Reunions', () => {
     expect(ligne.classList).toContain('faite');
     expect(ligne.textContent).toContain('faite par Fatimé Ahmat le 17 décembre');
     expect(ligne.querySelector('app-etiquette[data-etat="danger"]')).toBeNull();
-    expect(el.querySelector('.reste')?.textContent).toBe('1 tâche à faire');
+    expect(el.querySelector('.reste')?.textContent).toContain('1 tâche à faire');
+    expect(el.querySelector('.reste')?.getAttribute('data-etat')).toBe('attention');
   });
 
   it('remet la case dans son état si le serveur refuse', () => {
@@ -274,6 +278,19 @@ describe('Reunions', () => {
 });
 
 describe('resteAFaire', () => {
+  it('repère un projet dont une tâche est en retard, d’après le serveur (US-68)', () => {
+    const p = suivi.projets[0];
+    expect(aDesRetards(p)).toBe(true);
+    const sansRetard = {
+      ...p,
+      reunions: p.reunions.map((r) => ({
+        ...r,
+        taches: r.taches.map((t) => ({ ...t, enRetard: false })),
+      })),
+    };
+    expect(aDesRetards(sansRetard)).toBe(false);
+  });
+
   it('compte les tâches ouvertes et celles en retard', () => {
     const p = suivi.projets[0];
     expect(resteAFaire(p)).toBe('2 tâches à faire, dont 1 en retard');

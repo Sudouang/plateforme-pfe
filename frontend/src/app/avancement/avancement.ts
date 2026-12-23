@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { Avancement as Vue, AvancementApi, EtatJalon, ProjetAvancement } from './avancement.api';
+import { BarreProgression } from '../commun/barre-progression';
 import { Etiquette } from '../commun/etiquette';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
@@ -33,7 +34,8 @@ export function compte(n: number, mot: string): string {
  * « Avancement » (US-31) : pour chaque filière du responsable (toutes pour l'administrateur), la
  * part des projets dont le livrable de chaque jalon est validé, puis les projets, en retard
  * d'abord. Un projet est en retard sur un jalon dont la date limite est passée sans version
- * validée : la case est en rouge, avec une icône et le mot « En retard ».
+ * validée : la case est en rouge, avec une icône et le mot « En retard ». Barres et retards en
+ * composants de la charte (US-68).
  */
 @Component({
   selector: 'app-avancement',
@@ -43,6 +45,7 @@ export function compte(n: number, mot: string): string {
     MatCheckboxModule,
     MatIconModule,
     RouterLink,
+    BarreProgression,
     Etiquette,
     EnTeteCarte,
     EtatVide,

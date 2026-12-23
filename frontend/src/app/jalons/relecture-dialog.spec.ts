@@ -97,6 +97,35 @@ describe('RelectureDialog', () => {
     expect(fermer).toHaveBeenCalled();
   });
 
+  it('présente la décision par une icône et un texte (US-68)', () => {
+    const { el } = creer();
+    const options = [...el.querySelectorAll('mat-radio-button .option')];
+    expect(options.map((o) => o.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'check_circle Validé',
+      'warning À revoir',
+    ]);
+    expect(options[0].querySelector('mat-icon')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('donne le focus au commentaire manquant, puis au refus du serveur (US-68)', async () => {
+    const { fixture, el } = creer();
+    document.body.append(el);
+    (el.querySelectorAll('input[type=radio]')[1] as HTMLInputElement).click();
+    fixture.detectChanges();
+    enregistrer(el);
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(el.querySelector('textarea'));
+
+    ecrire(el, 'Complétez le diagramme de classes.');
+    enregistrer(el);
+    http
+      .expectOne('/api/livrables/31/relecture')
+      .flush({ detail: 'Version déjà relue.' }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+    expect(document.activeElement?.getAttribute('role')).toBe('alert');
+    el.remove();
+  });
+
   it('reprend le statut et le commentaire déjà posés', () => {
     const { el } = creer({
       ...livrable,

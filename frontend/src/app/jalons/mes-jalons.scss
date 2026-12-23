@@ -53,6 +53,15 @@
   li.prochain {
     background: var(--pfe-accent-fond);
     box-shadow: inset 3px 0 0 var(--pfe-accent);
+    // Sur le fond d'accent, l'accent ordinaire n'atteint que 4,37:1 : liens et boutons passent à
+    // l'accent fort de la charte (6,21:1), relevé par Lighthouse à l'US-68.
+    --mat-button-outlined-label-text-color: var(--pfe-accent-fort);
+    --mat-button-outlined-icon-color: var(--pfe-accent-fort);
+
+    .fichier,
+    .historique {
+      color: var(--pfe-accent-fort);
+    }
   }
 }
 
@@ -136,20 +145,15 @@
   }
 }
 
+// Historique des versions : tableau de la charte (US-68), qui défile seul sur un écran étroit.
 .versions {
   flex-basis: 100%;
-  border-collapse: collapse;
 
-  th,
-  td {
-    padding: 4px 12px 4px 0;
-    text-align: left;
-    border-bottom: 1px solid var(--pfe-neutre-fond);
-  }
-
-  th {
-    font-weight: 500;
-    color: var(--pfe-texte-secondaire);
+  // Une ligne par cellule : sur un écran étroit, le tableau défile au lieu de se tasser.
+  .tableau th,
+  .tableau td {
+    padding: 8px 12px;
+    white-space: nowrap;
   }
 
   tbody tr:first-child td:first-child {

@@ -6,16 +6,18 @@ import { messageErreurApi } from '../admin/messages';
 import { Notification, NotificationsApi } from './notifications.api';
 import { NotificationsService } from './notifications.service';
 import { EtatVide } from '../commun/etat-vide';
+import { Etiquette } from '../commun/etiquette';
 
 export const TAILLE_PAGE = 20;
 
 /**
  * « Notifications » (US-32) : toutes les notifications de l'utilisateur, les plus récentes
  * d'abord, par pages de vingt. Les lues sont gardées six mois après leur lecture.
+ * Les non lues portent une étiquette « Nouvelle », pas seulement un fond coloré (US-68).
  */
 @Component({
   selector: 'app-notifications',
-  imports: [DatePipe, MatButtonModule, MatIconModule, EtatVide],
+  imports: [Etiquette, DatePipe, MatButtonModule, MatIconModule, EtatVide],
   templateUrl: './notifications.html',
   styleUrls: ['../admin/structure/structure.scss', './notifications.scss'],
 })

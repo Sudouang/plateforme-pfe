@@ -36,7 +36,17 @@ td app-etiquette {
   flex: 1;
 }
 
+// Le problème se lit en texte avec une icône, pas seulement en couleur (US-68).
 .probleme {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   color: var(--pfe-attention);
   font-size: 13px;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
 }

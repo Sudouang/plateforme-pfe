@@ -132,69 +132,73 @@
                       </div>
                     }
                   } @else {
-                    <span class="details">Aucun livrable déposé</span>
+                    <app-etiquette class="aucun-depot" icone="upload_file"
+                      >Aucun livrable déposé</app-etiquette
+                    >
                   }
                   @if (v.length > 1 && ouvert(p, j)) {
-                    <table class="versions" [id]="'versions-' + p.id + '-' + j.id">
-                      <caption class="invisible">
-                        Versions du livrable «
-                        {{
-                          j.nom
-                        }}
-                        », la plus récente d'abord
-                      </caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">Version</th>
-                          <th scope="col">Fichier</th>
-                          <th scope="col">Taille</th>
-                          <th scope="col">Déposé le</th>
-                          <th scope="col">Par</th>
-                          <th scope="col"><span class="invisible">Délai</span></th>
-                          <th scope="col">Relecture</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (l of v; track l.id) {
+                    <div class="defilement versions" [id]="'versions-' + p.id + '-' + j.id">
+                      <table class="tableau">
+                        <caption class="invisible">
+                          Versions du livrable «
+                          {{
+                            j.nom
+                          }}
+                          », la plus récente d'abord
+                        </caption>
+                        <thead>
                           <tr>
-                            <td>v{{ l.version }}</td>
-                            <td>
-                              <button
-                                type="button"
-                                class="fichier"
-                                (click)="telecharger(l)"
-                                [attr.aria-label]="
-                                  'Télécharger la version ' + l.version + ', ' + l.nomFichier
-                                "
-                              >
-                                <mat-icon>{{
-                                  l.format === 'PDF' ? 'picture_as_pdf' : 'folder_zip'
-                                }}</mat-icon>
-                                {{ l.nomFichier }}
-                              </button>
-                            </td>
-                            <td>{{ taille(l.taille) }}</td>
-                            <td>{{ l.deposeLe | date: "d MMM y 'à' HH:mm" }}</td>
-                            <td>{{ l.deposePar }}</td>
-                            <td>
-                              @if (l.enRetard) {
-                                <app-etiquette class="retard" etat="danger"
-                                  >En retard</app-etiquette
-                                >
-                              }
-                            </td>
-                            <td>
-                              <app-etiquette
-                                class="statut"
-                                [etat]="etatStatut(l)"
-                                [attr.title]="l.commentaire"
-                                >{{ libelleStatut(l) }}</app-etiquette
-                              >
-                            </td>
+                            <th scope="col">Version</th>
+                            <th scope="col">Fichier</th>
+                            <th scope="col">Taille</th>
+                            <th scope="col">Déposé le</th>
+                            <th scope="col">Par</th>
+                            <th scope="col"><span class="invisible">Délai</span></th>
+                            <th scope="col">Relecture</th>
                           </tr>
-                        }
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          @for (l of v; track l.id) {
+                            <tr>
+                              <td>v{{ l.version }}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  class="fichier"
+                                  (click)="telecharger(l)"
+                                  [attr.aria-label]="
+                                    'Télécharger la version ' + l.version + ', ' + l.nomFichier
+                                  "
+                                >
+                                  <mat-icon>{{
+                                    l.format === 'PDF' ? 'picture_as_pdf' : 'folder_zip'
+                                  }}</mat-icon>
+                                  {{ l.nomFichier }}
+                                </button>
+                              </td>
+                              <td>{{ taille(l.taille) }}</td>
+                              <td>{{ l.deposeLe | date: "d MMM y 'à' HH:mm" }}</td>
+                              <td>{{ l.deposePar }}</td>
+                              <td>
+                                @if (l.enRetard) {
+                                  <app-etiquette class="retard" etat="danger"
+                                    >En retard</app-etiquette
+                                  >
+                                }
+                              </td>
+                              <td>
+                                <app-etiquette
+                                  class="statut"
+                                  [etat]="etatStatut(l)"
+                                  [attr.title]="l.commentaire"
+                                  >{{ libelleStatut(l) }}</app-etiquette
+                                >
+                              </td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
                   }
                   @if (etudiant()) {
                     <input

@@ -26,10 +26,16 @@ export function resteAFaire(p: ProjetReunions): string | null {
   );
 }
 
+/** Vrai si une tâche ouverte du projet est en retard, selon le serveur (fuseau de N'Djamena). */
+export function aDesRetards(p: ProjetReunions): boolean {
+  return p.reunions.some((r) => r.taches.some((t) => t.enRetard));
+}
+
 /**
  * « Réunions » (US-30) : l'encadrant consigne chaque réunion tenue avec le groupe (date, résumé,
  * tâches), la corrige ou la supprime ; le groupe et l'encadrant consultent les comptes rendus et
- * cochent les tâches faites. Les tâches en retard sont signalées.
+ * cochent les tâches faites. Les tâches en retard sont signalées. Réunions en cartes et reste à
+ * faire en étiquette : US-68.
  */
 @Component({
   selector: 'app-reunions',
@@ -57,6 +63,7 @@ export class Reunions implements OnInit {
   protected readonly envois = signal<ReadonlySet<number>>(new Set());
   protected readonly etudiant = computed(() => this.auth.utilisateur()?.role === 'ETUDIANT');
   protected readonly resteAFaire = resteAFaire;
+  protected readonly aDesRetards = aDesRetards;
 
   ngOnInit(): void {
     this.charger();

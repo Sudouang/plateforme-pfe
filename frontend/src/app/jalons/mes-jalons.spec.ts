@@ -111,7 +111,9 @@ describe('MesJalons', () => {
     expect(lignes[0].textContent).toContain('2 versions');
     expect(lignes[0].textContent).toContain('En retard');
     expect(lignes[0].textContent).toContain('Nouvelle version');
-    expect(lignes[1].textContent).toContain('Aucun livrable déposé');
+    expect(lignes[1].querySelector('app-etiquette.aucun-depot')?.textContent).toContain(
+      'Aucun livrable déposé',
+    );
     expect(lignes[1].querySelector('button.deposer')?.textContent).toContain('Déposer');
     expect(lignes[0].classList).toContain('passe');
     expect(lignes[0].textContent).toContain('Date passée');
@@ -196,13 +198,15 @@ describe('MesJalons', () => {
     const bouton = el.querySelector('button.historique') as HTMLButtonElement;
     expect(bouton.textContent).toContain('Historique (2 versions)');
     expect(bouton.getAttribute('aria-expanded')).toBe('false');
-    expect(el.querySelector('table.versions')).toBeNull();
+    expect(el.querySelector('.versions table')).toBeNull();
 
     bouton.click();
     dernier.detectChanges();
     expect(bouton.getAttribute('aria-expanded')).toBe('true');
-    const table = el.querySelector('table.versions') as HTMLTableElement;
-    expect(bouton.getAttribute('aria-controls')).toBe(table.id);
+    // US-68 : tableau de la charte dans une zone qui défile seule sur un écran étroit.
+    const zone = el.querySelector('.versions.defilement') as HTMLElement;
+    expect(bouton.getAttribute('aria-controls')).toBe(zone.id);
+    const table = zone.querySelector('table.tableau') as HTMLTableElement;
     const rangees = table.querySelectorAll('tbody tr');
     expect(rangees.length).toBe(2);
     expect(rangees[0].textContent).toContain('v2');
@@ -221,7 +225,7 @@ describe('MesJalons', () => {
 
     bouton.click();
     dernier.detectChanges();
-    expect(el.querySelector('table.versions')).toBeNull();
+    expect(el.querySelector('.versions table')).toBeNull();
   });
 
   it('montre à l’étudiant le statut et le commentaire de l’encadrant', () => {
@@ -254,7 +258,7 @@ describe('MesJalons', () => {
     const el = ouvrir('ETUDIANT', suivi);
     (el.querySelector('button.historique') as HTMLButtonElement).click();
     dernier.detectChanges();
-    const rangees = el.querySelectorAll('table.versions tbody tr');
+    const rangees = el.querySelectorAll('.versions table tbody tr');
     expect(rangees[0].textContent).toContain('En attente de relecture');
     expect(rangees[1].querySelector('.statut[data-etat="attention"]')?.textContent).toContain(
       'À revoir',

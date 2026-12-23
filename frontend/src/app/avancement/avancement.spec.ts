@@ -136,25 +136,32 @@ describe('Avancement', () => {
     expect(jalons.length).toBe(2);
     expect(jalons[0].classList).toContain('passe');
     expect(jalons[0].querySelector('.pourcentage')?.textContent).toBe('33 %');
-    expect(jalons[0].querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe(
-      '33',
-    );
+    // US-68 : la barre de la charte, nommée pour les lecteurs d'écran.
+    const barre = jalons[0].querySelector('app-barre-progression [role="progressbar"]')!;
+    expect(barre.getAttribute('aria-valuenow')).toBe('33');
+    expect(barre.getAttribute('aria-label')).toBe('Livrables validés pour Cahier des charges');
     expect((jalons[0].querySelector('.rempli') as HTMLElement).style.width).toBe('33%');
     expect(jalons[0].querySelector('.details')?.textContent).toContain('1 validé sur 3');
     expect(jalons[0].querySelector('.details')?.textContent).toContain('2 déposés');
-    expect(jalons[0].querySelector('.en-retard')?.textContent).toContain('2 projets en retard');
+    const retard = jalons[0].querySelector('app-etiquette.en-retard')!;
+    expect(retard.getAttribute('data-etat')).toBe('danger');
+    expect(retard.textContent).toContain('2 projets en retard');
     expect(jalons[1].querySelector('.en-retard')).toBeNull();
     expect(jalons[1].querySelector('.details')?.textContent).toContain('0 validé sur 3');
   });
 
-  it('signale en rouge les projets et les jalons en retard', () => {
+  it('signale les projets et les jalons en retard par une étiquette', () => {
     const el = charger();
     const lignes = el.querySelectorAll('section[aria-labelledby="titre-RT"] tbody tr');
     expect(lignes.length).toBe(3);
     expect(lignes[0].classList).toContain('ligne-retard');
-    expect(lignes[0].querySelector('.nb-retards')?.textContent).toBe('1 jalon en retard');
+    const nb = lignes[0].querySelector('app-etiquette.nb-retards')!;
+    expect(nb.getAttribute('data-etat')).toBe('danger');
+    expect(nb.textContent).toContain('1 jalon en retard');
     const cases = lignes[0].querySelectorAll('td');
     expect(cases[0].classList).toContain('retard');
+    // Le retard se lit en texte, avec une icône, pas seulement en couleur (BNF-07).
+    expect(cases[0].querySelector('app-etiquette.mention mat-icon')?.textContent).toBe('error');
     expect(cases[0].textContent).toContain('En retard');
     expect(cases[0].textContent).toContain('À revoir (v2)');
     expect(cases[0].textContent).toContain('déposé en retard');
