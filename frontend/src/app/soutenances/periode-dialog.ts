@@ -119,12 +119,19 @@ export class PeriodeDialog {
       this.envoyer(false);
       return;
     }
+    // US-41 : un planning brouillon utilise ces créneaux ; il part avec eux (H-11).
+    const planifiees = this.data.filiere.soutenancesPlanifiees;
+    const planning =
+      planifiees === null
+        ? ''
+        : ` Le planning brouillon (${planifiees} soutenance${planifiees > 1 ? 's' : ''}) ` +
+          'qui les utilise sera supprimé : il faudra le générer à nouveau.';
     this.confirmation
       .demander({
         titre: 'Régénérer les créneaux',
         message:
           `Les ${existants} créneaux actuels de ${this.data.filiere.code} seront remplacés par ` +
-          `${this.apercu().length} nouveaux créneaux. Continuer ?`,
+          `${this.apercu().length} nouveaux créneaux.${planning} Continuer ?`,
         action: 'Régénérer',
       })
       .subscribe((oui) => {

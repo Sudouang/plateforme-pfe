@@ -1,0 +1,152 @@
+<div class="entete">
+  <div>
+    <h1>Planning des soutenances</h1>
+    <p>
+      L'algorithme place chaque soutenance sur un créneau où son encadrant est disponible, dans une
+      salle libre, avec un président et un rapporteur disponibles qui ne siègent pas ailleurs à la
+      même heure. Le planning reste un brouillon jusqu'à sa publication.
+      @if (vue(); as v) {
+        Année {{ v.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (chargement()) {
+  <app-chargement />
+}
+
+@if (vue(); as v) {
+  @for (f of v.filieres; track f.filiereId) {
+    <section class="bloc" [attr.aria-labelledby]="'titre-' + f.filiereId">
+      <app-en-tete-carte [titre]="f.nom" [code]="f.code" [idTitre]="'titre-' + f.filiereId">
+        <button
+          mat-flat-button
+          type="button"
+          (click)="generer(f)"
+          [disabled]="manque(f) !== null || enCours() !== null"
+          [attr.aria-label]="(f.planning ? 'Générer à nouveau le planning' : 'Générer le planning') + ' de ' + f.code"
+        >
+          <mat-icon>play_arrow</mat-icon>
+          {{ enCours() === f.filiereId ? 'Calcul en cours…' : f.planning ? 'Générer à nouveau' : 'Générer le planning' }}
+        </button>
+      </app-en-tete-carte>
+
+      <p class="meta">
+        {{ f.projets }} projet{{ f.projets > 1 ? 's' : '' }} à soutenir · {{ f.creneaux }} créneau{{
+          f.creneaux > 1 ? 'x' : ''
+        }}
+        · {{ v.sallesActives }} salle{{ v.sallesActives > 1 ? 's' : '' }} active{{
+          v.sallesActives > 1 ? 's' : ''
+        }}
+      </p>
+
+      @if (manque(f); as raison) {
+        <p class="info">
+          <mat-icon aria-hidden="true">info</mat-icon>
+          <span>
+            {{ raison }}
+            @if (f.creneaux === 0) {
+              <a routerLink="/soutenances/periodes">Période et créneaux</a>
+            }
+          </span>
+        </p>
+      }
+
+      @if (refus()[f.filiereId]; as message) {
+        <p class="alerte" role="alert">{{ message }}</p>
+      }
+
+      @if (f.planning; as p) {
+        <p class="meta">
+          <strong>Brouillon</strong> · {{ p.soutenances.length }} soutenance{{
+            p.soutenances.length > 1 ? 's' : ''
+          }}
+          placée{{ p.soutenances.length > 1 ? 's' : '' }} sur
+          {{ p.soutenances.length + p.nonPlacees.length }} · algorithme glouton, calculé en
+          {{ p.dureeMs }} ms · généré par {{ p.decideur }}, le
+          {{ p.dateGeneration | date: "d MMMM y 'à' HH:mm" }}
+        </p>
+
+        @if (p.nonPlacees.length > 0) {
+          <div class="non-placees">
+            <h3>
+              <mat-icon aria-hidden="true">warning</mat-icon>
+              {{ p.nonPlacees.length }} soutenance{{ p.nonPlacees.length > 1 ? 's' : '' }} non
+              placée{{ p.nonPlacees.length > 1 ? 's' : '' }}
+            </h3>
+            <ul>
+              @for (n of p.nonPlacees; track $index) {
+                <li>
+                  <strong>{{ n.projet.sujet }}</strong> ({{ n.projet.etudiants.join(', ') }}) :
+                  {{ n.motif }}
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
+        @if (p.soutenances.length > 0) {
+          <div class="defilement">
+            <table class="tableau">
+              <caption class="invisible">
+                Soutenances placées de
+                {{
+                  f.code
+                }}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date et heure</th>
+                  <th scope="col">Salle</th>
+                  <th scope="col">Projet</th>
+                  <th scope="col">Jury</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (s of p.soutenances; track s.id) {
+                  <tr>
+                    <th scope="row" class="quand">
+                      {{ s.date | date: 'EEE d MMM' }}<br />
+                      {{ hhmm(s.heureDebut) }} – {{ hhmm(s.heureFin) }}
+                    </th>
+                    <td>{{ s.salle }}</td>
+                    <td>
+                      <span class="sujet">{{ s.projet.sujet }}</span>
+                      <span class="secondaire">{{ s.projet.etudiants.join(', ') }}</span>
+                      <span class="secondaire">
+                        Encadrant : {{ s.projet.encadrant }}
+                        @if (s.projet.encadrantExterne) {
+                          (externe, invité à la convocation)
+                        }
+                      </span>
+                    </td>
+                    <td>
+                      <ul class="jury">
+                        @for (m of s.jury; track m.role) {
+                          <li>
+                            <span class="role">{{ roles[m.role] }}</span> {{ m.nom }}
+                          </li>
+                        }
+                      </ul>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      } @else if (manque(f) === null) {
+        <app-etat-vide compact>Aucun planning généré pour cette filière.</app-etat-vide>
+      }
+    </section>
+  } @empty {
+    <app-etat-vide>Aucune filière à gérer.</app-etat-vide>
+  }
+}

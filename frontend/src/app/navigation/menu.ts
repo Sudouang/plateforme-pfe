@@ -54,6 +54,13 @@ const PERIODES: EntreeMenu = {
   icone: 'date_range',
 };
 
+/** Génération du planning des soutenances par filière (US-41) : responsable et administrateur. */
+const PLANNING: EntreeMenu = {
+  libelle: 'Planning',
+  lien: '/soutenances/planning',
+  icone: 'calendar_month',
+};
+
 /** Ses propres disponibilités pour les jurys (US-40) : enseignant, responsable, encadrant externe. */
 const DISPONIBILITES: EntreeMenu = {
   libelle: 'Mes disponibilités',
@@ -120,7 +127,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
       ],
     },
     CAMPAGNE,
-    { titre: 'Soutenances', entrees: [PERIODES, DISPONIBILITES] },
+    { titre: 'Soutenances', entrees: [PERIODES, PLANNING, DISPONIBILITES] },
     PILOTAGE,
     COMPTE,
   ],
@@ -136,7 +143,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
       ],
     },
     CAMPAGNE,
-    { titre: 'Soutenances', entrees: [PERIODES] },
+    { titre: 'Soutenances', entrees: [PERIODES, PLANNING] },
     PILOTAGE,
     COMPTE,
   ],

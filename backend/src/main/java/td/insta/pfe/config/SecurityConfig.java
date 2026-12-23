@@ -99,6 +99,9 @@ public class SecurityConfig {
                         // US-39 : période et créneaux des soutenances, par filière.
                         .requestMatchers("/api/soutenances/periodes", "/api/soutenances/periodes/**")
                                 .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
+                        // US-41 : planning des soutenances, par filière.
+                        .requestMatchers("/api/plannings", "/api/plannings/**")
+                                .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-40 : chacun saisit ses propres disponibilités (H-14).
                         .requestMatchers("/api/soutenances/disponibilites")
                                 .hasAnyRole("ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")

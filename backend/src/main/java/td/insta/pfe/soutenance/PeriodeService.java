@@ -59,14 +59,17 @@ public class PeriodeService {
     private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
+    private final PlanningRepository plannings;
 
     public PeriodeService(PeriodeSoutenanceRepository periodes, CreneauRepository creneaux,
-            PerimetreFilieres perimetre, AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs) {
+            PerimetreFilieres perimetre, AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
+            PlanningRepository plannings) {
         this.periodes = periodes;
         this.creneaux = creneaux;
         this.perimetre = perimetre;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
+        this.plannings = plannings;
     }
 
     @Transactional(readOnly = true)
@@ -93,9 +96,18 @@ public class PeriodeService {
             periode = periodes.save(new PeriodeSoutenance(filiere, annee, reglages, auteur));
         } else {
             long existants = creneaux.countByPeriodeId(periode.getId());
+            Planning planning = plannings.findByFiliereIdAndAnneeId(filiereId, annee.getId()).orElse(null);
             if (existants > 0 && !demande.remplacer()) {
+                String suite = planning == null ? ""
+                        : " et un planning brouillon de " + planning.getSoutenances().size()
+                                + " soutenances, qui sera supprimé";
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "La filière " + filiere.getCode() + " a déjà "
-                        + existants + " créneaux : confirmez pour les remplacer.");
+                        + existants + " créneaux" + suite + " : confirmez pour les remplacer.");
+            }
+            // Le planning brouillon utilise ces créneaux (H-11) : il part avec eux, après confirmation.
+            if (planning != null) {
+                plannings.delete(planning);
+                plannings.flush();
             }
             creneaux.supprimerDeLaPeriode(periode.getId());
             periode.regler(reglages, auteur);
@@ -150,10 +162,13 @@ public class PeriodeService {
         Map<Long, List<CreneauVue>> creneauxParPeriode = creneaux.findByPeriodeIdInOrderByDateAscHeureDebutAsc(ids)
                 .stream().collect(Collectors.groupingBy(c -> c.getPeriode().getId(),
                         Collectors.mapping(CreneauVue::de, Collectors.toList())));
+        Map<Long, Integer> planifiees = plannings.findByAnneeId(annee.getId()).stream()
+                .collect(Collectors.toMap(p -> p.getFiliere().getId(), p -> p.getSoutenances().size()));
         return liste.stream().map(f -> {
             PeriodeSoutenance p = parFiliere.get(f.getId());
             return new PeriodeFiliere(f.getId(), f.getCode(), f.getNom(), p == null ? null : PeriodeVue.de(p),
-                    p == null ? List.of() : creneauxParPeriode.getOrDefault(p.getId(), List.of()));
+                    p == null ? List.of() : creneauxParPeriode.getOrDefault(p.getId(), List.of()),
+                    planifiees.get(f.getId()));
         }).toList();
     }
 
