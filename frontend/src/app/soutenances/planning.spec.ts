@@ -163,11 +163,19 @@ describe('Planning', () => {
     req.flush(rtAvec);
   });
 
-  it("n'envoie rien si le responsable renonce", async () => {
-    const { el } = await creer(vue(rtAvec));
-    vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
+  it("n'envoie rien si le responsable renonce et garde le planning affiché", async () => {
+    const { fixture, el } = await creer(vue(rtAvec));
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
     bouton(el, 'Générer à nouveau le planning de RT').click();
+    fixture.detectChanges();
+
     http.expectNone('/api/plannings/generer');
+    expect(confirmation).toHaveBeenCalledTimes(1);
+    // Le brouillon reste affiché et le bouton n'est pas bloqué en « Calcul en cours… ».
+    expect(el.querySelectorAll('tbody tr')).toHaveLength(1);
+    const regenerer = bouton(el, 'Générer à nouveau le planning de RT');
+    expect(regenerer.disabled).toBe(false);
+    expect(regenerer.textContent).toContain('Générer à nouveau');
   });
 
   it('affiche le refus du serveur dans la carte de la filière', async () => {
