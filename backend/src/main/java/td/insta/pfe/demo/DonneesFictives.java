@@ -93,7 +93,7 @@ public class DonneesFictives implements ApplicationRunner {
      * Salles fictives (US-38) : 4 salles, comme le jeu de données réaliste du cahier des charges
      * (§ 10.1). Noms, capacités et équipements inventés, sans rapport avec les salles de l'INSTA.
      */
-    private static final List<SalleFictive> SALLES = List.of(
+    private static final List<SalleFictive> SALLES_FICTIVES = List.of(
             new SalleFictive("Salle A", 30, "Vidéoprojecteur, tableau blanc"),
             new SalleFictive("Salle B", 30, "Vidéoprojecteur"),
             new SalleFictive("Salle C", 40, null),
@@ -153,7 +153,7 @@ public class DonneesFictives implements ApplicationRunner {
 
     /** Salles fictives (US-38), ajoutées à part pour qu'une base créée avant US-38 les reçoive. */
     private void ajouterSalles() {
-        for (SalleFictive s : SALLES) {
+        for (SalleFictive s : SALLES_FICTIVES) {
             if (salles.findByNom(s.nom()).isEmpty()) {
                 salles.save(new Salle(s.nom(), s.capacite(), s.equipement()));
                 LOG.warn("Salle fictive créée : {} ({} places).", s.nom(), s.capacite());

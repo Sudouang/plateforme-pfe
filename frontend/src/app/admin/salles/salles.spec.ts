@@ -117,9 +117,11 @@ describe('Salles', () => {
 
   it("ne désactive rien si l'administrateur annule", async () => {
     const { el } = await creer([salleA]);
-    vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
     el.querySelector<HTMLButtonElement>('button[aria-label="Désactiver Salle A"]')!.click();
     http.expectNone('/api/admin/salles/1/activation');
+    expect(confirmation).toHaveBeenCalledTimes(1);
+    expect(el.querySelector('button[aria-label="Désactiver Salle A"]')).not.toBeNull();
   });
 
   it('réactive une salle sans demander de confirmation', async () => {
