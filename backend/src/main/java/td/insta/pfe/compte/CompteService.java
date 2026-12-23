@@ -71,13 +71,15 @@ public class CompteService {
         this.motsDePasse = motsDePasse;
     }
 
+    /** Recherche paginée, triée sur une colonne de {@link TriComptes} puis sur l'identifiant (US-69). */
     @Transactional(readOnly = true)
-    public PageVue<CompteVue> rechercher(Role role, Boolean actif, String recherche, int page, int taille) {
+    public PageVue<CompteVue> rechercher(Role role, Boolean actif, String recherche, int page, int taille,
+            TriComptes tri, Sort.Direction sens) {
         String motif = recherche == null || recherche.isBlank()
                 ? null
                 : "%" + recherche.trim().toLowerCase(Locale.ROOT) + "%";
         PageRequest pagination = PageRequest.of(Math.max(page, 0), Math.clamp(taille, 1, TAILLE_MAX_PAGE),
-                Sort.by("nom", "prenom"));
+                tri.ordre(sens));
         Page<Utilisateur> resultat = utilisateurs.rechercher(role, actif, motif, pagination);
 
         List<Long> ids = resultat.getContent().stream().map(Utilisateur::getId).toList();

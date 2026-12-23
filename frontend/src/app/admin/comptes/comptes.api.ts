@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Role } from '../../core/auth/auth.service';
+import { Tri } from '../../commun/colonne-triable';
 
 export interface Compte {
   id: number;
@@ -44,12 +45,16 @@ export interface PageComptes {
   taille: number;
 }
 
+/** Colonnes triables de la liste des comptes : la liste fermée du serveur (US-69). */
+export type ColonneComptes = 'nom' | 'email' | 'role' | 'statut';
+
 export interface CriteresComptes {
   role: Role | null;
   actif: boolean | null;
   recherche: string;
   page: number;
   taille: number;
+  tri: Tri<ColonneComptes>;
 }
 
 export interface EtudiantLu {
@@ -84,7 +89,11 @@ export class ComptesApi {
   private readonly base = '/api/admin/utilisateurs';
 
   rechercher(c: CriteresComptes): Observable<PageComptes> {
-    let params = new HttpParams().set('page', c.page).set('taille', c.taille);
+    let params = new HttpParams()
+      .set('page', c.page)
+      .set('taille', c.taille)
+      .set('tri', c.tri.colonne)
+      .set('sens', c.tri.sens);
     if (c.role) {
       params = params.set('role', c.role);
     }

@@ -7,6 +7,7 @@ import { messageErreurApi } from '../messages';
 import { StructureApi } from '../structure/structure.api';
 import { ComptesApi, RapportImport } from './comptes.api';
 import { Chargement } from '../../commun/chargement';
+import { Etiquette } from '../../commun/etiquette';
 
 export const COLONNES_IMPORT = ['nom', 'prenom', 'email', 'matricule', 'filiere'];
 
@@ -17,7 +18,7 @@ export const COLONNES_IMPORT = ['nom', 'prenom', 'email', 'matricule', 'filiere'
  */
 @Component({
   selector: 'app-import-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatIconModule, Chargement],
+  imports: [MatButtonModule, MatDialogModule, MatIconModule, Chargement, Etiquette],
   templateUrl: './import-dialog.html',
   styleUrls: ['../structure/dialogues.scss', './import-dialog.scss'],
 })

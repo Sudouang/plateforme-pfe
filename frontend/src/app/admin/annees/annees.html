@@ -31,15 +31,15 @@
     <table class="tableau">
       <thead>
         <tr>
-          <th scope="col">Année</th>
-          <th scope="col">Début</th>
-          <th scope="col">Fin</th>
-          <th scope="col">Statut</th>
+          <th appColonneTriable="libelle" [tri]="tri()" (triChange)="tri.set($event)">Année</th>
+          <th appColonneTriable="debut" [tri]="tri()" (triChange)="tri.set($event)">Début</th>
+          <th appColonneTriable="fin" [tri]="tri()" (triChange)="tri.set($event)">Fin</th>
+          <th appColonneTriable="statut" [tri]="tri()" (triChange)="tri.set($event)">Statut</th>
           <th scope="col"><span class="invisible">Actions</span></th>
         </tr>
       </thead>
       <tbody>
-        @for (a of annees(); track a.id) {
+        @for (a of anneesTriees(); track a.id) {
           <tr [class.courante]="a.active">
             <th scope="row">{{ a.libelle }}</th>
             <td>{{ a.dateDebut | date: 'd MMMM y' }}</td>
@@ -66,7 +66,7 @@
                   mat-stroked-button
                   type="button"
                   (click)="activer(a)"
-                  [attr.aria-label]="'Rendre ' + a.libelle + ' active'"
+                  [attr.aria-label]="'Rendre active l’année ' + a.libelle"
                 >
                   Rendre active
                 </button>

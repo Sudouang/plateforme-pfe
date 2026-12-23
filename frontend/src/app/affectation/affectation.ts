@@ -1,6 +1,6 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, of, switchMap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -27,6 +27,7 @@ import { BarreProgression } from '../commun/barre-progression';
 import { CarteIndicateur } from '../commun/carte-indicateur';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
+import { Confirmation } from '../commun/confirmation';
 
 /** « 1er », « 2e »… */
 export function ordinal(n: number): string {
@@ -121,6 +122,7 @@ export class Affectation implements OnInit {
   private readonly api = inject(AffectationApi);
   private readonly dialogue = inject(MatDialog);
   private readonly notification = inject(MatSnackBar);
+  private readonly confirmation = inject(Confirmation);
 
   protected readonly ordinal = ordinal;
   protected readonly detailPremierVoeu = detailPremierVoeu;
@@ -243,21 +245,33 @@ export class Affectation implements OnInit {
     if (!r) {
       return;
     }
+    if (!r.lancement) {
+      this.executerLancement(r);
+      return;
+    }
     const ajustes = r.lignes.filter((l) => l.manuel).length;
-    if (
-      r.lancement &&
-      !confirm(
-        `Relancer l'affectation de ${r.code} remplace le résultat actuel. ` +
+    this.confirmation
+      .demander({
+        titre: "Relancer l'affectation",
+        message:
+          `Relancer l'affectation de ${r.code} remplace le résultat actuel. ` +
           'Les ex aequo seront départagés par un nouveau tirage au sort.' +
           (ajustes
             ? ` ${ajustes} ajustement${ajustes > 1 ? 's' : ''} manuel${ajustes > 1 ? 's' : ''} ` +
               `ser${ajustes > 1 ? 'ont' : 'a'} perdu${ajustes > 1 ? 's' : ''}.`
             : '') +
           ' Continuer ?',
-      )
-    ) {
-      return;
-    }
+        action: 'Relancer',
+        danger: true,
+      })
+      .subscribe((oui) => {
+        if (oui) {
+          this.executerLancement(r);
+        }
+      });
+  }
+
+  private executerLancement(r: ResultatAffectation): void {
     this.lancement.set(true);
     this.api.lancer(r.filiereId).subscribe({
       next: (nouveau) => {
@@ -340,28 +354,51 @@ export class Affectation implements OnInit {
     }
     const sujet = choix === 'aucun' ? null : (r.sujetsLibres.find((s) => s.id === +choix) ?? null);
     const groupe = noms.join(' et ');
-    let forcer = false;
-    if (sujet && sujet.placesRestantes === 0 && sujet.encadrantId !== actuel?.encadrantId) {
-      if (
-        !confirm(
-          `${sujet.encadrant} a atteint sa capacité d'encadrement. ` +
+    // Deux confirmations possibles, l'une après l'autre : capacité dépassée, puis affectation publiée.
+    const forcer =
+      sujet !== null && sujet.placesRestantes === 0 && sujet.encadrantId !== actuel?.encadrantId;
+    const capacite = forcer
+      ? this.confirmation.demander({
+          titre: "Capacité d'encadrement atteinte",
+          message:
+            `${sujet.encadrant} a atteint sa capacité d'encadrement. ` +
             `Lui confier quand même « ${sujet.titre} » (${groupe}) ?`,
-        )
-      ) {
-        return;
-      }
-      forcer = true;
-    }
-    if (
-      r.publication &&
-      !confirm(
-        `L'affectation de ${r.code} est publiée : ce changement s'applique tout de suite au projet ` +
-          `de ${groupe} et sera notifié par e-mail aux étudiants et aux encadrants concernés. ` +
-          'Continuer ?',
+          action: 'Confier quand même',
+        })
+      : of(true);
+    capacite
+      .pipe(
+        switchMap((oui) =>
+          oui && r.publication
+            ? this.confirmation.demander({
+                titre: 'Affectation publiée',
+                message:
+                  `L'affectation de ${r.code} est publiée : ce changement s'applique tout de suite au projet ` +
+                  `de ${groupe} et sera notifié par e-mail aux étudiants et aux encadrants concernés. ` +
+                  'Continuer ?',
+                action: 'Appliquer le changement',
+              })
+            : of(oui),
+        ),
       )
-    ) {
-      return;
-    }
+      .subscribe((oui) => {
+        if (oui) {
+          this.envoyerAjustement(r, sujet, groupe, forcer, envoyer);
+        }
+      });
+  }
+
+  private envoyerAjustement(
+    r: ResultatAffectation,
+    sujet: SujetLibre | null,
+    groupe: string,
+    forcer: boolean,
+    envoyer: (
+      filiereId: number,
+      sujetId: number | null,
+      forcer: boolean,
+    ) => Observable<ResultatAffectation>,
+  ): void {
     this.ajustement.set(true);
     envoyer(r.filiereId, sujet?.id ?? null, forcer).subscribe({
       next: (nouveau) => {
@@ -412,16 +449,25 @@ export class Affectation implements OnInit {
         `${b.nonAffectes > 1 ? 'ils en seront prévenus' : 'il en sera prévenu'} et vous pourrez ` +
         'leur attribuer un sujet ensuite.'
       : '';
-    if (
-      !confirm(
-        `Publier l'affectation de ${r.code} ? ${b.affectes} projet${b.affectes > 1 ? 's' : ''} ` +
+    this.confirmation
+      .demander({
+        titre: "Publier l'affectation",
+        message:
+          `Publier l'affectation de ${r.code} ? ${b.affectes} projet${b.affectes > 1 ? 's' : ''} ` +
           `ser${b.affectes > 1 ? 'ont' : 'a'} créé${b.affectes > 1 ? 's' : ''} ; étudiants et ` +
           `encadrants seront prévenus par e-mail.${sansSujet} Une fois publiée, l'affectation ne ` +
           'pourra plus être relancée : seuls les ajustements groupe par groupe resteront possibles.',
-      )
-    ) {
-      return;
-    }
+        action: 'Publier',
+        danger: true,
+      })
+      .subscribe((oui) => {
+        if (oui) {
+          this.executerPublication(r);
+        }
+      });
+  }
+
+  private executerPublication(r: ResultatAffectation): void {
     this.publication.set(true);
     this.api.publier(r.filiereId).subscribe({
       next: (nouveau) => {

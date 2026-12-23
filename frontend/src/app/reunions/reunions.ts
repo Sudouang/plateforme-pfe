@@ -12,6 +12,7 @@ import { MesReunions, ProjetReunions, ReunionsApi, ReunionVue, TacheVue } from '
 import { Etiquette } from '../commun/etiquette';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
+import { Confirmation } from '../commun/confirmation';
 
 /** « 3 tâches à faire, dont 1 en retard » ; null quand tout est fait. */
 export function resteAFaire(p: ProjetReunions): string | null {
@@ -56,6 +57,7 @@ export class Reunions implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly notification = inject(MatSnackBar);
   private readonly dialogue = inject(MatDialog);
+  private readonly confirmation = inject(Confirmation);
 
   protected readonly suivi = signal<MesReunions | null>(null);
   protected readonly erreur = signal<string | null>(null);
@@ -114,9 +116,21 @@ export class Reunions implements OnInit {
   protected supprimer(p: ProjetReunions, r: ReunionVue, date: string): void {
     const n = r.taches.length;
     const taches = n === 0 ? '' : ` et ${n === 1 ? 'sa tâche' : `ses ${n} tâches`}`;
-    if (!confirm(`Supprimer le compte rendu de la réunion du ${date}${taches} ?`)) {
-      return;
-    }
+    this.confirmation
+      .demander({
+        titre: 'Supprimer le compte rendu',
+        message: `Supprimer le compte rendu de la réunion du ${date}${taches} ?`,
+        action: 'Supprimer',
+        danger: true,
+      })
+      .subscribe((oui) => {
+        if (oui) {
+          this.effacer(p, r);
+        }
+      });
+  }
+
+  private effacer(p: ProjetReunions, r: ReunionVue): void {
     this.api.supprimer(r.id).subscribe({
       next: () => {
         this.remplacer(p, (liste) => liste.filter((x) => x.id !== r.id));

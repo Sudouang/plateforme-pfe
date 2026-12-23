@@ -8,6 +8,7 @@ import { RegleFiliere, Regles, ReglesBinomeApi } from './regles-binome.api';
 import { Etiquette } from '../commun/etiquette';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
+import { Confirmation } from '../commun/confirmation';
 
 /**
  * « Binômes par filière » : certaines années, un département veut que ses étudiants réalisent leur
@@ -22,6 +23,7 @@ import { EtatVide } from '../commun/etat-vide';
 export class ReglesBinome implements OnInit {
   private readonly api = inject(ReglesBinomeApi);
   private readonly notification = inject(MatSnackBar);
+  private readonly confirmation = inject(Confirmation);
 
   protected readonly regles = signal<Regles | null>(null);
   protected readonly erreur = signal<string | null>(null);
@@ -48,9 +50,18 @@ export class ReglesBinome implements OnInit {
     if (f.binomesFormes > 0) {
       message += ` ${this.pluriel(f.binomesFormes, 'binôme déjà formé est conservé', 'binômes déjà formés sont conservés')}.`;
     }
-    if (confirm(message)) {
-      this.definir(f, false, `Binômes interdits en ${f.code}.`);
-    }
+    this.confirmation
+      .demander({
+        titre: `Interdire les binômes en ${f.code}`,
+        message,
+        action: 'Interdire',
+        danger: f.invitationsEnAttente > 0,
+      })
+      .subscribe((oui) => {
+        if (oui) {
+          this.definir(f, false, `Binômes interdits en ${f.code}.`);
+        }
+      });
   }
 
   protected autoriser(f: RegleFiliere): void {

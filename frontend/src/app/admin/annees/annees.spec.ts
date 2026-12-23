@@ -8,6 +8,8 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Annee } from '../../core/annee/annee-active.service';
 import { AnneeDialog, anneeSuivante } from './annee-dialog';
 import { Annees } from './annees';
+import { Confirmation } from '../../commun/confirmation';
+import { of } from 'rxjs';
 
 registerLocaleData(localeFr);
 
@@ -65,8 +67,22 @@ describe('Annees', () => {
     expect(lignes).toHaveLength(2);
     expect(lignes[1].textContent).toContain('Active');
     expect(lignes[1].textContent).toContain('1 octobre 2025');
-    expect(el.querySelector('button[aria-label="Rendre 2025-2026 active"]')).toBeNull();
-    expect(el.querySelector('button[aria-label="Rendre 2026-2027 active"]')).not.toBeNull();
+    expect(el.querySelector('button[aria-label="Rendre active l’année 2025-2026"]')).toBeNull();
+    expect(el.querySelector('button[aria-label="Rendre active l’année 2026-2027"]')).not.toBeNull();
+  });
+
+  it('trie les années dans le navigateur, la plus récente d’abord par défaut', async () => {
+    const { fixture, el } = await creer([a2025, a2026]);
+    const premiereColonne = () =>
+      Array.from(el.querySelectorAll('tbody tr th')).map((th) => th.textContent?.trim());
+    expect(premiereColonne()).toEqual(['2026-2027', '2025-2026']);
+    const debut = el.querySelectorAll<HTMLElement>('th.colonne-triable')[1];
+    expect(debut.getAttribute('aria-sort')).toBe('descending');
+
+    debut.querySelector('button')!.click();
+    await fixture.whenStable();
+    expect(premiereColonne()).toEqual(['2025-2026', '2026-2027']);
+    expect(debut.getAttribute('aria-sort')).toBe('ascending');
   });
 
   it('annonce le chargement dans le tableau, puis la liste vide (US-64)', async () => {
@@ -103,9 +119,11 @@ describe('Annees', () => {
 
   it("active une année après confirmation et met à jour l'année affichée partout", async () => {
     const { fixture, el } = await creer([a2026, a2025]);
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
-    el.querySelector<HTMLButtonElement>('button[aria-label="Rendre 2026-2027 active"]')!.click();
-    expect(confirmation.mock.calls[0][0]).toContain('2025-2026 ne le sera plus');
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(true));
+    el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Rendre active l’année 2026-2027"]',
+    )!.click();
+    expect(confirmation.mock.calls[0][0].message).toContain('2025-2026 ne le sera plus');
 
     http
       .expectOne({ method: 'POST', url: '/api/admin/annees/2/activation' })
@@ -120,8 +138,10 @@ describe('Annees', () => {
 
   it("n'active rien si l'administrateur annule", async () => {
     const { el } = await creer([a2026, a2025]);
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    el.querySelector<HTMLButtonElement>('button[aria-label="Rendre 2026-2027 active"]')!.click();
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
+    el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Rendre active l’année 2026-2027"]',
+    )!.click();
     expect(confirmation).toHaveBeenCalledOnce();
     http.expectNone('/api/admin/annees/2/activation');
   });

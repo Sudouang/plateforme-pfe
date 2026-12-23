@@ -53,11 +53,15 @@
     <table class="tableau">
       <thead>
         <tr>
-          <th scope="col">Nom</th>
-          <th scope="col">E-mail</th>
-          <th scope="col">Rôle</th>
+          <th appColonneTriable="nom" [tri]="criteres().tri" (triChange)="trier($event)">Nom</th>
+          <th appColonneTriable="email" [tri]="criteres().tri" (triChange)="trier($event)">
+            E-mail
+          </th>
+          <th appColonneTriable="role" [tri]="criteres().tri" (triChange)="trier($event)">Rôle</th>
           <th scope="col">Détails</th>
-          <th scope="col">Statut</th>
+          <th appColonneTriable="statut" [tri]="criteres().tri" (triChange)="trier($event)">
+            Statut
+          </th>
           <th scope="col"><span class="invisible">Actions</span></th>
         </tr>
       </thead>

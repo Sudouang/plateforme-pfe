@@ -43,65 +43,76 @@
 
   @if (rapport(); as r) {
     <div class="bilan" role="status">
-      <span
-        >{{ r.lignes }} ligne{{ r.lignes > 1 ? 's' : '' }} lue{{ r.lignes > 1 ? 's' : '' }}</span
+      <app-etiquette class="lues"
+        >{{ r.lignes }} ligne{{ r.lignes > 1 ? 's' : '' }} lue{{
+          r.lignes > 1 ? 's' : ''
+        }}</app-etiquette
       >
-      <span class="ok">{{ r.etudiants.length }} valide{{ r.etudiants.length > 1 ? 's' : '' }}</span>
+      <app-etiquette class="valides" etat="succes" icone="check_circle"
+        >{{ r.etudiants.length }} valide{{ r.etudiants.length > 1 ? 's' : '' }}</app-etiquette
+      >
       @if (r.erreurs.length) {
-        <span class="ko">{{ r.erreurs.length }} en erreur</span>
+        <app-etiquette class="en-erreur" etat="danger"
+          >{{ r.erreurs.length }} en erreur</app-etiquette
+        >
       }
     </div>
 
     @if (r.erreurs.length) {
-      <p class="erreur">
+      <p class="erreur avec-icone">
+        <mat-icon aria-hidden="true">error</mat-icon>
         Aucun compte n'a été créé. Corrigez ces lignes dans votre fichier, enregistrez-le puis
         choisissez-le à nouveau.
       </p>
-      <table class="rapport" aria-label="Lignes en erreur">
-        <thead>
-          <tr>
-            <th scope="col">Ligne</th>
-            <th scope="col">Étudiant</th>
-            <th scope="col">Problème</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (e of r.erreurs; track e.ligne) {
+      <div class="defilement">
+        <table class="rapport" aria-label="Lignes en erreur">
+          <thead>
             <tr>
-              <td class="num">{{ e.ligne }}</td>
-              <td>{{ e.identite || '—' }}</td>
-              <td>
-                @for (m of e.messages; track $index) {
-                  <div>{{ m }}</div>
-                }
-              </td>
+              <th scope="col">Ligne</th>
+              <th scope="col">Étudiant</th>
+              <th scope="col">Problème</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (e of r.erreurs; track e.ligne) {
+              <tr>
+                <td class="num">{{ e.ligne }}</td>
+                <td>{{ e.identite || '—' }}</td>
+                <td>
+                  @for (m of e.messages; track $index) {
+                    <div>{{ m }}</div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     } @else {
-      <table class="rapport" aria-label="Étudiants à importer">
-        <thead>
-          <tr>
-            <th scope="col">Ligne</th>
-            <th scope="col">Nom</th>
-            <th scope="col">E-mail</th>
-            <th scope="col">Matricule</th>
-            <th scope="col">Filière</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (e of r.etudiants; track e.ligne) {
+      <div class="defilement">
+        <table class="rapport" aria-label="Étudiants à importer">
+          <thead>
             <tr>
-              <td class="num">{{ e.ligne }}</td>
-              <td>{{ e.prenom }} {{ e.nom }}</td>
-              <td>{{ e.email }}</td>
-              <td>{{ e.matricule }}</td>
-              <td>{{ e.filiereNom }}</td>
+              <th scope="col">Ligne</th>
+              <th scope="col">Nom</th>
+              <th scope="col">E-mail</th>
+              <th scope="col">Matricule</th>
+              <th scope="col">Filière</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (e of r.etudiants; track e.ligne) {
+              <tr>
+                <td class="num">{{ e.ligne }}</td>
+                <td>{{ e.prenom }} {{ e.nom }}</td>
+                <td>{{ e.email }}</td>
+                <td>{{ e.matricule }}</td>
+                <td>{{ e.filiereNom }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
   }
 </mat-dialog-content>

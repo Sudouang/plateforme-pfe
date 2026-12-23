@@ -40,15 +40,39 @@
     <table class="tableau">
       <thead>
         <tr>
-          <th scope="col">Code</th>
-          <th scope="col">Nom</th>
-          <th scope="col">Filières</th>
-          <th scope="col">Statut</th>
+          <th
+            appColonneTriable="code"
+            [tri]="triDepartements()"
+            (triChange)="triDepartements.set($event)"
+          >
+            Code
+          </th>
+          <th
+            appColonneTriable="nom"
+            [tri]="triDepartements()"
+            (triChange)="triDepartements.set($event)"
+          >
+            Nom
+          </th>
+          <th
+            appColonneTriable="filieres"
+            [tri]="triDepartements()"
+            (triChange)="triDepartements.set($event)"
+          >
+            Filières
+          </th>
+          <th
+            appColonneTriable="statut"
+            [tri]="triDepartements()"
+            (triChange)="triDepartements.set($event)"
+          >
+            Statut
+          </th>
           <th scope="col"><span class="invisible">Actions</span></th>
         </tr>
       </thead>
       <tbody>
-        @for (d of departements(); track d.id) {
+        @for (d of departementsTries(); track d.id) {
           <tr [class.inactif]="!d.actif">
             <td>{{ d.code }}</td>
             <th scope="row">{{ d.nom }}</th>
@@ -111,12 +135,40 @@
     <table class="tableau">
       <thead>
         <tr>
-          <th scope="col">Code</th>
-          <th scope="col">Filière</th>
-          <th scope="col">Niveau</th>
-          <th scope="col">Département</th>
-          <th scope="col">Responsable</th>
-          <th scope="col">Statut</th>
+          <th appColonneTriable="code" [tri]="triFilieres()" (triChange)="triFilieres.set($event)">
+            Code
+          </th>
+          <th appColonneTriable="nom" [tri]="triFilieres()" (triChange)="triFilieres.set($event)">
+            Filière
+          </th>
+          <th
+            appColonneTriable="niveau"
+            [tri]="triFilieres()"
+            (triChange)="triFilieres.set($event)"
+          >
+            Niveau
+          </th>
+          <th
+            appColonneTriable="departement"
+            [tri]="triFilieres()"
+            (triChange)="triFilieres.set($event)"
+          >
+            Département
+          </th>
+          <th
+            appColonneTriable="responsable"
+            [tri]="triFilieres()"
+            (triChange)="triFilieres.set($event)"
+          >
+            Responsable
+          </th>
+          <th
+            appColonneTriable="statut"
+            [tri]="triFilieres()"
+            (triChange)="triFilieres.set($event)"
+          >
+            Statut
+          </th>
           <th scope="col"><span class="invisible">Actions</span></th>
         </tr>
       </thead>

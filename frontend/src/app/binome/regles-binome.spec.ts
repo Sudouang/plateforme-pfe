@@ -8,6 +8,8 @@ import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { ReglesBinome } from './regles-binome';
 import { RegleFiliere, Regles } from './regles-binome.api';
+import { Confirmation } from '../commun/confirmation';
+import { of } from 'rxjs';
 
 registerLocaleData(localeFr);
 
@@ -56,14 +58,14 @@ describe('ReglesBinome', () => {
   }
 
   it('interdit les binômes après une confirmation qui annonce les invitations annulées', () => {
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(true));
     const fixture = ouvrir();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).toContain('Année 2025-2026.');
     expect(el.textContent).toContain('Autorisés');
 
     bouton(el, 'Interdire les binômes')!.click();
-    const message = confirmation.mock.calls[0][0] as string;
+    const message = confirmation.mock.calls[0][0].message;
     expect(message).toContain('2 invitations en attente seront annulées');
     expect(message).toContain('1 binôme déjà formé est conservé');
     const requete = http.expectOne('/api/regles-binome/2');
@@ -83,7 +85,7 @@ describe('ReglesBinome', () => {
   });
 
   it("n'envoie rien si le responsable renonce", () => {
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
     const fixture = ouvrir();
     const el = fixture.nativeElement as HTMLElement;
     bouton(el, 'Interdire les binômes')!.click();

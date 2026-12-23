@@ -1,3 +1,8 @@
 tr.courante th {
   color: var(--pfe-accent);
 }
+
+// Bouton d'icône et bouton à texte alignés sur la même ligne (US-69).
+.boutons button {
+  vertical-align: middle;
+}

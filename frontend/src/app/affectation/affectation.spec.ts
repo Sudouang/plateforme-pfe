@@ -2,7 +2,8 @@ import { registerLocaleData } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localeFr from '@angular/common/locales/fr';
-import { LOCALE_ID } from '@angular/core';
+import { OverlayContainer } from '@angular/cdk/overlay';
+import { ApplicationRef, LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Affectation, lireMoyenne, ordinal, repartition, sujetsCompatibles } from './affectation';
@@ -13,6 +14,8 @@ import {
   ResultatAffectation,
   SujetLibre,
 } from './affectation.api';
+import { Confirmation } from '../commun/confirmation';
+import { of } from 'rxjs';
 
 registerLocaleData(localeFr);
 
@@ -229,11 +232,11 @@ describe('Affectation', () => {
   });
 
   it('demande confirmation avant de relancer', () => {
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
     const { el } = ouvrir([{ ...gl, lanceeLe: '2026-03-16T09:30:00Z' }], affecte);
     boutonNomme(el, "Relancer l'affectation").click();
-    expect(confirmation.mock.calls[0][0]).toContain('remplace le résultat actuel');
-    expect(confirmation.mock.calls[0][0]).not.toContain('ajustement');
+    expect(confirmation.mock.calls[0][0].message).toContain('remplace le résultat actuel');
+    expect(confirmation.mock.calls[0][0].message).not.toContain('ajustement');
     http.expectNone('/api/affectations/1/lancement');
     confirmation.mockRestore();
   });
@@ -313,7 +316,7 @@ describe('Affectation', () => {
   });
 
   it('ajuste un groupe avec un sujet libre de sa taille, en confirmant le dépassement', () => {
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(true));
     const { fixture, el } = ouvrir([{ ...gl, lanceeLe: '2026-03-16T09:30:00Z' }], affecte);
     (
       el.querySelector('button[aria-label="Ajuster le sujet du groupe n° 2"]') as HTMLButtonElement
@@ -331,7 +334,7 @@ describe('Affectation', () => {
     liste.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     boutonNomme(el, 'Appliquer').click();
-    expect(confirmation.mock.calls[0][0]).toContain(
+    expect(confirmation.mock.calls[0][0].message).toContain(
       "Moussa Idriss a atteint sa capacité d'encadrement",
     );
     const requete = http.expectOne('/api/affectations/1/groupes/11');
@@ -360,7 +363,7 @@ describe('Affectation', () => {
   });
 
   it('retire le sujet d’un groupe sans confirmation tant que rien n’est publié', () => {
-    const confirmation = vi.spyOn(window, 'confirm');
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander');
     const { fixture, el } = ouvrir([gl], affecte);
     (
       el.querySelector('button[aria-label="Ajuster le sujet du groupe n° 1"]') as HTMLButtonElement
@@ -381,10 +384,10 @@ describe('Affectation', () => {
   });
 
   it('publie l’affectation après confirmation, puis empêche de la relancer', () => {
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(true));
     const { fixture, el } = ouvrir([gl], affecte);
     boutonNomme(el, "Publier l'affectation").click();
-    const message = confirmation.mock.calls[0][0] as string;
+    const message = confirmation.mock.calls[0][0].message;
     expect(message).toContain("Publier l'affectation de GL ? 1 projet sera créé");
     expect(message).toContain('1 groupe reste sans sujet');
     expect(message).toContain('ne pourra plus être relancée');
@@ -403,8 +406,41 @@ describe('Affectation', () => {
     confirmation.mockRestore();
   });
 
+  it('un double clic sur « Publier » n’ouvre qu’un dialogue et ne publie qu’une fois', async () => {
+    // Le vrai service et le vrai dialogue, chargé à la demande : contrairement à confirm(), il ne
+    // bloque pas la page, et le second clic arrive pendant que le premier dialogue s'ouvre.
+    const { fixture, el } = ouvrir([gl], affecte);
+    const bouton = boutonNomme(el, "Publier l'affectation");
+    bouton.click();
+    bouton.click();
+    const conteneur = TestBed.inject(OverlayContainer).getContainerElement();
+    const attendre = async (condition: () => boolean) => {
+      for (let i = 0; i < 100 && !condition(); i++) {
+        TestBed.inject(ApplicationRef).tick();
+        await new Promise((r) => setTimeout(r, 10));
+      }
+    };
+    await attendre(() => !!conteneur.querySelector('mat-dialog-container h2')?.textContent?.trim());
+    expect(conteneur.querySelectorAll('mat-dialog-container').length).toBe(1);
+    expect(conteneur.querySelector('h2')?.textContent).toContain("Publier l'affectation");
+    const confirmer = conteneur.querySelector('button.confirmer') as HTMLButtonElement;
+    expect(confirmer.textContent?.trim()).toBe('Publier');
+    confirmer.click();
+    confirmer.click();
+    await attendre(() => conteneur.querySelector('mat-dialog-container') === null);
+    fixture.detectChanges();
+    // Pendant l'envoi, le bouton est désactivé : un nouveau clic ne fait rien.
+    expect(boutonNomme(el, "Publier l'affectation").disabled).toBe(true);
+    boutonNomme(el, "Publier l'affectation").click();
+    http.expectOne('/api/affectations/1/publication').flush(publie);
+    http.expectOne('/api/affectations').flush({
+      annee: '2025-2026',
+      filieres: [{ ...gl, lanceeLe: '2026-03-16T09:30:00Z', publieeLe: '2026-03-17T10:00:00Z' }],
+    });
+  });
+
   it('prévient qu’un ajustement après publication s’applique tout de suite', () => {
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
     const { fixture, el } = ouvrir([gl], publie);
     (
       el.querySelector('button[aria-label="Ajuster le sujet du groupe n° 1"]') as HTMLButtonElement
@@ -415,7 +451,9 @@ describe('Affectation', () => {
     liste.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     boutonNomme(el, 'Appliquer').click();
-    expect(confirmation.mock.calls[0][0]).toContain("est publiée : ce changement s'applique");
+    expect(confirmation.mock.calls[0][0].message).toContain(
+      "est publiée : ce changement s'applique",
+    );
     http.expectNone('/api/affectations/1/groupes/10');
     confirmation.mockRestore();
   });
