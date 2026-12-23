@@ -122,6 +122,34 @@ describe('MesJalons', () => {
     expect(lignes[2].textContent).not.toContain('Prochaine');
   });
 
+  it('signale « En retard » un jalon passé sans aucun dépôt, mais pas le jour de l’échéance', () => {
+    const sansDepot: Suivi = {
+      annee: '2026-2027',
+      filieres: [
+        {
+          ...suivi.filieres[0],
+          jalons: [
+            { id: 4, nom: 'Maquettes', dateLimite: dans(-1), passe: true },
+            { id: 5, nom: 'Conception', dateLimite: dans(0), passe: false },
+            { id: 6, nom: 'Rapport final', dateLimite: dans(40), passe: false },
+          ],
+          projets: [{ ...suivi.filieres[0].projets[0], livrables: [] }],
+        },
+      ],
+    };
+    for (const role of ['ETUDIANT', 'ENSEIGNANT']) {
+      TestBed.resetTestingModule();
+      const lignes = ouvrir(role, sansDepot).querySelectorAll('ol.jalons > li');
+      const retard = (li: Element) => li.querySelector('.depot app-etiquette.retard');
+      expect(retard(lignes[0])?.textContent).toContain('En retard');
+      expect(lignes[0].querySelector('app-etiquette.aucun-depot')).not.toBeNull();
+      // Le jour de l’échéance, le dépôt est encore à temps : la ligne est la prochaine échéance.
+      expect(retard(lignes[1])).toBeNull();
+      expect(lignes[1].textContent).toContain("Prochaine échéance, aujourd'hui");
+      expect(retard(lignes[2])).toBeNull();
+    }
+  });
+
   it('montre à l’encadrant ses projets, et les filières sans jalons', () => {
     const el = ouvrir('ENSEIGNANT', {
       ...suivi,
