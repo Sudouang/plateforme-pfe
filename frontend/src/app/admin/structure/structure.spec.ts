@@ -89,6 +89,7 @@ describe('Structure (départements et filières)', () => {
           [section].querySelectorAll<HTMLElement>('th.colonne-triable'),
       ).find((th) => th.textContent?.includes(texte))!;
     entete(0, 'Filières').querySelector('button')!.click();
+    await fixture.whenStable();
     entete(0, 'Filières').querySelector('button')!.click();
     await fixture.whenStable();
     expect(noms(0)).toEqual(['Génie informatique', 'Génie civil']);
