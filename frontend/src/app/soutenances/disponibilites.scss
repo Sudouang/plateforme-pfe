@@ -1,0 +1,113 @@
+.info {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--pfe-info-fond);
+  color: var(--pfe-info);
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.jour {
+  padding: 16px;
+}
+
+.tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+
+  h2 {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+
+  .actions {
+    gap: 4px;
+  }
+}
+
+.resume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--pfe-texte-secondaire);
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--pfe-succes);
+  }
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+// Case cochée : fond, contour et icône changent, l'état n'est pas porté par la couleur seule.
+.case {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--pfe-bordure-champ);
+  border-radius: var(--pfe-rayon-petit);
+  background: var(--pfe-surface-carte);
+  color: var(--pfe-texte);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+
+  mat-icon,
+  .sans-icone {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+
+  &.cochee {
+    border-color: var(--pfe-accent);
+    background: var(--pfe-accent-fond);
+    color: var(--pfe-accent-fort);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--pfe-accent);
+    outline-offset: 2px;
+  }
+}
+
+.enregistrer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--pfe-bordure);
+  border-radius: 12px;
+  background: var(--pfe-surface-carte);
+  box-shadow: var(--pfe-ombre-carte);
+
+  p {
+    margin: 0;
+  }
+}

@@ -51,6 +51,7 @@ describe('Menu de la barre latérale', () => {
       'Mes sujets',
       'Jalons',
       'Réunions',
+      'Mes disponibilités',
       'Notifications',
       'Mon profil',
     ]);
@@ -70,6 +71,15 @@ describe('Menu de la barre latérale', () => {
     expect(libelles('RESPONSABLE')).toContain('Période et créneaux');
     expect(libelles('ADMINISTRATEUR')).toContain('Période et créneaux');
     expect(libelles('ENSEIGNANT')).not.toContain('Période et créneaux');
+  });
+
+  it('donne « Mes disponibilités » à ceux qui peuvent siéger dans un jury (US-40)', () => {
+    for (const role of ['ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE'] as const) {
+      expect(libelles(role)).toContain('Mes disponibilités');
+    }
+    expect(libelles('ETUDIANT')).not.toContain('Mes disponibilités');
+    expect(libelles('ADMINISTRATEUR')).not.toContain('Mes disponibilités');
+    expect(MENUS.ENSEIGNANT.map((r) => r.titre)).toEqual(['Espace PFE', 'Soutenances', 'Compte']);
   });
 
   it("réserve la rubrique Administration à l'administrateur", () => {

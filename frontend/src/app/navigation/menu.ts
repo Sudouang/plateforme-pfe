@@ -48,10 +48,20 @@ const CAMPAGNE: RubriqueMenu = {
 };
 
 /** Planification des soutenances par filière (sprint 6) : responsable et administrateur. */
-const SOUTENANCES: RubriqueMenu = {
-  titre: 'Soutenances',
-  entrees: [{ libelle: 'Période et créneaux', lien: '/soutenances/periodes', icone: 'date_range' }],
+const PERIODES: EntreeMenu = {
+  libelle: 'Période et créneaux',
+  lien: '/soutenances/periodes',
+  icone: 'date_range',
 };
+
+/** Ses propres disponibilités pour les jurys (US-40) : enseignant, responsable, encadrant externe. */
+const DISPONIBILITES: EntreeMenu = {
+  libelle: 'Mes disponibilités',
+  lien: '/soutenances/disponibilites',
+  icone: 'event_available',
+};
+
+const SOUTENANCES_JURE: RubriqueMenu = { titre: 'Soutenances', entrees: [DISPONIBILITES] };
 
 const PILOTAGE: RubriqueMenu = {
   titre: 'Pilotage',
@@ -90,10 +100,12 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
   ],
   ENSEIGNANT: [
     { titre: 'Espace PFE', entrees: [TABLEAU, CATALOGUE, MES_SUJETS, JALONS, REUNIONS] },
+    SOUTENANCES_JURE,
     COMPTE,
   ],
   ENCADRANT_EXTERNE: [
     { titre: 'Espace PFE', entrees: [TABLEAU, MES_SUJETS, JALONS, REUNIONS] },
+    SOUTENANCES_JURE,
     COMPTE,
   ],
   RESPONSABLE: [
@@ -108,7 +120,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
       ],
     },
     CAMPAGNE,
-    SOUTENANCES,
+    { titre: 'Soutenances', entrees: [PERIODES, DISPONIBILITES] },
     PILOTAGE,
     COMPTE,
   ],
@@ -124,7 +136,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
       ],
     },
     CAMPAGNE,
-    SOUTENANCES,
+    { titre: 'Soutenances', entrees: [PERIODES] },
     PILOTAGE,
     COMPTE,
   ],
