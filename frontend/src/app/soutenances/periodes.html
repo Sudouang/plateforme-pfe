@@ -1,0 +1,113 @@
+<div class="entete">
+  <div>
+    <h1>Période des soutenances</h1>
+    <p>
+      Fixez pour chaque filière les jours, les horaires et la durée d'une soutenance : les créneaux
+      sont générés automatiquement. Les enseignants y indiqueront ensuite leurs disponibilités.
+      @if (vue(); as v) {
+        Année {{ v.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (chargement()) {
+  <app-chargement />
+}
+
+@if (vue(); as v) {
+  @for (f of v.filieres; track f.filiereId) {
+    <section class="bloc" [attr.aria-labelledby]="'titre-' + f.filiereId">
+      <app-en-tete-carte [titre]="f.nom" [code]="f.code" [idTitre]="'titre-' + f.filiereId">
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="definir(f)"
+          [attr.aria-label]="
+            (f.periode ? 'Modifier la période' : 'Définir la période') + ' de ' + f.code
+          "
+        >
+          <mat-icon>{{ f.periode ? 'edit' : 'add' }}</mat-icon>
+          {{ f.periode ? 'Modifier la période' : 'Définir la période' }}
+        </button>
+      </app-en-tete-carte>
+
+      @if (f.periode; as p) {
+        <dl class="resume">
+          <div>
+            <dt>Période</dt>
+            <dd>
+              du {{ p.dateDebut | date: 'EEEE d MMMM' }} au {{ p.dateFin | date: 'EEEE d MMMM y' }}
+            </dd>
+          </div>
+          <div>
+            <dt>Journée</dt>
+            <dd>
+              {{ hhmm(p.heureDebut) }} – {{ hhmm(p.heureFin) }}, soutenances de
+              {{ p.dureeMinutes }} min
+            </dd>
+          </div>
+          <div>
+            <dt>Jours</dt>
+            <dd>{{ jours(f) }}</dd>
+          </div>
+          <div>
+            <dt>Pause de midi</dt>
+            <dd>
+              @if (p.pauseDebut) {
+                {{ hhmm(p.pauseDebut) }} – {{ hhmm(p.pauseFin) }}
+              } @else {
+                aucune
+              }
+            </dd>
+          </div>
+        </dl>
+        <p class="meta">
+          {{ f.creneaux.length }} créneaux · fixée par {{ p.decideur }}, le
+          {{ p.dateDecision | date: 'd MMMM y' }}
+        </p>
+        <div class="defilement">
+          <table class="tableau">
+            <caption class="invisible">
+              Créneaux de
+              {{
+                f.code
+              }}
+              par jour
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Jour</th>
+                <th scope="col">Créneaux</th>
+                <th scope="col">Débuts des créneaux</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (j of parJour(f.creneaux); track j.date) {
+                <tr>
+                  <th scope="row">{{ j.date | date: 'EEEE d MMMM' }}</th>
+                  <td>{{ j.creneaux.length }}</td>
+                  <td class="heures">
+                    @for (c of j.creneaux; track c.id) {
+                      <span>{{ hhmm(c.heureDebut) }}</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-etat-vide compact>Aucune période définie pour cette filière.</app-etat-vide>
+      }
+    </section>
+  } @empty {
+    <app-etat-vide>Aucune filière à gérer.</app-etat-vide>
+  }
+}

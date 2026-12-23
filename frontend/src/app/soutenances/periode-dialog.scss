@@ -1,0 +1,41 @@
+// Assez d'espace pour que les libellés et les aides des champs ne se touchent pas.
+.intro {
+  margin: 0 0 16px;
+}
+
+.ligne {
+  margin-bottom: 8px;
+}
+
+.groupe {
+  margin: 4px 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--pfe-neutre-fond);
+  border-radius: 8px;
+
+  legend {
+    padding: 0 4px;
+    font-weight: 600;
+  }
+}
+
+.jours {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+// L'aperçu et les problèmes se lisent en texte avec une icône, pas seulement en couleur.
+.apercu {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  margin: 4px 0 0;
+
+  mat-icon {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
