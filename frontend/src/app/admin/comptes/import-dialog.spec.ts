@@ -94,9 +94,13 @@ describe('ImportDialog', () => {
     attendreImport(true).flush({ lignes: 1, importe: false, etudiants: [etudiant], erreurs: [] });
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el.querySelector('table[aria-label="Étudiants à importer"]')?.textContent).toContain('Génie logiciel');
+    expect(el.querySelector('table[aria-label="Étudiants à importer"]')?.textContent).toContain(
+      'Génie logiciel',
+    );
 
-    const bouton = [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Importer 1 étudiant'))!;
+    const bouton = [...el.querySelectorAll('button')].find((b) =>
+      b.textContent?.includes('Importer 1 étudiant'),
+    )!;
     bouton.click();
     attendreImport(false).flush({ lignes: 1, importe: true, etudiants: [etudiant], erreurs: [] });
     await fixture.whenStable();
@@ -112,6 +116,8 @@ describe('ImportDialog', () => {
     );
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(el.querySelector('[role=alert]')?.textContent).toContain('Colonne introuvable : matricule.');
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(
+      'Colonne introuvable : matricule.',
+    );
   });
 });
