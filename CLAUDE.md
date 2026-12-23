@@ -60,6 +60,7 @@ Définir `DEMO_PASSWORD` dans `.env` fait créer par `demo/DonneesFictives` des 
 - Une branche par user story, `us-XX-description-courte`, fusionnée par pull request une fois la CI au vert. `main` reste stable.
 - Messages de commit à l'impératif, qui citent la story : `US-08 : ajouter la connexion par JWT`. Les classes et la Javadoc citent souvent le numéro de la US qu'elles réalisent.
 - Le schéma ne change que par une **nouvelle** migration Flyway `backend/src/main/resources/db/migration/V<n>__description.sql` ; une migration déjà poussée n'est jamais modifiée. Hibernate tourne en `ddl-auto: validate` : les entités doivent correspondre exactement aux migrations.
+- Une instruction que H2 (tests) et PostgreSQL n'écrivent pas de la même façon (index sur une expression comme `LOWER(nom)`) va dans une migration propre à chaque base, sous `db/specifique/postgresql/` et `db/specifique/h2/` (même numéro, par exemple `V25_1__…`), chargées par `spring.flyway.locations` avec `{vendor}`.
 
 ## Architecture du backend
 

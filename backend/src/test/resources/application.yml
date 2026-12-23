@@ -16,7 +16,9 @@ spring:
     hibernate:
       ddl-auto: validate
   flyway:
-    locations: classpath:db/migration
+    # Migrations communes, puis celles propres à la base ({vendor} = postgresql ou h2) : un index
+    # sur une expression comme LOWER(nom) s'écrit différemment selon la base (US-39).
+    locations: classpath:db/migration,classpath:db/specifique/{vendor}
 
 management:
   endpoints:

@@ -17,7 +17,9 @@ spring:
     hibernate:
       ddl-auto: validate   # le schéma est géré uniquement par Flyway
   flyway:
-    locations: classpath:db/migration
+    # Migrations communes, puis celles propres à la base ({vendor} = postgresql ou h2) : un index
+    # sur une expression comme LOWER(nom) s'écrit différemment selon la base (US-39).
+    locations: classpath:db/migration,classpath:db/specifique/{vendor}
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:1025}
