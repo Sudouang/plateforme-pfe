@@ -67,6 +67,23 @@
   }
 }
 
+// Message d'erreur précédé d'une icône : l'erreur ne se lit pas qu'à la couleur (US-69).
+.erreur.avec-icone {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+// Sur un écran étroit, le tableau défile au lieu de se tasser (US-69).
+.defilement {
+  overflow-x: auto;
+}
+
+// Tableaux d'aperçu des imports, au style des tableaux de la charte (US-69).
 .rapport {
   width: 100%;
   border-collapse: collapse;
@@ -74,15 +91,18 @@
 
   th,
   td {
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--pfe-bordure);
+    padding: 10px 12px;
+    border-top: 1px solid var(--pfe-neutre-fond);
     text-align: left;
     vertical-align: top;
   }
 
-  th {
-    font-weight: 600;
-    color: var(--pfe-texte);
+  thead th {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--pfe-texte-secondaire);
+    border-top: 0;
+    white-space: nowrap;
     position: sticky;
     top: 0;
     background: var(--pfe-surface-carte);

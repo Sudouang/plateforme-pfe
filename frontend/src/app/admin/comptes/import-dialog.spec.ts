@@ -80,6 +80,13 @@ describe('ImportDialog', () => {
     fixture.detectChanges();
 
     expect(el.querySelector('[role=status]')?.textContent).toContain('2 en erreur');
+    // Bilan en étiquettes avec texte et icône (US-69), tableaux qui défilent sur un écran étroit.
+    expect(el.querySelector('.bilan app-etiquette.en-erreur')?.getAttribute('data-etat')).toBe(
+      'danger',
+    );
+    expect(el.querySelector('.bilan app-etiquette.valides')?.textContent).toContain('1 valide');
+    expect(el.querySelector('.defilement > table[aria-label="Lignes en erreur"]')).not.toBeNull();
+    expect(el.querySelector('p.erreur mat-icon')?.getAttribute('aria-hidden')).toBe('true');
     const lignes = el.querySelectorAll('table[aria-label="Lignes en erreur"] tbody tr');
     expect(lignes).toHaveLength(2);
     expect(lignes[0].textContent).toContain('E-mail invalide');
