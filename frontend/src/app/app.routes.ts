@@ -46,6 +46,12 @@ export const routes: Routes = [
     title: 'Années universitaires – Plateforme PFE',
   },
   {
+    path: 'admin/salles',
+    loadComponent: () => import('./admin/salles/salles').then((m) => m.Salles),
+    canActivate: [roleGuard('ADMINISTRATEUR')],
+    title: 'Salles – Plateforme PFE',
+  },
+  {
     path: 'sujets',
     loadComponent: () => import('./sujets/mes-sujets').then((m) => m.MesSujets),
     canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE')],

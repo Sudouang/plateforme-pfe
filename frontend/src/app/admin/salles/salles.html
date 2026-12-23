@@ -1,0 +1,80 @@
+<div class="entete">
+  <div>
+    <h1>Salles</h1>
+    <p>Salles où les soutenances peuvent avoir lieu, communes à tout l'établissement.</p>
+  </div>
+  <div class="actions">
+    <button mat-flat-button type="button" (click)="editer()">
+      <mat-icon>add</mat-icon> Nouvelle salle
+    </button>
+  </div>
+</div>
+
+@if (erreurChargement(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+<section class="bloc" aria-labelledby="titre-salles">
+  <app-en-tete-carte titre="Salles" idTitre="titre-salles" />
+  <div class="defilement">
+    <table class="tableau">
+      <thead>
+        <tr>
+          <th appColonneTriable="nom" [tri]="tri()" (triChange)="tri.set($event)">Nom</th>
+          <th appColonneTriable="capacite" [tri]="tri()" (triChange)="tri.set($event)">Capacité</th>
+          <th appColonneTriable="equipement" [tri]="tri()" (triChange)="tri.set($event)">
+            Équipement
+          </th>
+          <th appColonneTriable="statut" [tri]="tri()" (triChange)="tri.set($event)">Statut</th>
+          <th scope="col"><span class="invisible">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of sallesTriees(); track s.id) {
+          <tr [class.inactif]="!s.actif">
+            <th scope="row">{{ s.nom }}</th>
+            <td>{{ s.capacite }} places</td>
+            <td>{{ s.equipement ?? '—' }}</td>
+            <td>
+              <app-etiquette [etat]="s.actif ? 'succes' : 'neutre'">{{
+                s.actif ? 'Active' : 'Désactivée'
+              }}</app-etiquette>
+            </td>
+            <td class="boutons">
+              <button
+                mat-icon-button
+                type="button"
+                (click)="editer(s)"
+                [attr.aria-label]="'Modifier ' + s.nom"
+                matTooltip="Modifier"
+              >
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="basculer(s)"
+                [attr.aria-label]="(s.actif ? 'Désactiver ' : 'Réactiver ') + s.nom"
+                [matTooltip]="s.actif ? 'Désactiver' : 'Réactiver'"
+              >
+                <mat-icon>{{ s.actif ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5">
+              @if (chargement()) {
+                <app-chargement />
+              } @else {
+                <app-etat-vide compact>Aucune salle. Commencez par en ajouter une.</app-etat-vide>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

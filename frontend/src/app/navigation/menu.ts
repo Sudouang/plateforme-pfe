@@ -113,6 +113,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
         { libelle: 'Départements et filières', lien: '/admin/structure', icone: 'account_tree' },
         { libelle: 'Comptes', lien: '/admin/comptes', icone: 'manage_accounts' },
         { libelle: 'Années universitaires', lien: '/admin/annees', icone: 'calendar_month' },
+        { libelle: 'Salles', lien: '/admin/salles', icone: 'meeting_room' },
       ],
     },
     CAMPAGNE,
