@@ -25,6 +25,8 @@ import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.compte.ProfilExterne;
 import td.insta.pfe.compte.ProfilExterneRepository;
+import td.insta.pfe.soutenance.Salle;
+import td.insta.pfe.soutenance.SalleRepository;
 import td.insta.pfe.structure.DepartementRepository;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.FiliereRepository;
@@ -70,6 +72,9 @@ class DonneesFictivesTest {
     private AnneeUniversitaireRepository annees;
 
     @Autowired
+    private SalleRepository salles;
+
+    @Autowired
     private TransactionTemplate transaction;
 
     @Test
@@ -110,6 +115,14 @@ class DonneesFictivesTest {
                 assertThat(p.getUtilisateur().getEmail()).doesNotEndWith("@insta.example");
             });
 
+            // US-38 : 4 salles fictives actives, comme le jeu réaliste du cahier des charges (§ 10.1).
+            assertThat(salles.findAll()).hasSize(4).allSatisfy(salle -> {
+                assertThat(salle.isActif()).isTrue();
+                assertThat(salle.getCapacite()).isPositive();
+            });
+            assertThat(salles.findAll()).extracting(Salle::getNom)
+                    .containsExactlyInAnyOrder("Salle A", "Salle B", "Salle C", "Amphithéâtre");
+
             assertThat(annees.findByActiveTrue()).get().extracting(a -> a.getLibelle()).isEqualTo("2025-2026");
         });
     }
@@ -128,5 +141,6 @@ class DonneesFictivesTest {
         generateur.run(new DefaultApplicationArguments());
         assertThat(utilisateurs.count()).isEqualTo(77);
         assertThat(filieres.count()).isEqualTo(6);
+        assertThat(salles.count()).isEqualTo(4);
     }
 }

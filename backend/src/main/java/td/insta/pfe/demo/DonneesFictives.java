@@ -25,6 +25,8 @@ import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.compte.ProfilExterne;
 import td.insta.pfe.compte.ProfilExterneRepository;
+import td.insta.pfe.soutenance.Salle;
+import td.insta.pfe.soutenance.SalleRepository;
 import td.insta.pfe.structure.Departement;
 import td.insta.pfe.structure.DepartementRepository;
 import td.insta.pfe.structure.Filiere;
@@ -37,7 +39,7 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
 /**
  * Données fictives pour le développement et les démonstrations (US-07, BNF-11) :
  * 3 départements, 6 filières, 15 enseignants (dont 6 responsables de filière),
- * 60 étudiants, 2 encadrants externes (US-19) et l'année 2025-2026.
+ * 60 étudiants, 2 encadrants externes (US-19), 4 salles de soutenance (US-38) et l'année 2025-2026.
  *
  * <p>Ne s'exécute que si {@code DEMO_PASSWORD} est défini : tous les comptes fictifs
  * reçoivent ce mot de passe, pour pouvoir se connecter sous chaque rôle. Rien ne doit
@@ -87,6 +89,16 @@ public class DonneesFictives implements ApplicationRunner {
             new ExterneFictif("Hissein", "Nour", "nour.hissein@exemple-energie.example", "Exemple Énergie SARL",
                     "Ingénieure solaire"));
 
+    /**
+     * Salles fictives (US-38) : 4 salles, comme le jeu de données réaliste du cahier des charges
+     * (§ 10.1). Noms, capacités et équipements inventés, sans rapport avec les salles de l'INSTA.
+     */
+    private static final List<SalleFictive> SALLES = List.of(
+            new SalleFictive("Salle A", 30, "Vidéoprojecteur, tableau blanc"),
+            new SalleFictive("Salle B", 30, "Vidéoprojecteur"),
+            new SalleFictive("Salle C", 40, null),
+            new SalleFictive("Amphithéâtre", 120, "Vidéoprojecteur, sonorisation"));
+
     private static final List<String> GRADES = List.of(
             "Professeur", "Maître de conférences", "Maître-assistant", "Maître-assistant", "Assistant");
 
@@ -96,6 +108,7 @@ public class DonneesFictives implements ApplicationRunner {
     private final ProfilEtudiantRepository profilsEtudiants;
     private final ProfilEnseignantRepository profilsEnseignants;
     private final ProfilExterneRepository profilsExternes;
+    private final SalleRepository salles;
     private final AnneeService annees;
     private final PasswordEncoder encodeur;
     private final String motDePasse;
@@ -103,7 +116,7 @@ public class DonneesFictives implements ApplicationRunner {
     public DonneesFictives(DepartementRepository departements, FiliereRepository filieres,
             UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants,
             ProfilEnseignantRepository profilsEnseignants, ProfilExterneRepository profilsExternes,
-            AnneeService annees, PasswordEncoder encodeur,
+            SalleRepository salles, AnneeService annees, PasswordEncoder encodeur,
             @Value("${app.donnees-fictives.mot-de-passe:}") String motDePasse) {
         this.departements = departements;
         this.filieres = filieres;
@@ -111,6 +124,7 @@ public class DonneesFictives implements ApplicationRunner {
         this.profilsEtudiants = profilsEtudiants;
         this.profilsEnseignants = profilsEnseignants;
         this.profilsExternes = profilsExternes;
+        this.salles = salles;
         this.annees = annees;
         this.encodeur = encodeur;
         this.motDePasse = motDePasse;
@@ -134,6 +148,17 @@ public class DonneesFictives implements ApplicationRunner {
             generer();
         }
         ajouterEncadrantsExternes();
+        ajouterSalles();
+    }
+
+    /** Salles fictives (US-38), ajoutées à part pour qu'une base créée avant US-38 les reçoive. */
+    private void ajouterSalles() {
+        for (SalleFictive s : SALLES) {
+            if (salles.findByNom(s.nom()).isEmpty()) {
+                salles.save(new Salle(s.nom(), s.capacite(), s.equipement()));
+                LOG.warn("Salle fictive créée : {} ({} places).", s.nom(), s.capacite());
+            }
+        }
     }
 
     /**
@@ -248,6 +273,9 @@ public class DonneesFictives implements ApplicationRunner {
     }
 
     private record ExterneFictif(String nom, String prenom, String email, String entreprise, String fonction) {
+    }
+
+    private record SalleFictive(String nom, int capacite, String equipement) {
     }
 
     private record DepartementFictif(String code, String nom, List<FiliereFictive> filieres) {
