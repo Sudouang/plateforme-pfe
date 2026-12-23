@@ -1,11 +1,13 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatRadioModule } from '@angular/material/radio';
 import { messageErreurApi } from '../admin/messages';
+import { focaliserApresRendu, focaliserPremiereErreur } from '../commun/focus';
 import { COMMENTAIRE_MAX, JalonsApi, LivrableVue, StatutRelecture } from './jalons.api';
 
 export interface DonneesRelecture {
@@ -16,7 +18,8 @@ export interface DonneesRelecture {
 
 /**
  * Relecture d'une version par l'encadrant (US-29) : « validé » ou « à revoir », ce dernier avec un
- * commentaire obligatoire. Le dialogue se ferme avec la version mise à jour.
+ * commentaire obligatoire. Le dialogue se ferme avec la version mise à jour. Décision avec icône et
+ * texte, focus sur le champ en erreur ou sur le message du serveur : US-68.
  */
 @Component({
   selector: 'app-relecture-dialog',
@@ -24,24 +27,33 @@ export interface DonneesRelecture {
     ReactiveFormsModule,
     MatButtonModule,
     MatDialogModule,
+    MatIconModule,
     MatFormFieldModule,
     MatInputModule,
     MatRadioModule,
   ],
   template: `
     <h2 mat-dialog-title>Relire « {{ donnees.jalon }} »</h2>
-    <form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
+    <form #form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
       <mat-dialog-content class="champs">
         <p class="note">
           {{ donnees.projet }} – version {{ donnees.livrable.version }},
           {{ donnees.livrable.nomFichier }}. Les membres du groupe sont prévenus par e-mail.
         </p>
         @if (erreur(); as message) {
-          <p class="erreur" role="alert">{{ message }}</p>
+          <p #alerte class="erreur" role="alert" tabindex="-1">{{ message }}</p>
         }
         <mat-radio-group formControlName="statut" aria-label="Statut de la version" class="choix">
-          <mat-radio-button value="VALIDE">Validé</mat-radio-button>
-          <mat-radio-button value="A_REVOIR">À revoir</mat-radio-button>
+          <mat-radio-button value="VALIDE"
+            ><span class="option"
+              ><mat-icon aria-hidden="true">check_circle</mat-icon> Validé</span
+            ></mat-radio-button
+          >
+          <mat-radio-button value="A_REVOIR"
+            ><span class="option"
+              ><mat-icon aria-hidden="true">warning</mat-icon> À revoir</span
+            ></mat-radio-button
+          >
         </mat-radio-group>
         <mat-form-field appearance="outline">
           <mat-label>Commentaire</mat-label>
@@ -83,6 +95,9 @@ export class RelectureDialog {
     ],
     commentaire: [this.donnees.livrable.commentaire ?? '', Validators.maxLength(COMMENTAIRE_MAX)],
   });
+  private readonly injector = inject(Injector);
+  private readonly form = viewChild.required<ElementRef<HTMLFormElement>>('form');
+  private readonly alerte = viewChild<ElementRef<HTMLElement>>('alerte');
   protected readonly enCours = signal(false);
   protected readonly erreur = signal<string | null>(null);
 
@@ -97,9 +112,11 @@ export class RelectureDialog {
       // Des espaces seuls ne font pas un commentaire.
       this.formulaire.controls.commentaire.setErrors({ required: true });
       this.formulaire.controls.commentaire.markAsTouched();
+      focaliserPremiereErreur(this.form().nativeElement, this.formulaire);
       return;
     }
     if (this.formulaire.invalid) {
+      focaliserPremiereErreur(this.form().nativeElement, this.formulaire);
       return;
     }
     this.enCours.set(true);
@@ -109,6 +126,7 @@ export class RelectureDialog {
       error: (e: unknown) => {
         this.enCours.set(false);
         this.erreur.set(messageErreurApi(e));
+        focaliserApresRendu(this.injector, () => this.alerte()?.nativeElement);
       },
     });
   }

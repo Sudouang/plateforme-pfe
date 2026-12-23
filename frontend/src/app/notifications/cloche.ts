@@ -10,6 +10,7 @@ import { Notification, NotificationsApi } from './notifications.api';
 import { NotificationsService } from './notifications.service';
 import { EtatVide } from '../commun/etat-vide';
 import { Chargement } from '../commun/chargement';
+import { Etiquette } from '../commun/etiquette';
 
 /** Nombre de notifications montrées dans le menu de la cloche. */
 export const TAILLE_MENU = 10;
@@ -24,11 +25,13 @@ export function libelleCloche(n: number): string {
 
 /**
  * Cloche de la barre d'en-tête (US-32) : le nombre de non lues en pastille, et au clic les
- * dix plus récentes. Ouvrir une notification la marque comme lue et mène à sa page.
+ * dix plus récentes. Ouvrir une notification la marque comme lue et mène à sa page. Les non lues
+ * portent une étiquette « Nouvelle » (US-68).
  */
 @Component({
   selector: 'app-cloche',
   imports: [
+    Etiquette,
     DatePipe,
     MatBadgeModule,
     MatButtonModule,

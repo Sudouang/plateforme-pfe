@@ -32,16 +32,10 @@
     gap: 10px;
   }
 
-  .point {
-    flex: none;
-    width: 8px;
-    height: 8px;
-    margin-top: 6px;
-    border-radius: 50%;
-
-    &.visible {
-      background: var(--pfe-accent);
-    }
+  // Non lue : une étiquette « Nouvelle » écrite en toutes lettres (US-68).
+  .nouvelle {
+    margin-right: 6px;
+    vertical-align: middle;
   }
 
   .texte {

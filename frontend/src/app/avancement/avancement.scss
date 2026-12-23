@@ -52,22 +52,9 @@ mat-icon {
     font-size: 26px;
   }
 
-  .barre {
-    height: 8px;
-    border-radius: 4px;
-    background: var(--pfe-neutre-fond);
-    overflow: hidden;
-  }
-
-  .rempli {
-    height: 100%;
-    border-radius: 4px;
-    background: var(--pfe-succes);
-  }
-
+  // Retards en étiquettes de la charte (US-68) : icône et texte, pas seulement du rouge.
   .en-retard {
-    color: var(--pfe-danger);
-    font-weight: 500;
+    align-self: flex-start;
   }
 }
 
@@ -93,11 +80,7 @@ mat-icon {
   }
 
   .nb-retards {
-    display: inline-block;
     margin-top: 4px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--pfe-danger);
   }
 
   td.etat {
@@ -128,7 +111,6 @@ mat-icon {
   }
 
   .mention {
-    display: block;
-    font-weight: 600;
+    margin-bottom: 4px;
   }
 }

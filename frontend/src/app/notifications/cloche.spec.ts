@@ -98,6 +98,9 @@ describe('Cloche', () => {
     expect(avis[0].textContent).toContain('Sujet validé');
     expect(avis[0].textContent).toContain('8 janv. à');
     expect(avis[1].classList).not.toContain('non-lue');
+    // US-68 : « Nouvelle » écrit en toutes lettres, pas seulement un fond coloré.
+    expect(avis[0].querySelector('app-etiquette.nouvelle')?.textContent).toContain('Nouvelle');
+    expect(avis[1].querySelector('app-etiquette.nouvelle')).toBeNull();
     expect(service.nonLues()).toBe(1);
     expect(panneau().querySelector('a.tout')?.getAttribute('href')).toBe('/notifications');
   });

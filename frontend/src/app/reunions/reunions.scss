@@ -6,14 +6,21 @@
   margin-bottom: 16px;
 }
 
+// Tâches restantes en étiquette (US-68) : « danger » s'il y a un retard, toujours écrit en texte.
 .reste {
-  color: var(--pfe-attention);
-  font-weight: 500;
+  margin-left: 8px;
 }
 
+// Chaque réunion dans une carte intérieure de la charte (US-68).
 .reunion {
+  margin: 0 16px 12px;
   padding: 12px 16px;
-  border-top: 1px solid var(--pfe-neutre-fond);
+  border: 1px solid var(--pfe-neutre-fond);
+  border-radius: var(--pfe-rayon-moyen);
+
+  .icone-reunion {
+    color: var(--pfe-accent);
+  }
 
   .ligne {
     display: flex;

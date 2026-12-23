@@ -42,15 +42,10 @@
   }
 }
 
-.point {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-
-  &.visible {
-    background: var(--pfe-accent);
-  }
+// Non lue : une étiquette « Nouvelle » écrite en toutes lettres, en plus du fond (US-68).
+.nouvelle {
+  margin-right: 6px;
+  vertical-align: middle;
 }
 
 .texte {

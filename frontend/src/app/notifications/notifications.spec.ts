@@ -78,6 +78,10 @@ describe('Notifications', () => {
     expect(texte()).toContain('Livrable à revoir : Conception');
     expect(texte()).toContain('8 janvier 2027 à');
     expect(fixture.nativeElement.querySelectorAll('.avis.non-lue')).toHaveLength(1);
+    // US-68 : la non lue porte une étiquette « Nouvelle », lue avant son titre.
+    const nouvelle = fixture.nativeElement.querySelector('.avis.non-lue app-etiquette.nouvelle');
+    expect(nouvelle?.textContent).toContain('Nouvelle');
+    expect(fixture.nativeElement.querySelectorAll('app-etiquette.nouvelle')).toHaveLength(1);
     expect(service.nonLues()).toBe(1);
 
     boutonNomme('Afficher plus')?.click();

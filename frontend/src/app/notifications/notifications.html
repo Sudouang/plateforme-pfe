@@ -27,12 +27,13 @@
       @for (x of l; track x.id) {
         <li>
           <button type="button" class="avis" [class.non-lue]="!x.lue" (click)="ouvrir(x)">
-            <span class="point" [class.visible]="!x.lue"></span>
-            @if (!x.lue) {
-              <span class="cdk-visually-hidden">Non lue :</span>
-            }
             <span class="texte">
-              <span class="sujet">{{ x.titre }}</span>
+              <span class="sujet">
+                @if (!x.lue) {
+                  <app-etiquette class="nouvelle" etat="info" icone="mail">Nouvelle</app-etiquette>
+                }
+                {{ x.titre }}
+              </span>
               <span class="message">{{ x.message }}</span>
             </span>
             <span class="quand">{{ x.creeLe | date: "d MMMM y 'à' HH:mm" }}</span>

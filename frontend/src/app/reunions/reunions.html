@@ -29,7 +29,9 @@
         <span sous-titre class="qui">
           {{ p.etudiants }} – encadré par {{ p.encadrant }}
           @if (resteAFaire(p); as reste) {
-            · <span class="reste">{{ reste }}</span>
+            <app-etiquette class="reste" [etat]="aDesRetards(p) ? 'danger' : 'attention'">{{
+              reste
+            }}</app-etiquette>
           }
         </span>
         @if (!etudiant()) {
@@ -42,6 +44,7 @@
         @let date = r.date | date: 'd MMMM y';
         <article class="reunion" [attr.aria-label]="'Réunion du ' + date">
           <div class="ligne">
+            <mat-icon class="icone-reunion" aria-hidden="true">event</mat-icon>
             <h3>Réunion du {{ date }}</h3>
             <span class="auteur"
               >consignée par {{ r.creePar

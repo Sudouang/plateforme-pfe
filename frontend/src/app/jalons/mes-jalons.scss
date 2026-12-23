@@ -136,20 +136,13 @@
   }
 }
 
+// Historique des versions : tableau de la charte (US-68), qui défile seul sur un écran étroit.
 .versions {
   flex-basis: 100%;
-  border-collapse: collapse;
 
-  th,
-  td {
-    padding: 4px 12px 4px 0;
-    text-align: left;
-    border-bottom: 1px solid var(--pfe-neutre-fond);
-  }
-
-  th {
-    font-weight: 500;
-    color: var(--pfe-texte-secondaire);
+  .tableau th,
+  .tableau td {
+    padding: 8px 12px;
   }
 
   tbody tr:first-child td:first-child {

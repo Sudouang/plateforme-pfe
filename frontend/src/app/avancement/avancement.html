@@ -57,25 +57,18 @@
                 <p class="sans-projet">Aucun projet</p>
               } @else {
                 <strong class="pourcentage">{{ j.pourcentage }} %</strong>
-                <div
-                  class="barre"
-                  role="progressbar"
-                  aria-valuemin="0"
-                  aria-valuemax="100"
-                  [attr.aria-valuenow]="j.pourcentage"
-                  [attr.aria-label]="'Livrables validés pour ' + j.nom"
-                >
-                  <div class="rempli" [style.width.%]="j.pourcentage"></div>
-                </div>
+                <app-barre-progression
+                  [valeur]="j.pourcentage"
+                  [libelle]="'Livrables validés pour ' + j.nom"
+                />
                 <p class="details">
                   {{ j.valides }} validé{{ j.valides > 1 ? 's' : '' }} sur {{ j.projets }} ·
                   {{ j.deposes }} déposé{{ j.deposes > 1 ? 's' : '' }}
                 </p>
                 @if (j.enRetard > 0) {
-                  <p class="en-retard">
-                    <mat-icon aria-hidden="true">error</mat-icon>
-                    {{ compte(j.enRetard, 'projet') }} en retard
-                  </p>
+                  <app-etiquette class="en-retard" etat="danger"
+                    >{{ compte(j.enRetard, 'projet') }} en retard</app-etiquette
+                  >
                 }
               }
             </li>
@@ -119,15 +112,15 @@
                         <span class="titre">{{ p.titre }}</span>
                         <span class="sous">{{ p.etudiants }} · encadré par {{ p.encadrant }}</span>
                         @if (p.retards > 0) {
-                          <span class="nb-retards">{{ compte(p.retards, 'jalon') }} en retard</span>
+                          <app-etiquette class="nb-retards" etat="danger"
+                            >{{ compte(p.retards, 'jalon') }} en retard</app-etiquette
+                          >
                         }
                       </th>
                       @for (e of p.jalons; track e.jalonId) {
                         <td [class]="'etat ' + classe(e)">
                           @if (e.enRetard) {
-                            <span class="mention">
-                              <mat-icon aria-hidden="true">error</mat-icon> En retard
-                            </span>
+                            <app-etiquette class="mention" etat="danger">En retard</app-etiquette>
                           }
                           <span>{{ libelle(e) }}</span>
                           @if (e.deposeEnRetard) {
