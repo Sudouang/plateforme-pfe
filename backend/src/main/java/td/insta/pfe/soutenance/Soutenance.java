@@ -1,0 +1,92 @@
+package td.insta.pfe.soutenance;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import td.insta.pfe.projet.Projet;
+import td.insta.pfe.utilisateur.Utilisateur;
+
+/** Soutenance d'un projet : créneau, salle et jury (diagramme de classes, US-41). */
+@Entity
+@Table(name = "soutenance")
+public class Soutenance {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "planning_id", nullable = false)
+    private Planning planning;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "projet_id", nullable = false, unique = true)
+    private Projet projet;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "creneau_id", nullable = false)
+    private Creneau creneau;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "salle_id", nullable = false)
+    private Salle salle;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private StatutSoutenance statut = StatutSoutenance.BROUILLON;
+
+    @OneToMany(mappedBy = "soutenance", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<MembreJury> membres = new ArrayList<>();
+
+    protected Soutenance() {
+        // requis par JPA
+    }
+
+    Soutenance(Planning planning, Projet projet, Creneau creneau, Salle salle) {
+        this.planning = planning;
+        this.projet = projet;
+        this.creneau = creneau;
+        this.salle = salle;
+    }
+
+    void ajouterMembre(Utilisateur utilisateur, RoleJury role) {
+        membres.add(new MembreJury(this, utilisateur, role));
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Projet getProjet() {
+        return projet;
+    }
+
+    public Creneau getCreneau() {
+        return creneau;
+    }
+
+    public Salle getSalle() {
+        return salle;
+    }
+
+    public StatutSoutenance getStatut() {
+        return statut;
+    }
+
+    public List<MembreJury> getMembres() {
+        return membres;
+    }
+}

@@ -60,9 +60,14 @@ public final class PeriodeDtos {
         }
     }
 
-    /** Période d'une filière ({@code null} si elle n'est pas encore définie) et ses créneaux. */
+    /**
+     * Période d'une filière ({@code null} si elle n'est pas encore définie) et ses créneaux.
+     *
+     * @param soutenancesPlanifiees soutenances du planning brouillon qui utilise ces créneaux, {@code null}
+     *        sans planning : il sera supprimé si la période est régénérée (US-41)
+     */
     public record PeriodeFiliere(Long filiereId, String code, String nom, PeriodeVue periode,
-            List<CreneauVue> creneaux) {
+            List<CreneauVue> creneaux, Integer soutenancesPlanifiees) {
     }
 
     public record Periodes(String annee, LocalDate debutAnnee, LocalDate finAnnee, ValeursParDefaut defauts,

@@ -48,6 +48,7 @@ const rtAvec: PeriodeFiliere = {
   nom: 'Réseaux et télécommunications',
   periode: { ...REGLAGES, decideur: 'Brahim Oumar', dateDecision: '2026-12-23T10:00:00Z' },
   creneaux,
+  soutenancesPlanifiees: null,
 };
 const glSans: PeriodeFiliere = {
   filiereId: 1,
@@ -55,6 +56,7 @@ const glSans: PeriodeFiliere = {
   nom: 'Génie logiciel',
   periode: null,
   creneaux: [],
+  soutenancesPlanifiees: null,
 };
 
 const vue: Vue = {
@@ -277,6 +279,19 @@ describe('PeriodeDialog', () => {
     req.flush(rtAvec);
     await fixture.whenStable();
     expect(fermer).toHaveBeenCalled();
+  });
+
+  it('prévient que le planning brouillon qui utilise les créneaux sera supprimé', () => {
+    const { el } = creer({ ...rtAvec, soutenancesPlanifiees: 12 });
+    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
+    soumettre(el);
+
+    expect(confirmation.mock.calls[0][0].message).toBe(
+      'Les 50 créneaux actuels de RT seront remplacés par 50 nouveaux créneaux. Le planning ' +
+        'brouillon (12 soutenances) qui les utilise sera supprimé : il faudra le générer à ' +
+        'nouveau. Continuer ?',
+    );
+    http.expectNone('/api/soutenances/periodes/2');
   });
 
   it("n'envoie rien si le responsable renonce à régénérer", () => {

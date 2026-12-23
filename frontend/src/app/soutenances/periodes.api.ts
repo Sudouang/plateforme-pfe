@@ -51,6 +51,8 @@ export interface PeriodeFiliere {
   nom: string;
   periode: Periode | null;
   creneaux: Creneau[];
+  /** Soutenances du planning brouillon qui utilise ces créneaux (US-41), null sans planning. */
+  soutenancesPlanifiees: number | null;
 }
 
 /** Valeurs proposées par défaut et garde-fous, fournis par le serveur. */

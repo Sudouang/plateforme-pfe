@@ -71,6 +71,10 @@ describe('Menu de la barre latérale', () => {
     expect(libelles('RESPONSABLE')).toContain('Période et créneaux');
     expect(libelles('ADMINISTRATEUR')).toContain('Période et créneaux');
     expect(libelles('ENSEIGNANT')).not.toContain('Période et créneaux');
+    // US-41 : la génération du planning, pour les mêmes rôles.
+    expect(libelles('RESPONSABLE')).toContain('Planning');
+    expect(libelles('ADMINISTRATEUR')).toContain('Planning');
+    expect(libelles('ENSEIGNANT')).not.toContain('Planning');
   });
 
   it('donne « Mes disponibilités » à ceux qui peuvent siéger dans un jury (US-40)', () => {

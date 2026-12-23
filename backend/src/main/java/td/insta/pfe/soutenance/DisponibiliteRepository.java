@@ -12,6 +12,9 @@ public interface DisponibiliteRepository extends JpaRepository<Disponibilite, Lo
 
     List<Disponibilite> findByUtilisateurIdAndAnneeIdOrderByDateAscHeureDebutAsc(Long utilisateurId, Long anneeId);
 
+    /** Toutes les plages de l'année, pour le planning (C-05). */
+    List<Disponibilite> findByAnneeId(Long anneeId);
+
     /** Exécutée tout de suite : les nouvelles plages peuvent reprendre les mêmes heures. */
     @Modifying(flushAutomatically = true)
     @Query("delete from Disponibilite d where d.utilisateur.id = :utilisateurId and d.annee.id = :anneeId"
