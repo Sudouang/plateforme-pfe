@@ -73,8 +73,7 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 
-  mat-icon,
-  .sans-icone {
+  mat-icon {
     font-size: 20px;
     width: 20px;
     height: 20px;
@@ -96,6 +95,7 @@
 .enregistrer {
   position: sticky;
   bottom: 0;
+  z-index: 1; // au-dessus des boutons des cartes qui défilent dessous
   display: flex;
   flex-wrap: wrap;
   align-items: center;
