@@ -97,7 +97,6 @@ public class PeriodeService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "La filière " + filiere.getCode() + " a déjà "
                         + existants + " créneaux : confirmez pour les remplacer.");
             }
-            // US-40 : refuser aussi dès que des disponibilités sont saisies sur ces créneaux (H-11).
             creneaux.supprimerDeLaPeriode(periode.getId());
             periode.regler(reglages, auteur);
         }
