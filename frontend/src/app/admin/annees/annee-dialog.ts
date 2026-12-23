@@ -28,18 +28,34 @@ function datesOrdonnees(g: AbstractControl): ValidationErrors | null {
 }
 
 /** Proposition pour une nouvelle année : celle qui suit la plus récente, d'octobre à juillet. */
-export function anneeSuivante(annees: Annee[]): { libelle: string; dateDebut: string; dateFin: string } {
+export function anneeSuivante(annees: Annee[]): {
+  libelle: string;
+  dateDebut: string;
+  dateFin: string;
+} {
   const derniere = annees.map((a) => Number(a.libelle.slice(0, 4))).sort((a, b) => b - a)[0];
   const premiere = derniere ? derniere + 1 : new Date().getFullYear();
-  return { libelle: `${premiere}-${premiere + 1}`, dateDebut: `${premiere}-10-01`, dateFin: `${premiere + 1}-07-31` };
+  return {
+    libelle: `${premiere}-${premiere + 1}`,
+    dateDebut: `${premiere}-10-01`,
+    dateFin: `${premiere + 1}-07-31`,
+  };
 }
 
 /** Création ou modification d'une année universitaire. */
 @Component({
   selector: 'app-annee-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+  ],
   template: `
-    <h2 mat-dialog-title>{{ donnees.existante ? "Modifier l'année" : 'Ouvrir une année universitaire' }}</h2>
+    <h2 mat-dialog-title>
+      {{ donnees.existante ? "Modifier l'année" : 'Ouvrir une année universitaire' }}
+    </h2>
     <form [formGroup]="formulaire" (ngSubmit)="enregistrer()" novalidate>
       <mat-dialog-content class="champs">
         @if (erreur(); as message) {
@@ -91,9 +107,11 @@ export function anneeSuivante(annees: Annee[]): { libelle: string; dateDebut: st
 export class AnneeDialog {
   private readonly api = inject(AnneesApi);
   private readonly ref = inject(MatDialogRef<AnneeDialog, Annee>);
-  protected readonly donnees = inject<{ existante: Annee | null; aucuneActive: boolean; proposition: Omit<Annee, 'id' | 'active'> }>(
-    MAT_DIALOG_DATA,
-  );
+  protected readonly donnees = inject<{
+    existante: Annee | null;
+    aucuneActive: boolean;
+    proposition: Omit<Annee, 'id' | 'active'>;
+  }>(MAT_DIALOG_DATA);
 
   private readonly depart = this.donnees.existante ?? this.donnees.proposition;
   protected readonly formulaire = inject(NonNullableFormBuilder).group(
@@ -112,7 +130,10 @@ export class AnneeDialog {
       this.formulaire.markAllAsTouched();
       return;
     }
-    const valeur = { ...this.formulaire.getRawValue(), libelle: this.formulaire.controls.libelle.value.trim() };
+    const valeur = {
+      ...this.formulaire.getRawValue(),
+      libelle: this.formulaire.controls.libelle.value.trim(),
+    };
     const appel: Observable<Annee> = this.donnees.existante
       ? this.api.modifier(this.donnees.existante.id, valeur)
       : this.api.creer(valeur);

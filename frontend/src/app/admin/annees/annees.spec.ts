@@ -67,8 +67,8 @@ describe('Annees', () => {
     expect(lignes).toHaveLength(2);
     expect(lignes[1].textContent).toContain('Active');
     expect(lignes[1].textContent).toContain('1 octobre 2025');
-    expect(el.querySelector('button[aria-label="Rendre 2025-2026 active"]')).toBeNull();
-    expect(el.querySelector('button[aria-label="Rendre 2026-2027 active"]')).not.toBeNull();
+    expect(el.querySelector('button[aria-label="Rendre active l’année 2025-2026"]')).toBeNull();
+    expect(el.querySelector('button[aria-label="Rendre active l’année 2026-2027"]')).not.toBeNull();
   });
 
   it('trie les années dans le navigateur, la plus récente d’abord par défaut', async () => {
@@ -120,7 +120,9 @@ describe('Annees', () => {
   it("active une année après confirmation et met à jour l'année affichée partout", async () => {
     const { fixture, el } = await creer([a2026, a2025]);
     const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(true));
-    el.querySelector<HTMLButtonElement>('button[aria-label="Rendre 2026-2027 active"]')!.click();
+    el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Rendre active l’année 2026-2027"]',
+    )!.click();
     expect(confirmation.mock.calls[0][0].message).toContain('2025-2026 ne le sera plus');
 
     http
@@ -137,7 +139,9 @@ describe('Annees', () => {
   it("n'active rien si l'administrateur annule", async () => {
     const { el } = await creer([a2026, a2025]);
     const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
-    el.querySelector<HTMLButtonElement>('button[aria-label="Rendre 2026-2027 active"]')!.click();
+    el.querySelector<HTMLButtonElement>(
+      'button[aria-label="Rendre active l’année 2026-2027"]',
+    )!.click();
     expect(confirmation).toHaveBeenCalledOnce();
     http.expectNone('/api/admin/annees/2/activation');
   });
