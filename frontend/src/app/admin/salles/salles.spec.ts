@@ -205,7 +205,7 @@ describe('SalleDialog', () => {
     fixture.detectChanges();
     http.expectNone('/api/admin/salles');
     expect(el.textContent).toContain('Saisissez le nom de la salle.');
-    expect(el.textContent).toContain('Entre 1 et 1000 places.');
+    expect(el.textContent).toContain('De 1 à 1000.');
   });
 
   it('affiche le refus du serveur', async () => {

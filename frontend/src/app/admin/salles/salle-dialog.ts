@@ -41,7 +41,7 @@ export const CAPACITE_MAX = 1000;
             <input matInput type="number" formControlName="capacite" min="1" [max]="capaciteMax" />
             <mat-hint>Places assises</mat-hint>
             @if (formulaire.controls.capacite.invalid) {
-              <mat-error>Entre 1 et {{ capaciteMax }} places.</mat-error>
+              <mat-error>De 1 à {{ capaciteMax }}.</mat-error>
             }
           </mat-form-field>
         </div>
