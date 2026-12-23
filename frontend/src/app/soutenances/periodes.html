@@ -93,10 +93,12 @@
                 <tr>
                   <th scope="row">{{ j.date | date: 'EEEE d MMMM' }}</th>
                   <td>{{ j.creneaux.length }}</td>
-                  <td class="heures">
-                    @for (c of j.creneaux; track c.id) {
-                      <span>{{ hhmm(c.heureDebut) }}</span>
-                    }
+                  <td>
+                    <div class="heures">
+                      @for (c of j.creneaux; track c.id) {
+                        <span>{{ hhmm(c.heureDebut) }}</span>
+                      }
+                    </div>
                   </td>
                 </tr>
               }

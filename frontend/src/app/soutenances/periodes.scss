@@ -21,6 +21,8 @@
   color: var(--pfe-texte-secondaire);
 }
 
+// Le flex est dans la cellule et non sur elle : une cellule en display: flex quitte la grille du
+// tableau, d'où des traits de séparation décalés.
 .heures {
   display: flex;
   flex-wrap: wrap;

@@ -13,9 +13,12 @@
   justify-content: space-between;
   gap: 16px;
 
+  // Le corps de page fixe un interligne de 20 px : sans le sien, un titre qui passe à la ligne
+  // (360 px de large) voit ses deux lignes se toucher.
   h1 {
     margin: 0 0 4px;
     font-size: 28px;
+    line-height: 1.25;
   }
 
   p {
