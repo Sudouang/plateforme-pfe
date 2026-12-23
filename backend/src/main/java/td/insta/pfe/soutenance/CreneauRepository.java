@@ -13,6 +13,9 @@ public interface CreneauRepository extends JpaRepository<Creneau, Long> {
 
     long countByPeriodeId(Long periodeId);
 
+    /** Créneaux de toutes les filières pour l'année : jours et heures de la grille des disponibilités. */
+    List<Creneau> findByPeriodeAnneeIdOrderByDateAscHeureDebutAsc(Long anneeId);
+
     /** Exécutée tout de suite : les nouveaux créneaux peuvent reprendre les mêmes heures. */
     @Modifying(flushAutomatically = true)
     @Query("delete from Creneau c where c.periode.id = :periodeId")

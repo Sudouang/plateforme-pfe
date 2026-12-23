@@ -1,0 +1,136 @@
+<div class="entete">
+  <div>
+    <h1>Mes disponibilités</h1>
+    <p>
+      Cochez les demi-heures où vous pouvez siéger à un jury de soutenance. Une seule saisie vaut
+      pour toutes les filières. Sans réponse, vous êtes considéré comme indisponible.
+      @if (vue(); as v) {
+        Année {{ v.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }}
+    @if (!vue()) {
+      <button mat-button type="button" (click)="charger()">Réessayer</button>
+    }
+  </p>
+}
+
+@if (chargement()) {
+  <app-chargement />
+}
+
+@if (vue(); as v) {
+  @if (v.facultatif) {
+    <p class="info">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>
+        <strong>Saisie facultative.</strong> En tant qu'encadrant externe, vous pouvez être invité
+        au jury de vos étudiants ; votre absence ne bloque pas la soutenance.
+      </span>
+    </p>
+  }
+  @if (v.plagesIgnorees > 0) {
+    <p class="info">
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>
+        {{ v.plagesIgnorees }}
+        {{
+          v.plagesIgnorees > 1
+            ? 'plages saisies plus tôt ne correspondent plus'
+            : 'plage saisie plus tôt ne correspond plus'
+        }}
+        à aucun créneau, après un changement de période : conservée{{
+          v.plagesIgnorees > 1 ? 's' : ''
+        }}, mais sans effet.
+      </span>
+    </p>
+  }
+
+  @for (j of v.jours; track j.date) {
+    <section class="bloc jour" [attr.aria-labelledby]="'jour-' + j.date">
+      <div class="tete">
+        <div>
+          <h2 [id]="'jour-' + j.date">{{ j.date | date: 'EEEE d MMMM y' }}</h2>
+          <p class="resume">
+            @if (resume(j); as texte) {
+              <mat-icon aria-hidden="true">event_available</mat-icon> Disponible : {{ texte }}
+            } @else {
+              Aucune disponibilité ce jour.
+            }
+          </p>
+        </div>
+        <div class="actions">
+          <button
+            mat-button
+            type="button"
+            (click)="toutCocher(j)"
+            [attr.aria-label]="'Tout cocher le ' + (j.date | date: 'EEEE d MMMM')"
+          >
+            Tout cocher
+          </button>
+          <button
+            mat-button
+            type="button"
+            (click)="toutDecocher(j)"
+            [attr.aria-label]="'Tout décocher le ' + (j.date | date: 'EEEE d MMMM')"
+          >
+            Tout décocher
+          </button>
+        </div>
+      </div>
+      <div
+        class="grille"
+        role="group"
+        [attr.aria-label]="'Demi-heures du ' + (j.date | date: 'EEEE d MMMM')"
+      >
+        @for (c of j.cases; track c) {
+          <button
+            type="button"
+            class="case"
+            [class.cochee]="estCochee(j, c)"
+            [attr.aria-pressed]="estCochee(j, c)"
+            [attr.aria-label]="libelleCase(c)"
+            (click)="basculer(j, c)"
+          >
+            @if (estCochee(j, c)) {
+              <mat-icon aria-hidden="true">check</mat-icon>
+            }
+            {{ hhmm(c) }}
+          </button>
+        }
+      </div>
+    </section>
+  } @empty {
+    <app-etat-vide>
+      Aucune période de soutenances n'est encore définie. Revenez quand les responsables de filière
+      l'auront fixée.
+    </app-etat-vide>
+  }
+
+  @if (v.jours.length > 0) {
+    <div class="enregistrer">
+      <p role="status">
+        {{ nombreCochees() }} demi-heure{{ nombreCochees() > 1 ? 's' : '' }} cochée{{
+          nombreCochees() > 1 ? 's' : ''
+        }}
+        @if (modifie()) {
+          · <strong>modifications non enregistrées</strong>
+        }
+      </p>
+      <button
+        mat-flat-button
+        type="button"
+        (click)="enregistrer()"
+        [disabled]="enregistrement() || !modifie()"
+      >
+        <mat-icon>save</mat-icon>
+        Enregistrer
+      </button>
+    </div>
+  }
+}
