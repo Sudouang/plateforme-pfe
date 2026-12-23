@@ -140,9 +140,11 @@
 .versions {
   flex-basis: 100%;
 
+  // Une ligne par cellule : sur un écran étroit, le tableau défile au lieu de se tasser.
   .tableau th,
   .tableau td {
     padding: 8px 12px;
+    white-space: nowrap;
   }
 
   tbody tr:first-child td:first-child {
