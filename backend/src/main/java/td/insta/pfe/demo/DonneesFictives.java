@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import org.slf4j.Logger;
@@ -21,6 +22,8 @@ import td.insta.pfe.annee.AnneeDtos.DemandeAnnee;
 import td.insta.pfe.annee.AnneeService;
 import td.insta.pfe.compte.ProfilEnseignant;
 import td.insta.pfe.compte.ProfilEnseignantRepository;
+import td.insta.pfe.profil.Specialite;
+import td.insta.pfe.profil.SpecialiteRepository;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.compte.ProfilExterne;
@@ -99,6 +102,18 @@ public class DonneesFictives implements ApplicationRunner {
             new SalleFictive("Salle C", 40, null),
             new SalleFictive("Amphithéâtre", 120, "Vidéoprojecteur, sonorisation"));
 
+    /**
+     * Spécialités fictives (US-74), cinq par département : l'enseignant n° i reçoit la i-ème et la
+     * suivante. Les premières reprennent les domaines des sujets fictifs, pour que le planning
+     * (US-42) trouve des correspondances.
+     */
+    private static final Map<String, List<String>> SPECIALITES_FICTIVES = Map.of(
+            "GI", List.of("Génie logiciel", "Réseaux", "Télécommunications", "Bases de données",
+                    "Sécurité informatique"),
+            "GC", List.of("Structures", "Géotechnique", "Hydraulique", "Routes", "Topographie"),
+            "GE", List.of("Énergie solaire", "Électrotechnique", "Automatisme", "Électronique",
+                    "Réseaux électriques"));
+
     private static final List<String> GRADES = List.of(
             "Professeur", "Maître de conférences", "Maître-assistant", "Maître-assistant", "Assistant");
 
@@ -109,6 +124,7 @@ public class DonneesFictives implements ApplicationRunner {
     private final ProfilEnseignantRepository profilsEnseignants;
     private final ProfilExterneRepository profilsExternes;
     private final SalleRepository salles;
+    private final SpecialiteRepository specialites;
     private final AnneeService annees;
     private final PasswordEncoder encodeur;
     private final String motDePasse;
@@ -116,7 +132,8 @@ public class DonneesFictives implements ApplicationRunner {
     public DonneesFictives(DepartementRepository departements, FiliereRepository filieres,
             UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants,
             ProfilEnseignantRepository profilsEnseignants, ProfilExterneRepository profilsExternes,
-            SalleRepository salles, AnneeService annees, PasswordEncoder encodeur,
+            SalleRepository salles, SpecialiteRepository specialites, AnneeService annees,
+            PasswordEncoder encodeur,
             @Value("${app.donnees-fictives.mot-de-passe:}") String motDePasse) {
         this.departements = departements;
         this.filieres = filieres;
@@ -125,6 +142,7 @@ public class DonneesFictives implements ApplicationRunner {
         this.profilsEnseignants = profilsEnseignants;
         this.profilsExternes = profilsExternes;
         this.salles = salles;
+        this.specialites = specialites;
         this.annees = annees;
         this.encodeur = encodeur;
         this.motDePasse = motDePasse;
@@ -203,6 +221,9 @@ public class DonneesFictives implements ApplicationRunner {
                 // Capacité d'encadrement variée, entre 3 et 8 projets.
                 int capacite = 3 + (i * 7 + numeroDepartement) % 6;
                 profilsEnseignants.save(new ProfilEnseignant(u, GRADES.get(i), dep, capacite));
+                List<String> pool = SPECIALITES_FICTIVES.get(d.code());
+                specialites.save(new Specialite(u, pool.get(i % pool.size())));
+                specialites.save(new Specialite(u, pool.get((i + 1) % pool.size())));
                 equipe.add(u);
                 enseignants++;
             }

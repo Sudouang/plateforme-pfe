@@ -1,0 +1,64 @@
+.specialites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pfe-espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: var(--pfe-espace-1);
+    padding-left: var(--pfe-espace-3);
+    border: 1px solid var(--pfe-bordure-forte);
+    border-radius: 999px;
+    background: var(--pfe-accent-fond);
+    color: var(--pfe-accent-fort);
+  }
+
+  button {
+    --mat-icon-button-state-layer-size: 32px;
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+    color: var(--pfe-accent-fort);
+  }
+
+  .libelle {
+    overflow-wrap: anywhere;
+  }
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.vide,
+.a-enregistrer {
+  color: var(--pfe-texte-secondaire);
+  font-size: 14px;
+}
+
+.ajout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--pfe-espace-3);
+
+  mat-form-field {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
+  button {
+    margin-top: var(--pfe-espace-2);
+  }
+}
+
+.actions {
+  align-items: center;
+}

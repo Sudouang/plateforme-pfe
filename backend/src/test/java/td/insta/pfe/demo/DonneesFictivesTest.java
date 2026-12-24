@@ -25,6 +25,7 @@ import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.compte.ProfilExterne;
 import td.insta.pfe.compte.ProfilExterneRepository;
+import td.insta.pfe.profil.SpecialiteRepository;
 import td.insta.pfe.soutenance.Salle;
 import td.insta.pfe.soutenance.SalleRepository;
 import td.insta.pfe.structure.DepartementRepository;
@@ -75,6 +76,9 @@ class DonneesFictivesTest {
     private SalleRepository salles;
 
     @Autowired
+    private SpecialiteRepository specialites;
+
+    @Autowired
     private TransactionTemplate transaction;
 
     @Test
@@ -98,6 +102,9 @@ class DonneesFictivesTest {
             List<ProfilEnseignant> lesEnseignants = enseignants.findAll();
             assertThat(lesEnseignants).hasSize(15);
             assertThat(lesEnseignants.stream().filter(p -> p.getUtilisateur().getRole() == Role.RESPONSABLE)).hasSize(6);
+            // US-74 : deux spécialités fictives par enseignant ou responsable.
+            assertThat(lesEnseignants).allSatisfy(p -> assertThat(specialites.findByUtilisateurId(p.getId()))
+                    .hasSize(2));
 
             List<Utilisateur> comptes = utilisateurs.findAll();
             assertThat(comptes).hasSize(77).allSatisfy(u -> {

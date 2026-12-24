@@ -1,7 +1,9 @@
 <div class="entete">
   <div>
     <h1>Mon profil</h1>
-    <p>Votre compte et la façon dont la plateforme vous prévient.</p>
+    <p>
+      Votre compte, vos spécialités si vous enseignez, et la façon dont la plateforme vous prévient.
+    </p>
   </div>
 </div>
 
@@ -22,6 +24,10 @@
       <dd>{{ libellesRoles[v.role] }}</dd>
     </dl>
   </section>
+
+  @if (v.specialites; as specialites) {
+    <app-mes-specialites [initiales]="specialites" (enregistrees)="vue.set($event)" />
+  }
 
   <section class="carte" aria-labelledby="titre-avis">
     <app-en-tete-carte titre="E-mails" idTitre="titre-avis" />

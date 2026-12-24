@@ -6,6 +6,7 @@ import { messageErreurApi } from '../admin/messages';
 import { LIBELLES_ROLES } from '../core/auth/auth.service';
 import { Profil as Vue, ProfilApi } from './profil.api';
 import { EnTeteCarte } from '../commun/en-tete-carte';
+import { MesSpecialites } from './mes-specialites';
 
 /** Avis qui partent toujours par e-mail, quelle que soit la préférence. */
 export const AVIS_IMPORTANTS = [
@@ -18,11 +19,12 @@ export const AVIS_IMPORTANTS = [
 /**
  * « Mon profil » (US-33) : l'utilisateur choisit s'il reçoit aussi par e-mail les avis
  * secondaires (binôme, vœux, affectation, jalons, dépôts, réunions). Ils restent de toute façon
- * dans ses notifications ; les avis importants partent toujours par e-mail.
+ * dans ses notifications ; les avis importants partent toujours par e-mail. Un enseignant ou un
+ * responsable y saisit aussi ses spécialités (US-74).
  */
 @Component({
   selector: 'app-profil',
-  imports: [MatButtonModule, MatCheckboxModule, MatIconModule, EnTeteCarte],
+  imports: [MatButtonModule, MatCheckboxModule, MatIconModule, EnTeteCarte, MesSpecialites],
   templateUrl: './profil.html',
   styleUrls: ['../admin/structure/structure.scss', './profil.scss'],
 })
