@@ -8,6 +8,7 @@
 
   li {
     display: inline-flex;
+    max-width: 100%;
     align-items: center;
     gap: var(--pfe-espace-1);
     padding-left: var(--pfe-espace-3);
@@ -25,6 +26,10 @@
     color: var(--pfe-accent-fort);
   }
 
+  .libelle {
+    overflow-wrap: anywhere;
+  }
+
   mat-icon {
     font-size: 18px;
     width: 18px;
@@ -40,11 +45,13 @@
 
 .ajout {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--pfe-espace-3);
 
   mat-form-field {
-    flex: 1;
+    flex: 1 1 220px;
+    min-width: 0;
   }
 
   button {
