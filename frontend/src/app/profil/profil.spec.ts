@@ -12,6 +12,7 @@ const hawa: Vue = {
   email: 'hawa.ahmat@insta.example',
   role: 'ENSEIGNANT',
   courrielsSecondaires: true,
+  specialites: null,
 };
 
 describe('Profil', () => {
@@ -89,5 +90,19 @@ describe('Profil', () => {
     (fixture.nativeElement.querySelector('[role="alert"] button') as HTMLButtonElement).click();
     charger();
     expect(fixture.nativeElement.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('montre « Mes spécialités » à un enseignant et la met à jour après enregistrement', () => {
+    charger({ ...hawa, specialites: ['Réseaux'] });
+    http.expectOne('/api/profil/specialites/suggestions').flush([]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-mes-specialites')).not.toBeNull();
+    expect(texte()).toContain('Réseaux');
+  });
+
+  it('ne montre pas « Mes spécialités » à un rôle qui n’en a pas', () => {
+    charger({ ...hawa, role: 'ETUDIANT', specialites: null });
+    http.expectNone('/api/profil/specialites/suggestions');
+    expect(fixture.nativeElement.querySelector('app-mes-specialites')).toBeNull();
   });
 });

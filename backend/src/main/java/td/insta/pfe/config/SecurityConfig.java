@@ -105,6 +105,9 @@ public class SecurityConfig {
                         // US-40 : chacun saisit ses propres disponibilités (H-14).
                         .requestMatchers("/api/soutenances/disponibilites")
                                 .hasAnyRole("ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
+                        // US-74 : seuls enseignants et responsables saisissent leurs spécialités (H-19).
+                        .requestMatchers("/api/profil/specialites", "/api/profil/specialites/**")
+                                .hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         // US-26 : jalons définis par filière, suivis par étudiants et encadrants.
                         .requestMatchers(HttpMethod.GET, "/api/jalons/mes-jalons")
                                 .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")

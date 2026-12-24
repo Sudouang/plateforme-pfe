@@ -1,0 +1,74 @@
+<section class="carte" aria-labelledby="titre-specialites">
+  <app-en-tete-carte titre="Mes spécialités" idTitre="titre-specialites" />
+  <p>
+    Elles serviront à proposer des jurys proches du domaine de chaque sujet. Saisissez-les librement
+    ou choisissez un domaine déjà utilisé par les sujets.
+  </p>
+
+  @if (liste().length) {
+    <ul class="specialites" aria-label="Spécialités saisies">
+      @for (s of liste(); track s) {
+        <li>
+          <span class="libelle">{{ s }}</span>
+          <button
+            mat-icon-button
+            type="button"
+            [attr.aria-label]="'Retirer ' + s"
+            (click)="retirer(s, champ)"
+          >
+            <mat-icon aria-hidden="true">close</mat-icon>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="vide">Aucune spécialité saisie.</p>
+  }
+
+  <div class="ajout">
+    <mat-form-field appearance="outline">
+      <mat-label>Nouvelle spécialité</mat-label>
+      <input
+        #champ
+        #declencheur="matAutocompleteTrigger"
+        matInput
+        maxlength="100"
+        [value]="saisie()"
+        [disabled]="pleine()"
+        [matAutocomplete]="auto"
+        (input)="saisie.set(champ.value)"
+        (keydown.enter)="entree($event, declencheur)"
+      />
+      <mat-autocomplete #auto="matAutocomplete" (optionSelected)="choisir($event.option.value)">
+        @for (d of suggestions(); track d) {
+          <mat-option [value]="d">{{ d }}</mat-option>
+        }
+      </mat-autocomplete>
+      <mat-hint>{{ liste().length }} sur {{ max }} · Entrée pour ajouter</mat-hint>
+    </mat-form-field>
+    <button mat-stroked-button type="button" [disabled]="pleine()" (click)="ajouter()">
+      <mat-icon aria-hidden="true">add</mat-icon>Ajouter
+    </button>
+  </div>
+
+  @if (erreur(); as message) {
+    <p class="alerte" role="alert">{{ message }}</p>
+  }
+
+  <div class="actions">
+    <button
+      mat-flat-button
+      type="button"
+      [disabled]="envoi() || !modifiee()"
+      (click)="enregistrer()"
+    >
+      Enregistrer les spécialités
+    </button>
+    @if (modifiee() && !envoi()) {
+      <span class="a-enregistrer">Modifications non enregistrées</span>
+    }
+  </div>
+  @if (enregistre()) {
+    <p class="succes" role="status">Spécialités enregistrées.</p>
+  }
+</section>
