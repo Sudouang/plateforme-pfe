@@ -105,7 +105,9 @@ export class Planning implements OnInit {
 
   /** Durée lisible : « 3 ms », « 12,4 s ». */
   protected duree(ms: number): string {
-    return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toLocaleString('fr', { maximumFractionDigits: 1 })} s`;
+    return ms < 1000
+      ? `${ms} ms`
+      : `${(ms / 1000).toLocaleString('fr', { maximumFractionDigits: 1 })} s`;
   }
 
   protected avancement(): number {

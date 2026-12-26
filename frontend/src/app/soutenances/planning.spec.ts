@@ -59,7 +59,8 @@ const rtAvec: PlanningFiliere = {
           encadrant: 'Hawa Ahmat',
           encadrantExterne: false,
         },
-        motif: "L'encadrant Hawa Ahmat n'a indiqué aucune disponibilité sur les créneaux de la période.",
+        motif:
+          "L'encadrant Hawa Ahmat n'a indiqué aucune disponibilité sur les créneaux de la période.",
       },
     ],
   },
@@ -217,7 +218,9 @@ describe('Planning', () => {
     bouton(el, 'Générer le planning de RT').click();
     fixture.detectChanges();
 
-    expect(annonce).toHaveBeenCalledWith("Calcul du planning de RT lancé avec l'algorithme glouton.");
+    expect(annonce).toHaveBeenCalledWith(
+      "Calcul du planning de RT lancé avec l'algorithme glouton.",
+    );
     expect(el.textContent).toContain("Calcul avec l'algorithme glouton");
     const req = http.expectOne('/api/plannings/generer');
     expect(req.request.body.algorithme).toBe('GLOUTON');
@@ -262,7 +265,11 @@ describe('Planning', () => {
 
   it('attend la fin d’un autre calcul en se rafraîchissant toutes les 2 s', async () => {
     vi.useFakeTimers();
-    const { fixture, el } = creerTout({ ...vue(rtSans), calculEnCours: true, filiereEnCalcul: 'RT' });
+    const { fixture, el } = creerTout({
+      ...vue(rtSans),
+      calculEnCours: true,
+      filiereEnCalcul: 'RT',
+    });
     expect(el.querySelector('.attente')!.textContent).toContain(
       'Un calcul de planning est en cours pour RT.',
     );
@@ -292,11 +299,14 @@ describe('Planning', () => {
     fixture.detectChanges();
     http
       .expectOne('/api/plannings')
-      .flush({ detail: 'Aucune année universitaire n\u2019est active.' }, { status: 409, statusText: 'Conflict' });
+      .flush(
+        { detail: 'Aucune année universitaire n\u2019est active.' },
+        { status: 409, statusText: 'Conflict' },
+      );
     await fixture.whenStable();
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[role=alert]')!.textContent).toContain(
-      'Aucune année universitaire',
-    );
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[role=alert]')!.textContent,
+    ).toContain('Aucune année universitaire');
   });
 });

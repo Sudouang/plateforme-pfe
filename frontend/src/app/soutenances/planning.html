@@ -21,8 +21,8 @@
 >
   <span id="titre-algorithme" class="legende">Algorithme</span>
   <mat-radio-button value="TIMEFOLD">
-    <strong>Timefold</strong> : part du résultat du glouton et cherche à mieux répartir les jurys,
-    à éviter les trous et les changements de salle, à choisir des membres de la spécialité du sujet.
+    <strong>Timefold</strong> : part du résultat du glouton et cherche à mieux répartir les jurys, à
+    éviter les trous et les changements de salle, à choisir des membres de la spécialité du sujet.
     {{ limite }} s au plus.
   </mat-radio-button>
   <mat-radio-button value="GLOUTON">
@@ -64,10 +64,18 @@
           type="button"
           (click)="generer(f)"
           [disabled]="manque(f) !== null || enCours() !== null || calculAilleurs()"
-          [attr.aria-label]="(f.planning ? 'Générer à nouveau le planning' : 'Générer le planning') + ' de ' + f.code"
+          [attr.aria-label]="
+            (f.planning ? 'Générer à nouveau le planning' : 'Générer le planning') + ' de ' + f.code
+          "
         >
           <mat-icon>play_arrow</mat-icon>
-          {{ enCours() === f.filiereId ? 'Calcul en cours…' : f.planning ? 'Générer à nouveau' : 'Générer le planning' }}
+          {{
+            enCours() === f.filiereId
+              ? 'Calcul en cours…'
+              : f.planning
+                ? 'Générer à nouveau'
+                : 'Générer le planning'
+          }}
         </button>
       </app-en-tete-carte>
 
@@ -122,8 +130,8 @@
           }}
           placée{{ p.soutenances.length > 1 ? 's' : '' }} sur
           {{ p.soutenances.length + p.nonPlacees.length }} · algorithme
-          {{ algorithmes[p.algorithme] }}, généré en {{ duree(p.dureeMs) }} · par
-          {{ p.decideur }}, le {{ p.dateGeneration | date: "d MMMM y 'à' HH:mm" }}
+          {{ algorithmes[p.algorithme] }}, généré en {{ duree(p.dureeMs) }} · par {{ p.decideur }},
+          le {{ p.dateGeneration | date: "d MMMM y 'à' HH:mm" }}
         </p>
         @if (p.qualite; as q) {
           <p class="meta qualite">
