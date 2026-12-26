@@ -52,7 +52,7 @@ class ContraintesPlanningTest {
         List<Placement> liste = List.of(placements);
         List<NonPlace> nonPlaces = probleme.projets().stream()
                 .filter(p -> liste.stream().noneMatch(pl -> pl.projetId() == p.id()))
-                .map(p -> new NonPlace(p.id(), "Non placée")).toList();
+                .map(p -> new NonPlace(p.id())).toList();
         return timefold.modele(probleme, new ResultatPlanning(liste, nonPlaces, 0));
     }
 

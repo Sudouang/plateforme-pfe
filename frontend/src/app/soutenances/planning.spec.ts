@@ -9,9 +9,10 @@ import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { Confirmation } from '../commun/confirmation';
+import { Session } from '../core/auth/auth.service';
 import { JuresFiliere } from './jures.api';
 import { Planning } from './planning';
-import { PlanningFiliere, Plannings } from './planning.api';
+import { NonPlaceeVue, PlanningFiliere, Plannings } from './planning.api';
 
 registerLocaleData(localeFr);
 
@@ -64,7 +65,13 @@ const rtAvec: PlanningFiliere = {
           encadrantExterne: false,
         },
         motif:
-          "L'encadrant Hawa Ahmat n'a indiqué aucune disponibilité sur les créneaux de la période.",
+          'Aucun créneau de la période ne convient avec les données de la génération. Hawa Ahmat, ' +
+          "l'encadrant, n'a déclaré aucune disponibilité couvrant un créneau de la période. " +
+          'Sur 40 créneaux : encadrant indisponible sur 40.',
+        cause: 'ENCADRANT_INDISPONIBLE',
+        blocagePrincipal: 'ENCADRANT_INDISPONIBLE',
+        repartition: [{ blocage: 'ENCADRANT_INDISPONIBLE', creneaux: 40 }],
+        vousEtesEncadrant: false,
       },
     ],
   },
@@ -121,6 +128,7 @@ describe('Planning', () => {
     el.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!;
 
   afterEach(() => {
+    sessionStorage.clear();
     http.verify();
     vi.restoreAllMocks();
     vi.useRealTimers();
@@ -166,7 +174,7 @@ describe('Planning', () => {
     // Le non-placement est dit par du texte et une icône, pas seulement par la couleur.
     const non = el.querySelector('.non-placees')!.textContent!;
     expect(non).toContain('1 soutenance non placée');
-    expect(non).toContain("n'a indiqué aucune disponibilité");
+    expect(non).toContain("n'a déclaré aucune disponibilité");
     expect(el.textContent).toContain('1 soutenance placée sur 2');
   });
 
@@ -364,6 +372,139 @@ describe('Planning', () => {
     TestBed.resetTestingModule();
     const autre = await creer(vue(rtAvec));
     expect(autre.el.querySelector('.a-regenerer')).toBeNull();
+  });
+
+  /** RT avec ces soutenances non placées seulement. */
+  const avecNonPlacees = (...nonPlacees: NonPlaceeVue[]): PlanningFiliere => ({
+    ...rtAvec,
+    planning: { ...rtAvec.planning!, nonPlacees },
+  });
+  const base = rtAvec.planning!.nonPlacees[0];
+  const connecter = (role: Session['utilisateur']['role']) =>
+    sessionStorage.setItem(
+      'pfe.session',
+      JSON.stringify({
+        jeton: 'jeton',
+        expiration: new Date(Date.now() + 3_600_000).toISOString(),
+        utilisateur: { id: 5, nom: 'Fictif', prenom: 'Compte', email: 'c@insta.example', role },
+      } satisfies Session),
+    );
+
+  it('dit la cause en texte et avec une icône, le constat et que faire (US-43)', async () => {
+    connecter('RESPONSABLE');
+    const { el } = await creer(vue(rtAvec));
+    const bloc = el.querySelector('.non-placees')!;
+
+    const cause = bloc.querySelector('.cause')!;
+    expect(cause.textContent).toContain('Bloquée : encadrant indisponible');
+    expect(cause.querySelector('mat-icon')!.getAttribute('aria-hidden')).toBe('true');
+    expect(bloc.querySelector('.constat')!.textContent).toContain('Sur 40 créneaux');
+    expect(bloc.textContent).toContain('encadrant Hawa Ahmat');
+    expect(bloc.textContent).toContain('Que faire :');
+    expect(bloc.textContent).toContain("Demandez à Hawa Ahmat, l'encadrant");
+    const periode = bloc.querySelector<HTMLAnchorElement>('a[href="/soutenances/periodes"]')!;
+    expect(periode.textContent!.trim()).toBe('Modifier la période de RT');
+    expect(bloc.textContent).toContain('Modifier la période supprime ce brouillon');
+    expect(bloc.querySelector('a[href="/soutenances/disponibilites"]')).toBeNull();
+    // Le rappel « générer à nouveau » n'est dit qu'une fois, pas sur chaque ligne.
+    expect(bloc.querySelectorAll('.rappel')).toHaveLength(1);
+    expect(bloc.querySelector('.rappel')!.textContent).toContain('générez à nouveau le brouillon');
+  });
+
+  it('ne donne le lien des salles qu’à l’administrateur', async () => {
+    const salles: NonPlaceeVue = {
+      ...base,
+      cause: 'SALLES_PRISES_AILLEURS',
+      blocagePrincipal: 'SALLES_PRISES_AILLEURS',
+      repartition: [{ blocage: 'SALLES_PRISES_AILLEURS', creneaux: 40 }],
+    };
+    connecter('RESPONSABLE');
+    const responsable = await creer(vue(avecNonPlacees(salles)));
+    expect(responsable.el.querySelector('a[href="/admin/salles"]')).toBeNull();
+    expect(responsable.el.textContent).toContain("Demandez à l'administrateur");
+
+    TestBed.resetTestingModule();
+    connecter('ADMINISTRATEUR');
+    const admin = await creer(vue(avecNonPlacees(salles)));
+    const lien = admin.el.querySelector<HTMLAnchorElement>('a[href="/admin/salles"]')!;
+    expect(lien.textContent!.trim()).toBe('Gérer les salles');
+  });
+
+  it('propose à l’encadrant connecté de saisir ses disponibilités', async () => {
+    connecter('RESPONSABLE');
+    const { el } = await creer(vue(avecNonPlacees({ ...base, vousEtesEncadrant: true })));
+    const lien = el.querySelector<HTMLAnchorElement>('a[href="/soutenances/disponibilites"]')!;
+    expect(lien.textContent!.trim()).toBe('Saisir mes disponibilités');
+  });
+
+  it('ouvre la liste des jurés autorisés depuis le conseil', async () => {
+    const jures: NonPlaceeVue = {
+      ...base,
+      cause: 'JURES_INSUFFISANTS',
+      blocagePrincipal: 'JURES_INSUFFISANTS',
+      repartition: [{ blocage: 'JURES_INSUFFISANTS', creneaux: 40 }],
+    };
+    const { el } = await creer(vue(avecNonPlacees(jures)));
+    const ouvrir = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of(undefined) } as never);
+
+    const conseil = el.querySelector<HTMLButtonElement>('.conseils button')!;
+    expect(conseil.textContent!.trim()).toBe('Jurés autorisés de RT');
+    conseil.click();
+    expect(ouvrir).toHaveBeenCalledTimes(1);
+  });
+
+  it('distingue une soutenance non placée dans ce brouillon et la place les causes démontrées d’abord', async () => {
+    const concurrence: NonPlaceeVue = {
+      ...base,
+      projet: { ...base.projet, sujet: 'Messagerie interne' },
+      motif:
+        'Possible si on la considère seule, sur 1 créneau, mais il est occupé par ' +
+        "d'autres soutenances de ce brouillon. Ce constat ne dit pas si un autre planning pourrait la placer.",
+      cause: 'CONCURRENCE',
+      blocagePrincipal: 'JURES_PRIS_BROUILLON',
+      repartition: [{ blocage: 'JURES_PRIS_BROUILLON', creneaux: 1 }],
+    };
+    const { el } = await creer(vue(avecNonPlacees(concurrence, base)));
+
+    const lignes = el.querySelectorAll('.liste-non-placees > li');
+    expect(lignes[0].textContent).toContain('Supervision réseau');
+    expect(lignes[1].querySelector('.cause')!.textContent).toContain(
+      'Non placée dans ce brouillon',
+    );
+    expect(lignes[1].querySelector('mat-icon')!.textContent).toBe('info');
+    expect(lignes[1].textContent).not.toContain('impossible');
+  });
+
+  it('conseille de générer à nouveau quand une place semble encore libre', async () => {
+    const libre: NonPlaceeVue = {
+      ...base,
+      cause: 'PLACE_ENCORE_LIBRE',
+      blocagePrincipal: null,
+      repartition: [{ blocage: 'LIBRE', creneaux: 40 }],
+    };
+    const { el } = await creer(vue(avecNonPlacees(libre)));
+
+    expect(el.querySelector('.cause')!.textContent).toContain(
+      'Place encore libre dans ce brouillon',
+    );
+    expect(el.querySelector('.conseils')!.textContent).toContain('Générez à nouveau le brouillon');
+  });
+
+  it('affiche seul le motif d’un planning généré avant le diagnostic', async () => {
+    const ancien: NonPlaceeVue = {
+      ...base,
+      motif: 'Aucune salle n’est libre sur les créneaux possibles.',
+      cause: null,
+      blocagePrincipal: null,
+      repartition: [],
+    };
+    const { el } = await creer(vue(avecNonPlacees(ancien)));
+
+    expect(el.querySelector('.constat')!.textContent).toContain('Aucune salle n’est libre');
+    expect(el.querySelector('.non-placees .cause')).toBeNull();
+    expect(el.querySelector('.conseils')).toBeNull();
   });
 
   it('affiche une erreur de chargement', async () => {

@@ -147,7 +147,7 @@ class SolveurTimefoldTest {
         ProblemePlanning probleme = ExemplePlanningTest.exemple();
         ResultatPlanning depart = glouton.resoudre(probleme);
         ResultatPlanning moins = new ResultatPlanning(depart.placements().subList(0, 2),
-                List.of(new NonPlace(3, SolveurTimefold.MOTIF_ECARTEE)), 7);
+                List.of(new NonPlace(3)), 7);
 
         assertThat(timefold.retenir(probleme, moins, depart, HardMediumSoftScore.ZERO).placements())
                 .hasSize(3);

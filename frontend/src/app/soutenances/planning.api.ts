@@ -40,9 +40,43 @@ export interface SoutenanceVue {
   jury: MembreVue[];
 }
 
+/** Cause principale d'une soutenance non placée (US-43) ; les quatre premières sont démontrées. */
+export type CauseNonPlacement =
+  | 'ENCADRANT_INDISPONIBLE'
+  | 'ENCADRANT_PRIS_AILLEURS'
+  | 'SALLES_PRISES_AILLEURS'
+  | 'JURES_INSUFFISANTS'
+  | 'CONCURRENCE'
+  | 'PLACE_ENCORE_LIBRE';
+
+/** Ce qui arrête une soutenance non placée sur un créneau de la période (US-43). */
+export type Blocage =
+  | 'ENCADRANT_INDISPONIBLE'
+  | 'ENCADRANT_PRIS_AILLEURS'
+  | 'SALLES_PRISES_AILLEURS'
+  | 'JURES_INSUFFISANTS'
+  | 'ENCADRANT_PRIS_BROUILLON'
+  | 'SALLES_PRISES_BROUILLON'
+  | 'JURES_PRIS_BROUILLON'
+  | 'LIBRE';
+
+export interface CreneauxBloques {
+  blocage: Blocage;
+  creneaux: number;
+}
+
 export interface NonPlaceeVue {
   projet: ProjetVue;
+  /** Le constat en toutes lettres : ce qui bloque, qui est concerné, et la répartition des créneaux. */
   motif: string;
+  /** null pour un planning généré avant l'US-43 : seul le motif s'affiche. */
+  cause: CauseNonPlacement | null;
+  /** Blocage le plus fréquent, hors créneaux libres : il guide « que faire ». */
+  blocagePrincipal: Blocage | null;
+  /** Créneaux de la période par blocage, du plus fréquent au moins fréquent. */
+  repartition: CreneauxBloques[];
+  /** L'utilisateur connecté encadre ce projet : il peut saisir lui-même ses disponibilités. */
+  vousEtesEncadrant: boolean;
 }
 
 /**

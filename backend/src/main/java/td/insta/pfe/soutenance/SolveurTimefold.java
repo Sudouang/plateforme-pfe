@@ -4,7 +4,6 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,8 +48,6 @@ import td.insta.pfe.soutenance.ScoreSouple.Poids;
 public class SolveurTimefold implements StrategiePlanification {
 
     private static final Logger JOURNAL = LoggerFactory.getLogger(SolveurTimefold.class);
-    static final String MOTIF_ECARTEE = "Aucune combinaison de créneau, de salle et de jury disponibles "
-            + "n'a été trouvée sans retirer une autre soutenance.";
 
     private final AlgorithmeGlouton glouton;
     private final VerificateurContraintes verificateur;
@@ -146,7 +143,7 @@ public class SolveurTimefold implements StrategiePlanification {
                 .buildSolver(new SolverConfigOverride().withTerminationConfig(arret.get()))
                 .solve(modele.solution);
         long duree = (System.nanoTime() - debut) / 1_000_000;
-        ResultatPlanning resultat = modele.resultat(meilleur, depart, duree);
+        ResultatPlanning resultat = modele.resultat(meilleur, duree);
         return retenir(probleme, resultat, depart, meilleur.getScore());
     }
 
@@ -240,14 +237,12 @@ public class SolveurTimefold implements StrategiePlanification {
                     jures, soutenances);
         }
 
-        ResultatPlanning resultat(PlanningSolveur meilleur, ResultatPlanning depart, long duree) {
-            Map<Long, String> motifs = new HashMap<>();
-            depart.nonPlaces().forEach(n -> motifs.put(n.projetId(), n.motif()));
+        ResultatPlanning resultat(PlanningSolveur meilleur, long duree) {
             List<Placement> placements = new ArrayList<>();
             List<NonPlace> nonPlaces = new ArrayList<>();
             for (SoutenanceSolveur s : meilleur.getSoutenances()) {
                 if (!s.placee()) {
-                    nonPlaces.add(new NonPlace(s.getId(), motifs.getOrDefault(s.getId(), MOTIF_ECARTEE)));
+                    nonPlaces.add(new NonPlace(s.getId()));
                     continue;
                 }
                 Map<RoleJury, Personne> jury = new LinkedHashMap<>();

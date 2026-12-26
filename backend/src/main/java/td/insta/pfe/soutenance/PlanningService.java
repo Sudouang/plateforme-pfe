@@ -26,6 +26,7 @@ import td.insta.pfe.profil.SpecialiteRepository;
 import td.insta.pfe.projet.EtatProjet;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
+import td.insta.pfe.soutenance.DiagnosticNonPlacees.Constat;
 import td.insta.pfe.soutenance.PlanningDtos.DemandePlanning;
 import td.insta.pfe.soutenance.PlanningDtos.NonPlaceeVue;
 import td.insta.pfe.soutenance.PlanningDtos.PlanningFiliere;
@@ -40,7 +41,6 @@ import td.insta.pfe.soutenance.ProblemePlanning.Personne;
 import td.insta.pfe.soutenance.ProblemePlanning.Preferences;
 import td.insta.pfe.soutenance.ProblemePlanning.ProjetAPlacer;
 import td.insta.pfe.soutenance.ProblemePlanning.SallePlanning;
-import td.insta.pfe.soutenance.ResultatPlanning.NonPlace;
 import td.insta.pfe.soutenance.ResultatPlanning.Placement;
 import td.insta.pfe.soutenance.VerrouPlanning.Calcul;
 import td.insta.pfe.structure.Filiere;
@@ -58,6 +58,9 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
  * pendant le calcul (jusqu'à 25 s avec Timefold) : lecture du problème, calcul hors transaction,
  * puis enregistrement après avoir vérifié que la période, les projets et les salles n'ont pas changé
  * entre-temps. Un seul calcul à la fois, quel que soit l'algorithme ({@link VerrouPlanning}).
+ *
+ * <p>US-43 : après le calcul, quel que soit l'algorithme, {@link DiagnosticNonPlacees} établit sur
+ * le planning final pourquoi chaque soutenance non placée l'est.
  *
  * <p>US-75 : les jurés candidats sont les jurés autorisés de la filière encore actifs (H-21, choix
  * provisoire de l'étudiant, à confirmer auprès de l'INSTA) ; sans liste enregistrée, la génération
@@ -84,6 +87,7 @@ public class PlanningService {
     private final SpecialiteRepository specialites;
     private final VerrouPlanning verrou;
     private final JuresAutorisesService juresAutorises;
+    private final DiagnosticNonPlacees diagnostic;
     private final TransactionTemplate transaction;
 
     public PlanningService(PlanningRepository plannings, SoutenanceRepository soutenances,
@@ -91,7 +95,8 @@ public class PlanningService {
             DisponibiliteRepository disponibilites, ProjetRepository projets, UtilisateurRepository utilisateurs,
             AnneeUniversitaireRepository annees, PerimetreFilieres perimetre, AlgorithmeGlouton glouton,
             SolveurTimefold timefold, SpecialiteRepository specialites, VerrouPlanning verrou,
-            JuresAutorisesService juresAutorises, PlatformTransactionManager transactions) {
+            JuresAutorisesService juresAutorises, DiagnosticNonPlacees diagnostic,
+            PlatformTransactionManager transactions) {
         this.plannings = plannings;
         this.soutenances = soutenances;
         this.periodes = periodes;
@@ -107,6 +112,7 @@ public class PlanningService {
         this.specialites = specialites;
         this.verrou = verrou;
         this.juresAutorises = juresAutorises;
+        this.diagnostic = diagnostic;
         this.transaction = new TransactionTemplate(transactions);
     }
 
@@ -118,7 +124,7 @@ public class PlanningService {
         String visible = calcul.filter(c -> siennes.stream().anyMatch(f -> f.getId().equals(c.filiereId())))
                 .map(Calcul::code).orElse(null);
         return new Plannings(annee.getLibelle(), sallesActives().size(),
-                siennes.stream().map(f -> vue(f, annee)).toList(), calcul.isPresent(), visible);
+                siennes.stream().map(f -> vue(f, annee, utilisateurId)).toList(), calcul.isPresent(), visible);
     }
 
     /** Ce que la lecture prépare pour le calcul, puis pour vérifier que rien n'a changé. */
@@ -145,11 +151,14 @@ public class PlanningService {
                     ? timefold.resoudreDepuis(preparation.probleme(), debut)
                     : glouton.resoudre(preparation.probleme());
             long calcule = System.nanoTime();
+            List<Constat> constats = diagnostic.diagnostiquer(preparation.probleme(), resultat);
+            long diagnostique = System.nanoTime();
             PlanningFiliere vue = transaction.execute(t -> enregistrer(utilisateurId, demande, preparation,
-                    resultat, debut));
-            JOURNAL.info("Planning de {} ({}) : lecture {} ms, calcul {} ms, enregistrement {} ms.", filiere.getCode(),
-                    demande.algorithme(), (lu - debut) / 1_000_000, (calcule - lu) / 1_000_000,
-                    (System.nanoTime() - calcule) / 1_000_000);
+                    resultat, constats, debut));
+            JOURNAL.info("Planning de {} ({}) : lecture {} ms, calcul {} ms, diagnostic de {} non placée(s) {} ms, "
+                    + "enregistrement {} ms.", filiere.getCode(), demande.algorithme(), (lu - debut) / 1_000_000,
+                    (calcule - lu) / 1_000_000, constats.size(), (diagnostique - calcule) / 1_000_000,
+                    (System.nanoTime() - diagnostique) / 1_000_000);
             return vue;
         } finally {
             verrou.rendre(calcul);
@@ -192,7 +201,7 @@ public class PlanningService {
     }
 
     private PlanningFiliere enregistrer(Long utilisateurId, DemandePlanning demande, Preparation preparation,
-            ResultatPlanning resultat, long debut) {
+            ResultatPlanning resultat, List<Constat> constats, long debut) {
         AnneeUniversitaire annee = anneeActive();
         Filiere filiere = perimetre.filiere(utilisateurId, preparation.filiereId());
         List<Creneau> creneauxFiliere = creneauxDe(filiere, annee);
@@ -221,10 +230,10 @@ public class PlanningService {
         Planning planning = new Planning(filiere, annee, demande.algorithme(), resultat.dureeMs(), auteur);
         ScoreSouple.Penalites penalites = ScoreSouple.calculer(preparation.probleme(), resultat);
         planning.noter(penalites, penalites.total(timefold.poids()));
-        enregistrer(planning, resultat, aPlacer, creneauxFiliere, sallesActives, jures);
+        enregistrer(planning, resultat, constats, aPlacer, creneauxFiliere, sallesActives, jures);
         planning.terminer((System.nanoTime() - debut) / 1_000_000);
         plannings.flush();
-        return vue(filiere, annee);
+        return vue(filiere, annee, utilisateurId);
     }
 
     /**
@@ -282,7 +291,7 @@ public class PlanningService {
                 jures.stream().map(PlanningService::personne).toList(), dispos, occupations, preferences);
     }
 
-    private void enregistrer(Planning planning, ResultatPlanning resultat, List<Projet> aPlacer,
+    private void enregistrer(Planning planning, ResultatPlanning resultat, List<Constat> constats, List<Projet> aPlacer,
             List<Creneau> creneauxFiliere, List<Salle> sallesActives, List<Utilisateur> jures) {
         Map<Long, Projet> parProjet = aPlacer.stream().collect(Collectors.toMap(Projet::getId, Function.identity()));
         Map<Long, Creneau> parCreneau = creneauxFiliere.stream()
@@ -298,24 +307,29 @@ public class PlanningService {
             p.jury().forEach((role, personne) -> s.ajouterMembre(parPersonne.get(personne.id()), role));
             planning.ajouter(s);
         }
-        for (NonPlace n : resultat.nonPlaces()) {
-            planning.ajouter(new SoutenanceNonPlacee(planning, parProjet.get(n.projetId()), n.motif()));
+        for (Constat c : constats) {
+            planning.ajouter(new SoutenanceNonPlacee(planning, parProjet.get(c.projetId()), c));
         }
         plannings.saveAndFlush(planning);
     }
 
-    private PlanningFiliere vue(Filiere filiere, AnneeUniversitaire annee) {
+    private PlanningFiliere vue(Filiere filiere, AnneeUniversitaire annee, Long utilisateurId) {
         Optional<ListeJures> liste = juresAutorises.liste(filiere.getId(), annee.getId());
         PlanningVue planning = plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId())
-                .map(p -> vue(p, liste.filter(l -> l.modifieeApres(p.getDateGeneration())).isPresent()))
+                .map(p -> vue(p, liste.filter(l -> l.modifieeApres(p.getDateGeneration())).isPresent(),
+                        utilisateurId))
                 .orElse(null);
         return new PlanningFiliere(filiere.getId(), filiere.getCode(), filiere.getNom(),
                 creneauxDe(filiere, annee).size(), projetsDe(filiere, annee).size(),
                 liste.map(l -> l.getJures().size()).orElse(null), planning);
     }
 
-    /** @param aRegenerer la liste des jurés autorisés a changé depuis la génération (US-75) */
-    private static PlanningVue vue(Planning p, boolean aRegenerer) {
+    /**
+     * @param aRegenerer la liste des jurés autorisés a changé depuis la génération (US-75)
+     * @param utilisateurId l'appelant, pour lui proposer ses propres disponibilités s'il encadre une
+     *        soutenance non placée (US-43)
+     */
+    private static PlanningVue vue(Planning p, boolean aRegenerer, Long utilisateurId) {
         List<SoutenanceVue> liste = p.getSoutenances().stream().map(SoutenanceVue::de)
                 .sorted(Comparator.comparing(SoutenanceVue::date).thenComparing(SoutenanceVue::heureDebut)
                         .thenComparing(SoutenanceVue::salle))
@@ -325,7 +339,7 @@ public class PlanningService {
                 penalites.specialite(), penalites.salles(), p.getScoreSouple());
         return new PlanningVue(p.getAlgorithme(), PlanningDtos.nom(p.getAuteur()), p.getDateGeneration(),
                 p.getDureeMs(), qualite, aRegenerer, liste, p.getNonPlacees().stream()
-                        .map(n -> new NonPlaceeVue(ProjetVue.de(n.getProjet()), n.getMotif())).toList());
+                        .map(n -> NonPlaceeVue.de(n, utilisateurId)).toList());
     }
 
     private List<Creneau> creneauxDe(Filiere filiere, AnneeUniversitaire annee) {

@@ -37,6 +37,37 @@
   li + li {
     margin-top: 4px;
   }
+
+  p {
+    margin: 4px 0;
+  }
+
+  .liste-non-placees > li + li {
+    margin-top: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--pfe-attention);
+  }
+
+  .cause {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .conseils a {
+    margin-left: 4px;
+  }
+
+  // Liens et boutons des conseils prennent la couleur du texte du bloc : la couleur primaire
+  // n'atteint que 4,42:1 sur ce fond (Lighthouse, US-43). Le lien reste souligné.
+  .conseils a,
+  .conseils .mat-mdc-button:not(:disabled) {
+    color: var(--pfe-attention);
+  }
+
+  .conseils a {
+    text-decoration: underline;
+  }
 }
 
 .quand {
