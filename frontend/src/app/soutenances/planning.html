@@ -256,7 +256,7 @@
           </div>
         }
 
-        @if (p.soutenances.length > 0 && large() && ajustable(f, p)) {
+        @if (p.soutenances.length > 0 && large() && ajustable(p)) {
           <app-grille-planning
             [planning]="p"
             [code]="f.code"
@@ -296,11 +296,14 @@
                           <mat-icon aria-hidden="true">edit</mat-icon> Déplacée à la main
                         </span>
                       }
-                      @if (ajustable(f, p)) {
+                      @if (ajustable(p)) {
                         <button
                           mat-stroked-button
                           type="button"
                           class="deplacer"
+                          [attr.data-soutenance]="s.id"
+                          [disabled]="deplacement() !== null"
+                          [disabledInteractive]="true"
                           (click)="ouvrirDeplacement(f, s)"
                           [attr.aria-label]="'Déplacer la soutenance « ' + s.projet.sujet + ' »'"
                         >

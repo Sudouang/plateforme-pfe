@@ -1,7 +1,16 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -33,6 +42,7 @@ import {
   PlanningFiliere,
   Plannings,
   PlanningVue,
+  Qualite,
   ROLES_JURY,
   SoutenanceVue,
 } from './planning.api';
@@ -41,6 +51,31 @@ import {
 export const LIMITE_SECONDES = 25;
 /** Intervalle de rafraîchissement quand un autre calcul est en cours. */
 export const ATTENTE_MS = 2000;
+/**
+ * Écart du total des pénalités après un déplacement (US-44), plus c'est bas, mieux c'est : une
+ * version affichée et une version lue par les lecteurs d'écran. null si le planning n'avait pas de
+ * pénalités avant (généré avant l'US-42).
+ */
+export function ecartPenalites(
+  avant: Qualite | null,
+  apres: Qualite | null,
+): { affiche: string; lu: string } | null {
+  if (!avant || !apres) {
+    return null;
+  }
+  if (avant.total === apres.total) {
+    return {
+      affiche: `Pénalités : total ${avant.total} → ${apres.total} (inchangé).`,
+      lu: `Pénalités inchangées : total ${apres.total}.`,
+    };
+  }
+  const mot = apres.total < avant.total ? 'mieux' : 'moins bien';
+  return {
+    affiche: `Pénalités : total ${avant.total} → ${apres.total} (${mot}).`,
+    lu: `Pénalités : total passé de ${avant.total} à ${apres.total}, ${mot}.`,
+  };
+}
+
 /** Largeur à partir de laquelle la grille de glisser-déposer s'affiche (US-44). */
 export const LARGEUR_GRILLE = '(min-width: 960px)';
 
@@ -92,6 +127,8 @@ export class Planning implements OnInit {
   private readonly annonceur = inject(LiveAnnouncer);
   private readonly dialogue = inject(MatDialog);
   private readonly estAdmin = inject(AuthService).aLeRole('ADMINISTRATEUR');
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injecteur = inject(Injector);
   private chrono: ReturnType<typeof setInterval> | undefined;
   private attente: ReturnType<typeof setTimeout> | undefined;
 
@@ -161,11 +198,13 @@ export class Planning implements OnInit {
     return Math.min(100, (this.ecoule() / LIMITE_SECONDES) * 100);
   }
 
-  private lister(): void {
+  /** apres : appelé une fois la nouvelle vue affichée (retour du focus, US-44). */
+  private lister(apres?: () => void): void {
     this.api.lister().subscribe({
       next: (v) => {
         this.vue.set(v);
         this.chargement.set(false);
+        apres?.();
         clearTimeout(this.attente);
         if (v.calculEnCours && this.enCours() === null) {
           this.attente = setTimeout(() => this.lister(), ATTENTE_MS);
@@ -277,35 +316,46 @@ export class Planning implements OnInit {
     this.enCours.set(null);
   }
 
-  /** Seul un brouillon s'ajuste (H-23) ; jamais pendant un calcul. */
-  protected ajustable(f: PlanningFiliere, p: PlanningVue): boolean {
+  /**
+   * Seul un brouillon s'ajuste (H-23) ; jamais pendant un calcul. Pendant l'envoi d'un déplacement,
+   * les boutons restent affichés (désactivés mais focalisables) pour que le focus ne se perde pas.
+   */
+  protected ajustable(p: PlanningVue): boolean {
     return (
       p.soutenances.every((s) => s.statut === 'BROUILLON') &&
       this.enCours() === null &&
-      !this.calculAilleurs() &&
-      this.deplacement() !== f.filiereId
+      !this.calculAilleurs()
     );
   }
 
   /** Ouvre le dialogue « Déplacer », l'équivalent au clavier du glisser-déposer (US-44). */
   protected ouvrirDeplacement(f: PlanningFiliere, s: SoutenanceVue): void {
+    if (this.deplacement() !== null) {
+      return;
+    }
     const data: DonneesDeplacerDialog = { planningId: f.planning!.id, code: f.code, soutenance: s };
     this.dialogue
       .open(DeplacerDialog, { data, maxWidth: '640px', width: '95vw' })
       .afterClosed()
       .subscribe((place: NouvellePlace | undefined) => {
         if (place) {
-          this.deplacer(f, s, place);
+          this.deplacer(f, s, place, true);
         }
       });
   }
 
   /** Dépôt dans la grille : le serveur tranche, même si l'état des cases n'était pas encore connu. */
   protected deposer(f: PlanningFiliere, d: DepotSoutenance): void {
-    this.deplacer(f, d.soutenance, d);
+    this.deplacer(f, d.soutenance, d, false);
   }
 
-  private deplacer(f: PlanningFiliere, s: SoutenanceVue, place: NouvellePlace): void {
+  /** clavier : déplacement demandé par le dialogue ; le focus revient alors sur « Déplacer ». */
+  private deplacer(
+    f: PlanningFiliere,
+    s: SoutenanceVue,
+    place: NouvellePlace,
+    clavier: boolean,
+  ): void {
     const p = f.planning!;
     if (place.creneauId === s.creneauId && place.salleId === s.salleId) {
       return;
@@ -319,9 +369,15 @@ export class Planning implements OnInit {
         const texte = apres
           ? `« ${s.projet.sujet} » déplacée au ${this.quand(apres)}, ${apres.salle}.`
           : `« ${s.projet.sujet} » déplacée.`;
-        this.notification.open(texte, 'Fermer', { duration: 5000 });
-        this.annonceur.announce(texte);
+        const ecart = ecartPenalites(p.qualite, maj.planning?.qualite ?? null);
+        this.notification.open(texte + (ecart ? ` ${ecart.affiche}` : ''), 'Fermer', {
+          duration: 6000,
+        });
+        this.annonceur.announce(texte + (ecart ? ` ${ecart.lu}` : ''));
         this.remplacer(maj);
+        if (clavier) {
+          this.focaliser(f.filiereId, s.id);
+        }
       },
       error: (e: unknown) => {
         this.deplacement.set(null);
@@ -329,15 +385,41 @@ export class Planning implements OnInit {
         if (message.endsWith(A_RECHARGER)) {
           this.notification.open(message, 'Fermer', { duration: 8000 });
           this.annonceur.announce(message, 'assertive');
-          this.lister();
+          this.lister(clavier ? () => this.focaliser(f.filiereId, s.id) : undefined);
           return;
         }
         const texte = message.startsWith('Déplacement refusé')
           ? message
           : `Déplacement refusé. ${message}`;
         this.refus.update((r) => ({ ...r, [f.filiereId]: texte }));
+        if (clavier) {
+          this.focaliser(f.filiereId, s.id);
+        }
       },
     });
+  }
+
+  /**
+   * Après le rendu, met le focus sur le bouton « Déplacer » de la soutenance, même si sa ligne a
+   * changé de place ; sur le titre de la filière si elle n'est plus dans le planning.
+   */
+  private focaliser(filiereId: number, soutenanceId: number): void {
+    afterNextRender(
+      () => {
+        const racine = this.hote.nativeElement;
+        const bouton = racine.querySelector<HTMLElement>(
+          `button[data-soutenance="${soutenanceId}"]`,
+        );
+        if (bouton) {
+          bouton.focus();
+          return;
+        }
+        const titre = racine.querySelector<HTMLElement>(`#titre-${filiereId}`);
+        titre?.setAttribute('tabindex', '-1');
+        titre?.focus();
+      },
+      { injector: this.injecteur },
+    );
   }
 
   private quand(s: SoutenanceVue): string {

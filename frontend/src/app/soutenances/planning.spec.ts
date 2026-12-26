@@ -722,5 +722,141 @@ describe('Planning', () => {
       expect(req.request.body).toEqual({ creneauId: 102, salleId: 11, version: 3 });
       req.flush(deplacee);
     });
+    describe('écart des pénalités et focus au clavier', () => {
+      const qualite = (total: number) => ({
+        equilibre: 0,
+        trous: 0,
+        specialite: 0,
+        salles: 0,
+        total,
+      });
+      const avec = (
+        avant: number | null,
+        apres: number | null,
+      ): [PlanningFiliere, PlanningFiliere] => [
+        {
+          ...rtAvec,
+          planning: { ...rtAvec.planning!, qualite: avant === null ? null : qualite(avant) },
+        },
+        {
+          ...deplacee,
+          planning: { ...deplacee.planning!, qualite: apres === null ? null : qualite(apres) },
+        },
+      ];
+      const place = '« Portail client » déplacée au lundi 14 juin à 08:45, Salle B.';
+
+      for (const [avant, apres, affiche, lu] of [
+        [
+          11,
+          13,
+          ' Pénalités : total 11 → 13 (moins bien).',
+          ' Pénalités : total passé de 11 à 13, moins bien.',
+        ],
+        [
+          13,
+          11,
+          ' Pénalités : total 13 → 11 (mieux).',
+          ' Pénalités : total passé de 13 à 11, mieux.',
+        ],
+        [11, 11, ' Pénalités : total 11 → 11 (inchangé).', ' Pénalités inchangées : total 11.'],
+        [null, 9, '', ''],
+      ] as const) {
+        it(`annonce l'écart des pénalités ${avant} → ${apres}`, async () => {
+          const [debut, fin] = avec(avant, apres);
+          const { fixture, el } = await creer(vue(debut));
+          const notification = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+          const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+          choisir({ creneauId: 102, salleId: 12 });
+          bouton(el, 'Déplacer la soutenance « Portail client »').click();
+          http.expectOne({ method: 'PUT' }).flush(fin);
+          await rafraichir(fixture);
+
+          expect(notification.mock.calls[0][0]).toBe(place + affiche);
+          expect(annonce).toHaveBeenCalledWith(place + lu);
+        });
+      }
+
+      const focalise = () => document.activeElement as HTMLElement;
+
+      it('rend le focus au bouton « Déplacer » de la soutenance après un succès', async () => {
+        // Une autre soutenance passe devant : la ligne de « Portail client » change de place.
+        const autre = {
+          ...rtAvec.planning!.soutenances[0],
+          id: 8,
+          projet: { ...soutenance.projet, sujet: 'Annuaire' },
+        };
+        const { fixture, el } = await creer(vue(rtAvec));
+        choisir({ creneauId: 102, salleId: 12 });
+        const declencheur = bouton(el, 'Déplacer la soutenance « Portail client »');
+        declencheur.focus();
+        declencheur.click();
+        // Pendant l'envoi, le bouton reste là, désactivé mais focalisable.
+        fixture.detectChanges();
+        expect(declencheur.getAttribute('aria-disabled')).toBe('true');
+        expect(focalise()).toBe(declencheur);
+        http.expectOne({ method: 'PUT' }).flush({
+          ...deplacee,
+          planning: {
+            ...deplacee.planning!,
+            soutenances: [autre, ...deplacee.planning!.soutenances],
+          },
+        });
+        await rafraichir(fixture);
+
+        expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('Portail client');
+        expect(focalise().getAttribute('data-soutenance')).toBe('7');
+        expect(focalise().getAttribute('aria-disabled')).not.toBe('true');
+      });
+
+      it('rend le focus au bouton « Déplacer » après un refus', async () => {
+        const { fixture, el } = await creer(vue(rtAvec));
+        choisir({ creneauId: 102, salleId: 12 });
+        bouton(el, 'Déplacer la soutenance « Portail client »').click();
+        (document.body as HTMLElement).focus();
+        http
+          .expectOne({ method: 'PUT' })
+          .flush(
+            { detail: 'Salle prise par une autre filière à cette heure.' },
+            { status: 409, statusText: 'Conflict' },
+          );
+        await rafraichir(fixture);
+
+        expect(focalise().getAttribute('data-soutenance')).toBe('7');
+      });
+
+      it('met le focus sur le titre de la filière si la soutenance n’existe plus', async () => {
+        const { fixture, el } = await creer(vue(rtAvec));
+        choisir({ creneauId: 102, salleId: 12 });
+        bouton(el, 'Déplacer la soutenance « Portail client »').click();
+        http.expectOne({ method: 'PUT' }).flush(
+          {
+            detail:
+              'Ce planning n’existe plus : il a été généré à nouveau ou supprimé : la page va se recharger.',
+          },
+          { status: 409, statusText: 'Conflict' },
+        );
+        http
+          .expectOne('/api/plannings')
+          .flush(vue({ ...rtAvec, planning: { ...rtAvec.planning!, soutenances: [] } }));
+        await rafraichir(fixture);
+
+        expect(focalise().id).toBe('titre-2');
+        expect(focalise().getAttribute('tabindex')).toBe('-1');
+      });
+
+      it('ne déplace pas le focus après un dépôt à la souris', async () => {
+        const { fixture } = await creer(vue(rtAvec), true);
+        const grille = fixture.debugElement.query(By.directive(GrillePlanning));
+        (grille.componentInstance as GrillePlanning).deposer.emit({
+          soutenance,
+          creneauId: 102,
+          salleId: 11,
+        });
+        http.expectOne({ method: 'PUT' }).flush(deplacee);
+        await rafraichir(fixture);
+
+        expect(focalise().getAttribute('data-soutenance')).toBeNull();
+      });
+    });
   });
 });
