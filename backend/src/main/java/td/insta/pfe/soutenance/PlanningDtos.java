@@ -49,8 +49,16 @@ public final class PlanningDtos {
     public record NonPlaceeVue(ProjetVue projet, String motif) {
     }
 
+    /**
+     * Contraintes souples du planning (US-42), avant pondération, et leur total pondéré (H-20) : plus
+     * il est bas, mieux c'est. Absent pour un planning généré avant l'US-42.
+     */
+    public record Qualite(long equilibre, long trous, long specialite, long salles, long total) {
+    }
+
+    /** @param dureeMs durée de toute la génération : lecture, calcul et enregistrement */
     public record PlanningVue(Algorithme algorithme, String decideur, Instant dateGeneration, long dureeMs,
-            List<SoutenanceVue> soutenances, List<NonPlaceeVue> nonPlacees) {
+            Qualite qualite, List<SoutenanceVue> soutenances, List<NonPlaceeVue> nonPlacees) {
     }
 
     /**
@@ -63,7 +71,13 @@ public final class PlanningDtos {
             PlanningVue planning) {
     }
 
-    public record Plannings(String annee, int sallesActives, List<PlanningFiliere> filieres) {
+    /**
+     * @param calculEnCours un calcul de planning est en cours, pour cette filière ou une autre (US-42)
+     * @param filiereEnCalcul code de la filière en cours de calcul, si elle fait partie du périmètre
+     *        de l'appelant ; {@code null} sinon
+     */
+    public record Plannings(String annee, int sallesActives, List<PlanningFiliere> filieres, boolean calculEnCours,
+            String filiereEnCalcul) {
     }
 
     static String nom(Utilisateur u) {

@@ -1,6 +1,10 @@
 package td.insta.pfe.soutenance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
@@ -28,6 +32,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -58,7 +63,8 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
 
 /**
  * US-41 : le responsable de filière génère le planning avec l'algorithme glouton ; les contraintes
- * dures C-01 à C-06 sont respectées, y compris entre filières.
+ * dures C-01 à C-06 sont respectées, y compris entre filières. US-42 : ou avec Timefold, un seul
+ * calcul à la fois pour tout l'INSTA.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -109,6 +115,12 @@ class PlanningControllerTest {
 
     @Autowired
     private JdbcTemplate jdbc;
+
+    @Autowired
+    private VerrouPlanning verrou;
+
+    @MockitoSpyBean
+    private SolveurTimefold timefold;
 
     @Autowired
     private EntityManager em;
@@ -303,6 +315,104 @@ class PlanningControllerTest {
     }
 
     @Test
+    void genereAvecTimefoldEtEnregistreLaQualiteEtLaDureeTotale() throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        disponibles(hawa, ali, moussa, idriss);
+        projet(rt, hawa, "Supervision réseau");
+        projet(rt, ali, "Messagerie sécurisée");
+
+        generer(rt, Algorithme.TIMEFOLD, false)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.planning.algorithme").value("TIMEFOLD"))
+                .andExpect(jsonPath("$.planning.soutenances", hasSize(2)))
+                .andExpect(jsonPath("$.planning.qualite.total").isNumber())
+                .andExpect(jsonPath("$.planning.qualite.equilibre").isNumber());
+        assertThat(verrou.enCours()).isEmpty();
+    }
+
+    @Test
+    void leGloutonEnregistreAussiLaQualiteDuPlanning() throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        disponibles(hawa, ali, moussa, idriss);
+        projet(rt, hawa, "Supervision réseau");
+
+        generer(rt, false)
+                .andExpect(jsonPath("$.planning.qualite.specialite").value(2))
+                .andExpect(jsonPath("$.planning.qualite.total").isNumber());
+    }
+
+    @Test
+    void unSecondCalculPendantLePremierEstRefuseSansNommerUneFiliereHorsPerimetre() throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        disponibles(hawa, ali, moussa, idriss);
+        projet(rt, hawa, "Supervision réseau");
+        VerrouPlanning.Calcul autre = new VerrouPlanning.Calcul(gl.getId(), "GL");
+        assertThat(verrou.prendre(autre)).isTrue();
+        try {
+            generer(rt, false)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value(
+                            "Un autre calcul de planning est en cours : attendez qu'il se termine (moins de 30 s)."));
+            mockMvc.perform(get("/api/plannings").with(role(responsable)))
+                    .andExpect(jsonPath("$.calculEnCours").value(true))
+                    .andExpect(jsonPath("$.filiereEnCalcul").value(nullValue()));
+            mockMvc.perform(get("/api/plannings").with(role(admin)))
+                    .andExpect(jsonPath("$.filiereEnCalcul").value("GL"));
+            generer(gl, false)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value("Un calcul de planning est déjà en cours pour la filière"
+                            + " GL : attendez qu'il se termine (moins de 30 s)."));
+        } finally {
+            verrou.rendre(autre);
+        }
+        generer(rt, false).andExpect(status().isOk());
+        mockMvc.perform(get("/api/plannings").with(role(responsable)))
+                .andExpect(jsonPath("$.calculEnCours").value(false));
+    }
+
+    @Test
+    void leVerrouEstRenduMemeQuandLeCalculEchoue() throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        disponibles(hawa, ali, moussa, idriss);
+        projet(rt, hawa, "Supervision réseau");
+        doThrow(new IllegalStateException("Panne simulée du solveur")).when(timefold).resoudre(any());
+
+        assertThatThrownBy(() -> generer(rt, Algorithme.TIMEFOLD, false))
+                .hasRootCauseMessage("Panne simulée du solveur");
+
+        assertThat(verrou.enCours()).isEmpty();
+        generer(rt, false).andExpect(status().isOk());
+    }
+
+    @Test
+    void unProjetAbandonnePendantLeCalculObligeARelancer() throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        disponibles(hawa, ali, moussa, idriss);
+        projet(rt, hawa, "Supervision réseau");
+        Projet abandonne = projet(rt, ali, "Messagerie interne");
+        em.flush();
+        doAnswer(appel -> {
+            jdbc.update("update projet set etat = 'ABANDONNE' where id = ?", abandonne.getId());
+            em.clear();
+            return appel.callRealMethod();
+        }).when(timefold).resoudre(any());
+
+        generer(rt, Algorithme.TIMEFOLD, false)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(
+                        "La période, les projets ou les salles de RT ont changé pendant le calcul : relancez la génération."));
+
+        assertThat(verrou.enCours()).isEmpty();
+    }
+
+    @Test
+    void leVerrouEstRenduApresUnRefus() throws Exception {
+        generer(rt, Algorithme.TIMEFOLD, false).andExpect(status().isConflict());
+
+        assertThat(verrou.enCours()).isEmpty();
+    }
+
+    @Test
     void horsDeSonPerimetreOuSansLeBonRoleLAccesEstRefuse() throws Exception {
         mockMvc.perform(post("/api/plannings/generer").with(role(responsable))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -355,10 +465,14 @@ class PlanningControllerTest {
     }
 
     private ResultActions generer(Filiere f, boolean remplacer) throws Exception {
+        return generer(f, Algorithme.GLOUTON, remplacer);
+    }
+
+    private ResultActions generer(Filiere f, Algorithme algorithme, boolean remplacer) throws Exception {
         return mockMvc.perform(post("/api/plannings/generer").with(role(f == rt ? responsable : admin))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"filiereId\":" + f.getId() + ",\"algorithme\":\"GLOUTON\",\"remplacer\":" + remplacer
-                        + "}"));
+                .content("{\"filiereId\":" + f.getId() + ",\"algorithme\":\"" + algorithme + "\",\"remplacer\":"
+                        + remplacer + "}"));
     }
 
     private static RequestPostProcessor role(Utilisateur u) {

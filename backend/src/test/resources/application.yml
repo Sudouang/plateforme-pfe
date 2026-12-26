@@ -41,3 +41,6 @@ app:
   jwt:
     secret: secret-de-test-uniquement-pour-les-tests-0123456789
   url-publique: http://pfe.test
+  planning:          # calcul de Timefold court dans les tests d'intégration
+    limite-secondes: 3
+    sans-amelioration-secondes: 1

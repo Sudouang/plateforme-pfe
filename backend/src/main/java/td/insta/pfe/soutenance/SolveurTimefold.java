@@ -55,12 +55,12 @@ public class SolveurTimefold implements StrategiePlanification {
     private final long graine;
 
     public SolveurTimefold(AlgorithmeGlouton glouton, VerificateurContraintes verificateur,
-            @Value("${pfe.planning.poids.equilibre:1}") int equilibre, @Value("${pfe.planning.poids.trous:2}") int trous,
-            @Value("${pfe.planning.poids.specialite:4}") int specialite,
-            @Value("${pfe.planning.poids.salles:1}") int salles,
-            @Value("${pfe.planning.limite-secondes:25}") long limite,
-            @Value("${pfe.planning.sans-amelioration-secondes:10}") long sansAmelioration,
-            @Value("${pfe.planning.graine:42}") long graine) {
+            @Value("${app.planning.poids.equilibre:1}") int equilibre, @Value("${pfe.planning.poids.trous:2}") int trous,
+            @Value("${app.planning.poids.specialite:4}") int specialite,
+            @Value("${app.planning.poids.salles:1}") int salles,
+            @Value("${app.planning.limite-secondes:25}") long limite,
+            @Value("${app.planning.sans-amelioration-secondes:10}") long sansAmelioration,
+            @Value("${app.planning.graine:42}") long graine) {
         this.glouton = glouton;
         this.verificateur = verificateur;
         this.poids = new Poids(equilibre, trous, specialite, salles);
@@ -129,11 +129,16 @@ public class SolveurTimefold implements StrategiePlanification {
      * vérifier que le solveur et {@link ScoreSouple} notent de la même façon.
      */
     HardMediumSoftScore score(ProblemePlanning probleme, ResultatPlanning resultat) {
-        PlanningSolveur solution = new Modele(probleme, resultat).solution;
+        PlanningSolveur solution = modele(probleme, resultat);
         SolverConfig config = configuration().withTerminationConfig(new TerminationConfig().withMoveCountLimit(0L));
         SolutionManager<PlanningSolveur, HardMediumSoftScore> gestionnaire = SolutionManager
                 .create(SolverFactory.<PlanningSolveur>create(config));
         return gestionnaire.update(solution);
+    }
+
+    /** Le modèle de Timefold d'un résultat : sert aussi à tester chaque contrainte à part. */
+    PlanningSolveur modele(ProblemePlanning probleme, ResultatPlanning resultat) {
+        return new Modele(probleme, resultat).solution;
     }
 
     /** Passage du problème au modèle de Timefold, puis retour. */
