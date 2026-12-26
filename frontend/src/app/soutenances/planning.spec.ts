@@ -612,12 +612,15 @@ describe('Planning', () => {
 
     it('n’envoie rien si le dialogue est annulé ou si la place ne change pas', async () => {
       const { el } = await creer(vue(rtAvec));
-      choisir(undefined);
+      const annule = choisir(undefined);
       bouton(el, 'Déplacer la soutenance « Portail client »').click();
       vi.restoreAllMocks();
-      choisir({ creneauId: 101, salleId: 11 });
+      const memePlace = choisir({ creneauId: 101, salleId: 11 });
       bouton(el, 'Déplacer la soutenance « Portail client »').click();
-      http.expectNone({ method: 'PUT' });
+
+      expect(annule).toHaveBeenCalledTimes(1);
+      expect(memePlace).toHaveBeenCalledTimes(1);
+      expect(http.match({ method: 'PUT' })).toEqual([]);
     });
 
     it('affiche la raison d’un refus du serveur', async () => {
@@ -641,14 +644,12 @@ describe('Planning', () => {
       const { fixture, el } = await creer(vue(rtAvec));
       choisir({ creneauId: 102, salleId: 12 });
       bouton(el, 'Déplacer la soutenance « Portail client »').click();
-      http
-        .expectOne({ method: 'PUT' })
-        .flush(
-          {
-            detail: 'Déplacement refusé : C-04 : la salle 12 accueille deux soutenances à la fois.',
-          },
-          { status: 409, statusText: 'Conflict' },
-        );
+      http.expectOne({ method: 'PUT' }).flush(
+        {
+          detail: 'Déplacement refusé : C-04 : la salle 12 accueille deux soutenances à la fois.',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
       await rafraichir(fixture);
 
       expect(el.querySelector('section.bloc [role=alert]')!.textContent!.trim()).toMatch(
