@@ -12,6 +12,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,6 +62,8 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
 @Service
 @Transactional
 public class PlanningService {
+
+    private static final Logger JOURNAL = LoggerFactory.getLogger(PlanningService.class);
 
     private final PlanningRepository plannings;
     private final SoutenanceRepository soutenances;
@@ -130,9 +134,17 @@ public class PlanningService {
         }
         try {
             Preparation preparation = transaction.execute(t -> preparer(utilisateurId, filiere.getId(), demande));
-            StrategiePlanification strategie = demande.algorithme() == Algorithme.TIMEFOLD ? timefold : glouton;
-            ResultatPlanning resultat = strategie.resoudre(preparation.probleme());
-            return transaction.execute(t -> enregistrer(utilisateurId, demande, preparation, resultat, debut));
+            long lu = System.nanoTime();
+            ResultatPlanning resultat = demande.algorithme() == Algorithme.TIMEFOLD
+                    ? timefold.resoudreDepuis(preparation.probleme(), debut)
+                    : glouton.resoudre(preparation.probleme());
+            long calcule = System.nanoTime();
+            PlanningFiliere vue = transaction.execute(t -> enregistrer(utilisateurId, demande, preparation,
+                    resultat, debut));
+            JOURNAL.info("Planning de {} ({}) : lecture {} ms, calcul {} ms, enregistrement {} ms.", filiere.getCode(),
+                    demande.algorithme(), (lu - debut) / 1_000_000, (calcule - lu) / 1_000_000,
+                    (System.nanoTime() - calcule) / 1_000_000);
+            return vue;
         } finally {
             verrou.rendre(calcul);
         }

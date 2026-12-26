@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 
 import ai.timefold.solver.core.api.score.HardMediumSoftScore;
 import ai.timefold.solver.core.api.solver.SolutionManager;
+import ai.timefold.solver.core.api.solver.SolverConfigOverride;
 import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.config.solver.EnvironmentMode;
 import ai.timefold.solver.core.config.solver.SolverConfig;
@@ -53,9 +54,11 @@ public class SolveurTimefold implements StrategiePlanification {
     private final Duration limite;
     private final Duration sansAmelioration;
     private final long graine;
+    /** Construite une seule fois (génération de classes, environ 1 s) : chaque calcul n'en bâtit qu'un solveur. */
+    private SolverFactory<PlanningSolveur> usine;
 
     public SolveurTimefold(AlgorithmeGlouton glouton, VerificateurContraintes verificateur,
-            @Value("${app.planning.poids.equilibre:1}") int equilibre, @Value("${pfe.planning.poids.trous:2}") int trous,
+            @Value("${app.planning.poids.equilibre:1}") int equilibre, @Value("${app.planning.poids.trous:2}") int trous,
             @Value("${app.planning.poids.specialite:4}") int specialite,
             @Value("${app.planning.poids.salles:1}") int salles,
             @Value("${app.planning.limite-secondes:25}") long limite,
@@ -79,7 +82,15 @@ public class SolveurTimefold implements StrategiePlanification {
      */
     @Override
     public ResultatPlanning resoudre(ProblemePlanning probleme) {
-        long debut = System.nanoTime();
+        return resoudreDepuis(probleme, System.nanoTime());
+    }
+
+    /**
+     * Comme {@link #resoudre(ProblemePlanning)}, mais les 25 s comptent depuis {@code debut}
+     * ({@link System#nanoTime()}) : le service y inclut la lecture du problème, pour que toute la
+     * génération tienne en moins de 30 s avec l'enregistrement.
+     */
+    public ResultatPlanning resoudreDepuis(ProblemePlanning probleme, long debut) {
         return resoudre(probleme, debut, () -> {
             long reste = limite.toMillis() - (System.nanoTime() - debut) / 1_000_000;
             return new TerminationConfig().withMillisecondsSpentLimit(Math.max(0, reste))
@@ -98,8 +109,11 @@ public class SolveurTimefold implements StrategiePlanification {
             return depart;
         }
         Modele modele = new Modele(probleme, depart);
-        SolverConfig config = configuration().withTerminationConfig(arret.get());
-        PlanningSolveur meilleur = SolverFactory.<PlanningSolveur>create(config).buildSolver().solve(modele.solution);
+        SolverFactory<PlanningSolveur> fabrique = usine();
+        // Le temps restant est calculé au dernier moment : le solveur compte le sien depuis solve().
+        PlanningSolveur meilleur = fabrique
+                .buildSolver(new SolverConfigOverride().withTerminationConfig(arret.get()))
+                .solve(modele.solution);
         long duree = (System.nanoTime() - debut) / 1_000_000;
         ResultatPlanning resultat = modele.resultat(meilleur, depart, duree);
         return retenir(probleme, resultat, depart, meilleur.getScore());
@@ -118,10 +132,13 @@ public class SolveurTimefold implements StrategiePlanification {
         return resultat;
     }
 
-    private SolverConfig configuration() {
-        return new SolverConfig().withSolutionClass(PlanningSolveur.class).withEntityClasses(SoutenanceSolveur.class)
-                .withConstraintProviderClass(ContraintesPlanning.class).withEnvironmentMode(EnvironmentMode.NO_ASSERT)
-                .withRandomSeed(graine);
+    private synchronized SolverFactory<PlanningSolveur> usine() {
+        if (usine == null) {
+            usine = SolverFactory.create(new SolverConfig().withSolutionClass(PlanningSolveur.class)
+                    .withEntityClasses(SoutenanceSolveur.class).withConstraintProviderClass(ContraintesPlanning.class)
+                    .withEnvironmentMode(EnvironmentMode.NO_ASSERT).withRandomSeed(graine));
+        }
+        return usine;
     }
 
     /**
@@ -129,11 +146,8 @@ public class SolveurTimefold implements StrategiePlanification {
      * vérifier que le solveur et {@link ScoreSouple} notent de la même façon.
      */
     HardMediumSoftScore score(ProblemePlanning probleme, ResultatPlanning resultat) {
-        PlanningSolveur solution = modele(probleme, resultat);
-        SolverConfig config = configuration().withTerminationConfig(new TerminationConfig().withMoveCountLimit(0L));
-        SolutionManager<PlanningSolveur, HardMediumSoftScore> gestionnaire = SolutionManager
-                .create(SolverFactory.<PlanningSolveur>create(config));
-        return gestionnaire.update(solution);
+        SolutionManager<PlanningSolveur, HardMediumSoftScore> gestionnaire = SolutionManager.create(usine());
+        return gestionnaire.update(modele(probleme, resultat));
     }
 
     /** Le modèle de Timefold d'un résultat : sert aussi à tester chaque contrainte à part. */

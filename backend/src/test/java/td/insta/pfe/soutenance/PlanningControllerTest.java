@@ -3,6 +3,7 @@ package td.insta.pfe.soutenance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.hamcrest.Matchers.contains;
@@ -21,11 +22,15 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.TemporalAdjusters;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -375,7 +380,7 @@ class PlanningControllerTest {
         definirPeriode(rt, 45, "08:00", "09:30", false);
         disponibles(hawa, ali, moussa, idriss);
         projet(rt, hawa, "Supervision réseau");
-        doThrow(new IllegalStateException("Panne simulée du solveur")).when(timefold).resoudre(any());
+        doThrow(new IllegalStateException("Panne simulée du solveur")).when(timefold).resoudreDepuis(any(), anyLong());
 
         assertThatThrownBy(() -> generer(rt, Algorithme.TIMEFOLD, false))
                 .hasRootCauseMessage("Panne simulée du solveur");
@@ -395,7 +400,7 @@ class PlanningControllerTest {
             jdbc.update("update projet set etat = 'ABANDONNE' where id = ?", abandonne.getId());
             em.clear();
             return appel.callRealMethod();
-        }).when(timefold).resoudre(any());
+        }).when(timefold).resoudreDepuis(any(), anyLong());
 
         generer(rt, Algorithme.TIMEFOLD, false)
                 .andExpect(status().isConflict())
@@ -410,6 +415,48 @@ class PlanningControllerTest {
         generer(rt, Algorithme.TIMEFOLD, false).andExpect(status().isConflict());
 
         assertThat(verrou.enCours()).isEmpty();
+    }
+
+    /**
+     * Mesure locale de l'US-42 (pas dans la CI) : durée totale de la génération de 100 soutenances
+     * avec Timefold, lecture, calcul et enregistrement compris, vue du client.
+     * {@code ./mvnw test -Dtest='PlanningControllerTest#dureeTotalePour100Soutenances' -Dmesures=true
+     * -Dapp.planning.limite-secondes=25 -Dapp.planning.sans-amelioration-secondes=10}
+     */
+    @Test
+    @EnabledIfSystemProperty(named = "mesures", matches = "true")
+    void dureeTotalePour100Soutenances() throws Exception {
+        periodes.definir(admin.getId(), rt.getId(), new DemandePeriode(lundi, lundi.plusDays(4),
+                LocalTime.of(8, 0), LocalTime.of(17, 0), 45, SEMAINE, LocalTime.of(12, 0), LocalTime.of(13, 0),
+                false));
+        salles.save(new Salle("Salle C", 30, null));
+        salles.save(new Salle("Amphithéâtre", 120, null));
+        List<Utilisateur> enseignants = new ArrayList<>(List.of(hawa, ali, moussa, idriss));
+        for (int i = 1; i <= 8; i++) {
+            enseignants.add(enseignant("Fictif" + i, "Enseignant"));
+        }
+        for (Utilisateur u : enseignants) {
+            for (int jour = 0; jour < 5; jour++) {
+                disponibilites.save(new Disponibilite(u, annee, new Plage(lundi.plusDays(jour), LocalTime.of(8, 0),
+                        LocalTime.of(17, 0))));
+            }
+        }
+        for (int i = 0; i < 100; i++) {
+            projet(rt, enseignants.get(i % enseignants.size()), "Sujet fictif " + i);
+        }
+        em.flush();
+        em.clear();
+
+        long debut = System.nanoTime();
+        generer(rt, Algorithme.TIMEFOLD, false).andExpect(status().isOk())
+                .andExpect(jsonPath("$.planning.soutenances", hasSize(100)));
+        long duree = (System.nanoTime() - debut) / 1_000_000;
+
+        Path csv = Path.of("target", "mesures", "duree-totale.csv");
+        Files.createDirectories(csv.getParent());
+        Files.writeString(csv, "soutenances;algorithme;duree_totale_ms\n100;Timefold;" + duree + "\n");
+        System.out.println("Durée totale pour 100 soutenances : " + duree + " ms");
+        assertThat(duree).isLessThan(30_000);
     }
 
     @Test

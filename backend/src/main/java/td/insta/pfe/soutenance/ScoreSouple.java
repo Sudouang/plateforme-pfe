@@ -35,7 +35,7 @@ public final class ScoreSouple {
 
     /**
      * Poids des contraintes souples (H-20, choix de l'étudiant, à confirmer auprès de l'INSTA).
-     * Réglables par {@code pfe.planning.poids.*}.
+     * Réglables par {@code app.planning.poids.*}.
      */
     public record Poids(int equilibre, int trous, int specialite, int salles) {
 
