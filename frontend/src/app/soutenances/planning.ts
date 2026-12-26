@@ -10,6 +10,7 @@ import { MatRadioModule } from '@angular/material/radio';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
+import { AuthService } from '../core/auth/auth.service';
 import { Chargement } from '../commun/chargement';
 import { Confirmation } from '../commun/confirmation';
 import { EnTeteCarte } from '../commun/en-tete-carte';
@@ -17,9 +18,11 @@ import { EtatVide } from '../commun/etat-vide';
 import { hhmm } from './disponibilites';
 import { DonneesJuresDialog, JuresDialog } from './jures-dialog';
 import { JuresFiliere } from './jures.api';
+import { CAUSES, Conseil, conseils, trier } from './non-placees';
 import {
   Algorithme,
   ALGORITHMES,
+  NonPlaceeVue,
   PlanningApi,
   PlanningFiliere,
   Plannings,
@@ -45,6 +48,9 @@ export const ATTENTE_MS = 2000;
  * US-75 : le bouton « Jurés autorisés » ouvre la liste des jurés de la filière ; tant qu'elle n'est
  * pas enregistrée, la génération est refusée, et un brouillon généré avant un changement de la
  * liste est signalé « à régénérer ».
+ *
+ * US-43 : chaque soutenance non placée affiche sa cause en texte, le constat établi après le calcul
+ * et « que faire », avec un lien seulement vers une page à laquelle l'utilisateur a droit.
  */
 @Component({
   selector: 'app-planning',
@@ -69,6 +75,7 @@ export class Planning implements OnInit {
   private readonly notification = inject(MatSnackBar);
   private readonly annonceur = inject(LiveAnnouncer);
   private readonly dialogue = inject(MatDialog);
+  private readonly estAdmin = inject(AuthService).aLeRole('ADMINISTRATEUR');
   private chrono: ReturnType<typeof setInterval> | undefined;
   private attente: ReturnType<typeof setTimeout> | undefined;
 
@@ -82,6 +89,8 @@ export class Planning implements OnInit {
   protected readonly roles = ROLES_JURY;
   protected readonly algorithmes = ALGORITHMES;
   protected readonly hhmm = hhmm;
+  protected readonly causes = CAUSES;
+  protected readonly trier = trier;
   protected readonly limite = LIMITE_SECONDES;
   protected readonly algorithme = signal<Algorithme>('TIMEFOLD');
   /** Algorithme du calcul lancé depuis cette page. */
@@ -116,6 +125,11 @@ export class Planning implements OnInit {
     return ms < 1000
       ? `${ms} ms`
       : `${(ms / 1000).toLocaleString('fr', { maximumFractionDigits: 1 })} s`;
+  }
+
+  /** « Que faire » pour une soutenance non placée de la filière (US-43). */
+  protected conseils(n: NonPlaceeVue, f: PlanningFiliere): Conseil[] {
+    return conseils(n, f.code, this.estAdmin);
   }
 
   protected avancement(): number {

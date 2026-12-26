@@ -191,11 +191,49 @@
               {{ p.nonPlacees.length }} soutenance{{ p.nonPlacees.length > 1 ? 's' : '' }} non
               placée{{ p.nonPlacees.length > 1 ? 's' : '' }}
             </h3>
-            <ul>
-              @for (n of p.nonPlacees; track $index) {
+            <p class="rappel">
+              Constat établi lors de la génération. Après de nouvelles disponibilités, de nouveaux
+              jurés autorisés ou une nouvelle salle, générez à nouveau le brouillon pour en tenir
+              compte.
+            </p>
+            <ul class="liste-non-placees">
+              @for (n of trier(p.nonPlacees); track $index) {
                 <li>
-                  <strong>{{ n.projet.sujet }}</strong> ({{ n.projet.etudiants.join(', ') }}) :
-                  {{ n.motif }}
+                  <p class="projet-non-place">
+                    <strong>{{ n.projet.sujet }}</strong> ({{ n.projet.etudiants.join(', ') }}) ·
+                    encadrant {{ n.projet.encadrant }}
+                  </p>
+                  @if (n.cause; as cause) {
+                    <p class="cause">
+                      <mat-icon aria-hidden="true">{{ causes[cause].icone }}</mat-icon>
+                      <strong>{{ causes[cause].libelle }}</strong>
+                    </p>
+                  }
+                  <p class="constat">{{ n.motif }}</p>
+                  @let liste = conseils(n, f);
+                  @if (liste.length > 0) {
+                    <p class="que-faire"><strong>Que faire :</strong></p>
+                    <ul class="conseils">
+                      @for (c of liste; track $index) {
+                        <li>
+                          {{ c.texte }}
+                          @if (c.lien; as lien) {
+                            <a [routerLink]="lien.route">{{ lien.libelle }}</a>
+                          }
+                          @if (c.jures) {
+                            <button
+                              mat-button
+                              type="button"
+                              (click)="choisirJures(f)"
+                              [disabled]="enCours() !== null"
+                            >
+                              Jurés autorisés de {{ f.code }}
+                            </button>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  }
                 </li>
               }
             </ul>
