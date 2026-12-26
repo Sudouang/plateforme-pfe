@@ -1,0 +1,57 @@
+.intro {
+  margin: 0 0 4px;
+}
+
+.etat {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0 4px;
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.places {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.creneau {
+  margin: 0;
+  padding: 4px 12px 8px;
+  border: 1px solid var(--pfe-neutre-fond);
+  border-radius: 8px;
+
+  legend {
+    padding: 0 4px;
+    font-weight: 500;
+  }
+}
+
+.case + .case {
+  margin-top: 2px;
+}
+
+.statut {
+  color: var(--pfe-texte-secondaire);
+}
+
+.raison {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 4px 40px;
+  font-size: 13px;
+  color: var(--pfe-danger);
+
+  mat-icon {
+    flex: none;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}

@@ -1,4 +1,5 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -7,9 +8,12 @@ import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { By } from '@angular/platform-browser';
 import { of } from 'rxjs';
 import { Confirmation } from '../commun/confirmation';
 import { Session } from '../core/auth/auth.service';
+import { GrillePlanning } from './grille-planning';
 import { JuresFiliere } from './jures.api';
 import { Planning } from './planning';
 import { NonPlaceeVue, PlanningFiliere, Plannings } from './planning.api';
@@ -54,6 +58,9 @@ const rtAvec: PlanningFiliere = {
           { role: 'RAPPORTEUR', nom: 'Moussa Abakar' },
           { role: 'EXAMINATEUR', nom: 'Idriss Saleh' },
         ],
+        creneauId: 101,
+        salleId: 11,
+        deplacee: false,
       },
     ],
     nonPlacees: [
@@ -73,6 +80,18 @@ const rtAvec: PlanningFiliere = {
         repartition: [{ blocage: 'ENCADRANT_INDISPONIBLE', creneaux: 40 }],
         vousEtesEncadrant: false,
       },
+    ],
+    id: 50,
+    version: 3,
+    ajustements: 0,
+    dernierAjustement: null,
+    creneaux: [
+      { id: 101, date: '2027-06-14', heureDebut: '08:00:00', heureFin: '08:45:00' },
+      { id: 102, date: '2027-06-14', heureDebut: '08:45:00', heureFin: '09:30:00' },
+    ],
+    salles: [
+      { id: 11, nom: 'Salle A' },
+      { id: 12, nom: 'Salle B' },
     ],
   },
 };
@@ -98,8 +117,11 @@ const vue = (...filieres: PlanningFiliere[]): Plannings => ({
 describe('Planning', () => {
   let http: HttpTestingController;
 
-  /** Sans attendre la stabilité : utilisable avec de faux minuteurs. */
-  function creerTout(v: Plannings) {
+  /**
+   * Sans attendre la stabilité : utilisable avec de faux minuteurs. large : écran d'au moins 960 px,
+   * où la grille de glisser-déposer s'affiche (US-44).
+   */
+  function creerTout(v: Plannings, large = false) {
     TestBed.configureTestingModule({
       imports: [Planning],
       providers: [
@@ -107,6 +129,10 @@ describe('Planning', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: LOCALE_ID, useValue: 'fr' },
+        {
+          provide: BreakpointObserver,
+          useValue: { observe: () => of({ matches: large, breakpoints: {} }) },
+        },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -117,8 +143,8 @@ describe('Planning', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  async function creer(v: Plannings) {
-    const cree = creerTout(v);
+  async function creer(v: Plannings, large = false) {
+    const cree = creerTout(v, large);
     await cree.fixture.whenStable();
     cree.fixture.detectChanges();
     return cree;
@@ -526,5 +552,174 @@ describe('Planning', () => {
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('[role=alert]')!.textContent,
     ).toContain('Aucune année universitaire');
+  });
+  describe('déplacement d’une soutenance (US-44)', () => {
+    const soutenance = rtAvec.planning!.soutenances[0];
+    const deplacee: PlanningFiliere = {
+      ...rtAvec,
+      planning: {
+        ...rtAvec.planning!,
+        version: 4,
+        ajustements: 1,
+        dernierAjustement: { auteur: 'Brahim Oumar', date: '2026-12-26T21:05:00Z' },
+        soutenances: [
+          {
+            ...soutenance,
+            creneauId: 102,
+            salleId: 12,
+            heureDebut: '08:45:00',
+            heureFin: '09:30:00',
+            salle: 'Salle B',
+            deplacee: true,
+          },
+        ],
+      },
+    };
+
+    const choisir = (place: { creneauId: number; salleId: number } | undefined) =>
+      vi
+        .spyOn(TestBed.inject(MatDialog), 'open')
+        .mockReturnValue({ afterClosed: () => of(place) } as never);
+
+    async function rafraichir(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    it('déplace par le dialogue, avec la version affichée, et signale le déplacement', async () => {
+      const { fixture, el } = await creer(vue(rtAvec));
+      const ouvrir = choisir({ creneauId: 102, salleId: 12 });
+      const notification = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      bouton(el, 'Déplacer la soutenance « Portail client »').click();
+
+      expect(ouvrir.mock.calls[0][1]!.data).toEqual({ planningId: 50, code: 'RT', soutenance });
+      const req = http.expectOne({ method: 'PUT', url: '/api/plannings/50/soutenances/7/place' });
+      expect(req.request.body).toEqual({ creneauId: 102, salleId: 12, version: 3 });
+      req.flush(deplacee);
+      await rafraichir(fixture);
+
+      const texte = '« Portail client » déplacée au lundi 14 juin à 08:45, Salle B.';
+      expect(notification.mock.calls[0][0]).toBe(texte);
+      expect(annonce).toHaveBeenCalledWith(texte);
+      expect(el.querySelector('tbody tr')!.textContent).toContain('Déplacée à la main');
+      expect(el.querySelector('.ajustements')!.textContent).toContain(
+        '1 déplacement fait à la main depuis la génération ; le dernier par Brahim Oumar',
+      );
+      // Le constat des non placées date d'avant le déplacement : c'est dit.
+      expect(el.querySelector('.rappel')!.textContent).toContain("n'est pas recalculé");
+    });
+
+    it('n’envoie rien si le dialogue est annulé ou si la place ne change pas', async () => {
+      const { el } = await creer(vue(rtAvec));
+      choisir(undefined);
+      bouton(el, 'Déplacer la soutenance « Portail client »').click();
+      vi.restoreAllMocks();
+      choisir({ creneauId: 101, salleId: 11 });
+      bouton(el, 'Déplacer la soutenance « Portail client »').click();
+      http.expectNone({ method: 'PUT' });
+    });
+
+    it('affiche la raison d’un refus du serveur', async () => {
+      const { fixture, el } = await creer(vue(rtAvec));
+      choisir({ creneauId: 102, salleId: 12 });
+      bouton(el, 'Déplacer la soutenance « Portail client »').click();
+      http
+        .expectOne({ method: 'PUT' })
+        .flush(
+          { detail: 'Salle prise par une autre filière à cette heure.' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await rafraichir(fixture);
+
+      expect(el.querySelector('section.bloc [role=alert]')!.textContent).toContain(
+        'Déplacement refusé. Salle prise par une autre filière à cette heure.',
+      );
+    });
+
+    it('ne double pas « Déplacement refusé » quand le serveur le dit déjà', async () => {
+      const { fixture, el } = await creer(vue(rtAvec));
+      choisir({ creneauId: 102, salleId: 12 });
+      bouton(el, 'Déplacer la soutenance « Portail client »').click();
+      http
+        .expectOne({ method: 'PUT' })
+        .flush(
+          {
+            detail: 'Déplacement refusé : C-04 : la salle 12 accueille deux soutenances à la fois.',
+          },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await rafraichir(fixture);
+
+      expect(el.querySelector('section.bloc [role=alert]')!.textContent!.trim()).toMatch(
+        /^Déplacement refusé : C-04/,
+      );
+    });
+
+    it('relit le planning quand il a changé ailleurs entre-temps', async () => {
+      const { fixture } = await creer(vue(rtAvec));
+      const notification = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      choisir({ creneauId: 102, salleId: 12 });
+      bouton(fixture.nativeElement, 'Déplacer la soutenance « Portail client »').click();
+      const message =
+        'Le planning de RT a changé depuis votre affichage (dernier déplacement par Brahim Oumar ' +
+        'à 21 h 05) : la page va se recharger.';
+      http
+        .expectOne({ method: 'PUT' })
+        .flush({ detail: message }, { status: 409, statusText: 'Conflict' });
+
+      expect(notification.mock.calls[0][0]).toBe(message);
+      http.expectOne('/api/plannings').flush(vue(deplacee));
+      await rafraichir(fixture);
+      expect((fixture.nativeElement as HTMLElement).querySelector('[role=alert]')).toBeNull();
+    });
+
+    it('avertit que générer à nouveau efface les déplacements', async () => {
+      const { el } = await creer(vue(deplacee));
+      const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
+      bouton(el, 'Générer à nouveau le planning de RT').click();
+      expect(confirmation.mock.calls[0][0].message).toContain(
+        'Le déplacement fait à la main sera perdu. Continuer ?',
+      );
+
+      const deux = { ...deplacee, planning: { ...deplacee.planning!, ajustements: 2 } };
+      TestBed.resetTestingModule();
+      const autre = await creer(vue(deux));
+      bouton(autre.el, 'Générer à nouveau le planning de RT').click();
+      expect(confirmation.mock.calls[1][0].message).toContain(
+        'Les 2 déplacements faits à la main seront perdus.',
+      );
+    });
+
+    it('ne propose aucun déplacement pour un planning publié', async () => {
+      const publie: PlanningFiliere = {
+        ...rtAvec,
+        planning: {
+          ...rtAvec.planning!,
+          soutenances: [{ ...soutenance, statut: 'PLANIFIEE' }],
+        },
+      };
+      const { fixture, el } = await creer(vue(publie), true);
+      expect(bouton(el, 'Déplacer la soutenance « Portail client »')).toBeNull();
+      expect(fixture.debugElement.query(By.directive(GrillePlanning))).toBeNull();
+    });
+
+    it('montre la grille à partir de 960 px seulement et y traite le dépôt', async () => {
+      const etroit = await creer(vue(rtAvec));
+      expect(etroit.fixture.debugElement.query(By.directive(GrillePlanning))).toBeNull();
+
+      TestBed.resetTestingModule();
+      const { fixture } = await creer(vue(rtAvec), true);
+      const grille = fixture.debugElement.query(By.directive(GrillePlanning));
+      expect(grille).not.toBeNull();
+      (grille.componentInstance as GrillePlanning).deposer.emit({
+        soutenance,
+        creneauId: 102,
+        salleId: 11,
+      });
+      const req = http.expectOne({ method: 'PUT', url: '/api/plannings/50/soutenances/7/place' });
+      expect(req.request.body).toEqual({ creneauId: 102, salleId: 11, version: 3 });
+      req.flush(deplacee);
+    });
   });
 });

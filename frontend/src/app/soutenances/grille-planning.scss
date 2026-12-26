@@ -1,0 +1,115 @@
+.defilement {
+  overflow-x: auto;
+  margin: 8px 16px 0;
+}
+
+.grille {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    border: 1px solid var(--pfe-neutre-fond);
+    padding: 4px 6px;
+    vertical-align: top;
+  }
+
+  thead th,
+  .jour th {
+    text-align: left;
+    background: var(--pfe-neutre-fond);
+  }
+
+  .heure {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+  }
+}
+
+.case {
+  position: relative;
+  min-width: 140px;
+  height: 56px;
+
+  &.possible {
+    background: var(--pfe-succes-fond);
+    outline: 2px solid var(--pfe-succes);
+    outline-offset: -2px;
+  }
+
+  &.refusee {
+    background: var(--pfe-danger-fond);
+  }
+
+  .marque {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+
+  &.possible .marque {
+    color: var(--pfe-succes);
+  }
+
+  &.refusee .marque {
+    color: var(--pfe-danger);
+  }
+}
+
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 6px;
+  border: 1px solid var(--pfe-marque);
+  border-radius: 6px;
+  background: var(--pfe-surface-carte);
+  cursor: grab;
+}
+
+.cdk-drag-preview.carte {
+  box-shadow: var(--pfe-ombre-carte);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.sujet {
+  font-weight: 500;
+}
+
+.secondaire {
+  color: var(--pfe-texte-secondaire);
+}
+
+.deplacee {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.etat-survol {
+  min-height: 20px;
+  margin: 4px 16px 8px;
+  font-size: 13px;
+}
+
+.invisible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

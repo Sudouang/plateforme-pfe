@@ -1,0 +1,79 @@
+<div class="defilement" cdkDropListGroup>
+  <table class="grille">
+    <caption class="invisible">
+      Grille des soutenances de
+      {{
+        code()
+      }}
+      : faites glisser une soutenance vers une autre case pour la déplacer.
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Créneau</th>
+        @for (sa of planning().salles; track sa.id) {
+          <th scope="col">{{ sa.nom }}</th>
+        }
+      </tr>
+    </thead>
+    @for (j of journees(); track j.date) {
+      <tbody>
+        <tr class="jour">
+          <th scope="colgroup" [attr.colspan]="planning().salles.length + 1">
+            {{ j.date | date: 'EEEE d MMMM' }}
+          </th>
+        </tr>
+        @for (c of j.creneaux; track c.id) {
+          <tr>
+            <th scope="row" class="heure">{{ hhmm(c.heureDebut) }} – {{ hhmm(c.heureFin) }}</th>
+            @for (sa of planning().salles; track sa.id) {
+              @let ici = soutenance(c.id, sa.id);
+              @let e = etat(c.id, sa.id);
+              <td
+                cdkDropList
+                cdkDropListSortingDisabled
+                [cdkDropListData]="{ creneauId: c.id, salleId: sa.id }"
+                (cdkDropListDropped)="deposerSur($event)"
+                (cdkDropListEntered)="entrer({ creneauId: c.id, salleId: sa.id })"
+                class="case"
+                [class.possible]="e === 'possible'"
+                [class.refusee]="e === 'refusee'"
+              >
+                @if (e === 'refusee') {
+                  <mat-icon class="marque" aria-hidden="true">block</mat-icon>
+                } @else if (e === 'possible') {
+                  <mat-icon class="marque" aria-hidden="true">check</mat-icon>
+                }
+                @if (ici) {
+                  <div
+                    class="carte"
+                    cdkDrag
+                    [cdkDragData]="ici"
+                    [cdkDragDisabled]="occupe()"
+                    (cdkDragStarted)="commencer($event)"
+                    (cdkDragEnded)="terminer()"
+                  >
+                    <span class="sujet">{{ ici.projet.sujet }}</span>
+                    <span class="secondaire">{{ ici.projet.encadrant }}</span>
+                    @if (ici.deplacee) {
+                      <span class="secondaire deplacee">
+                        <mat-icon aria-hidden="true">edit</mat-icon> déplacée à la main
+                      </span>
+                    }
+                  </div>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    }
+  </table>
+</div>
+<p class="etat-survol" aria-hidden="true">
+  @if (etatSurvol(); as texte) {
+    {{ texte }}
+  } @else {
+    Faites glisser une soutenance pour voir où elle peut aller. Au clavier, utilisez le bouton «
+    Déplacer » de la liste.
+  }
+</p>

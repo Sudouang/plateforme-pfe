@@ -1,6 +1,8 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -15,24 +17,32 @@ import { Chargement } from '../commun/chargement';
 import { Confirmation } from '../commun/confirmation';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
+import { map } from 'rxjs';
+import { DeplacerDialog, DonneesDeplacerDialog, NouvellePlace } from './deplacer-dialog';
 import { hhmm } from './disponibilites';
+import { DepotSoutenance, GrillePlanning } from './grille-planning';
 import { DonneesJuresDialog, JuresDialog } from './jures-dialog';
 import { JuresFiliere } from './jures.api';
 import { CAUSES, Conseil, conseils, trier } from './non-placees';
 import {
+  A_RECHARGER,
   Algorithme,
   ALGORITHMES,
   NonPlaceeVue,
   PlanningApi,
   PlanningFiliere,
   Plannings,
+  PlanningVue,
   ROLES_JURY,
+  SoutenanceVue,
 } from './planning.api';
 
 /** Durée maximale d'un calcul de Timefold, réglée côté serveur (H-20). */
 export const LIMITE_SECONDES = 25;
 /** Intervalle de rafraîchissement quand un autre calcul est en cours. */
 export const ATTENTE_MS = 2000;
+/** Largeur à partir de laquelle la grille de glisser-déposer s'affiche (US-44). */
+export const LARGEUR_GRILLE = '(min-width: 960px)';
 
 /**
  * « Planning des soutenances » (US-41) : le responsable de filière, ou l'administrateur, génère le
@@ -51,6 +61,11 @@ export const ATTENTE_MS = 2000;
  *
  * US-43 : chaque soutenance non placée affiche sa cause en texte, le constat établi après le calcul
  * et « que faire », avec un lien seulement vers une page à laquelle l'utilisateur a droit.
+ *
+ * US-44 : une soutenance d'un brouillon se déplace par glisser-déposer dans la grille (à partir de
+ * 960 px) ou par le bouton « Déplacer » de la liste (partout, au clavier). Le jury est conservé et le
+ * serveur refuse ce qui viole une contrainte dure (H-23, à confirmer) ; un planning changé ailleurs
+ * entre-temps est relu.
  */
 @Component({
   selector: 'app-planning',
@@ -63,6 +78,7 @@ export const ATTENTE_MS = 2000;
     MatRadioModule,
     RouterLink,
     Chargement,
+    GrillePlanning,
     EnTeteCarte,
     EtatVide,
   ],
@@ -97,6 +113,15 @@ export class Planning implements OnInit {
   protected readonly algorithmeEnCours = signal<Algorithme>('TIMEFOLD');
   /** Secondes écoulées depuis le lancement du calcul. */
   protected readonly ecoule = signal(0);
+  /** Filière dont un déplacement est en cours d'envoi (US-44). */
+  protected readonly deplacement = signal<number | null>(null);
+  /** L'écran est assez large pour la grille de glisser-déposer (US-44). */
+  protected readonly large = toSignal(
+    inject(BreakpointObserver)
+      .observe(LARGEUR_GRILLE)
+      .pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -193,12 +218,19 @@ export class Planning implements OnInit {
       return;
     }
     const n = f.planning.soutenances.length;
+    const a = f.planning.ajustements;
+    const perdus =
+      a === 0
+        ? ''
+        : a === 1
+          ? ' Le déplacement fait à la main sera perdu.'
+          : ` Les ${a} déplacements faits à la main seront perdus.`;
     this.confirmation
       .demander({
         titre: 'Générer à nouveau',
         message:
           `Le planning brouillon actuel de ${f.code} (${n} soutenance${n > 1 ? 's' : ''} placée` +
-          `${n > 1 ? 's' : ''}) sera remplacé par un nouveau calcul. Continuer ?`,
+          `${n > 1 ? 's' : ''}) sera remplacé par un nouveau calcul.${perdus} Continuer ?`,
         action: 'Générer à nouveau',
       })
       .subscribe((oui) => {
@@ -231,11 +263,7 @@ export class Planning implements OnInit {
           'Fermer',
           { duration: 6000 },
         );
-        this.vue.update((v) =>
-          v
-            ? { ...v, filieres: v.filieres.map((x) => (x.filiereId === maj.filiereId ? maj : x)) }
-            : v,
-        );
+        this.remplacer(maj);
       },
       error: (e: unknown) => {
         this.terminer();
@@ -247,5 +275,83 @@ export class Planning implements OnInit {
   private terminer(): void {
     clearInterval(this.chrono);
     this.enCours.set(null);
+  }
+
+  /** Seul un brouillon s'ajuste (H-23) ; jamais pendant un calcul. */
+  protected ajustable(f: PlanningFiliere, p: PlanningVue): boolean {
+    return (
+      p.soutenances.every((s) => s.statut === 'BROUILLON') &&
+      this.enCours() === null &&
+      !this.calculAilleurs() &&
+      this.deplacement() !== f.filiereId
+    );
+  }
+
+  /** Ouvre le dialogue « Déplacer », l'équivalent au clavier du glisser-déposer (US-44). */
+  protected ouvrirDeplacement(f: PlanningFiliere, s: SoutenanceVue): void {
+    const data: DonneesDeplacerDialog = { planningId: f.planning!.id, code: f.code, soutenance: s };
+    this.dialogue
+      .open(DeplacerDialog, { data, maxWidth: '640px', width: '95vw' })
+      .afterClosed()
+      .subscribe((place: NouvellePlace | undefined) => {
+        if (place) {
+          this.deplacer(f, s, place);
+        }
+      });
+  }
+
+  /** Dépôt dans la grille : le serveur tranche, même si l'état des cases n'était pas encore connu. */
+  protected deposer(f: PlanningFiliere, d: DepotSoutenance): void {
+    this.deplacer(f, d.soutenance, d);
+  }
+
+  private deplacer(f: PlanningFiliere, s: SoutenanceVue, place: NouvellePlace): void {
+    const p = f.planning!;
+    if (place.creneauId === s.creneauId && place.salleId === s.salleId) {
+      return;
+    }
+    this.deplacement.set(f.filiereId);
+    this.refus.update(({ [f.filiereId]: _, ...autres }) => autres);
+    this.api.deplacer(p.id, s.id, place.creneauId, place.salleId, p.version).subscribe({
+      next: (maj) => {
+        this.deplacement.set(null);
+        const apres = maj.planning?.soutenances.find((x) => x.id === s.id);
+        const texte = apres
+          ? `« ${s.projet.sujet} » déplacée au ${this.quand(apres)}, ${apres.salle}.`
+          : `« ${s.projet.sujet} » déplacée.`;
+        this.notification.open(texte, 'Fermer', { duration: 5000 });
+        this.annonceur.announce(texte);
+        this.remplacer(maj);
+      },
+      error: (e: unknown) => {
+        this.deplacement.set(null);
+        const message = messageErreurApi(e);
+        if (message.endsWith(A_RECHARGER)) {
+          this.notification.open(message, 'Fermer', { duration: 8000 });
+          this.annonceur.announce(message, 'assertive');
+          this.lister();
+          return;
+        }
+        const texte = message.startsWith('Déplacement refusé')
+          ? message
+          : `Déplacement refusé. ${message}`;
+        this.refus.update((r) => ({ ...r, [f.filiereId]: texte }));
+      },
+    });
+  }
+
+  private quand(s: SoutenanceVue): string {
+    const jour = new Date(`${s.date}T00:00:00`).toLocaleDateString('fr', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+    return `${jour} à ${hhmm(s.heureDebut)}`;
+  }
+
+  private remplacer(maj: PlanningFiliere): void {
+    this.vue.update((v) =>
+      v ? { ...v, filieres: v.filieres.map((x) => (x.filiereId === maj.filiereId ? maj : x)) } : v,
+    );
   }
 }

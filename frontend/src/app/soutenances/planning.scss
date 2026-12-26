@@ -135,3 +135,18 @@
 .alerte .mat-mdc-button:not(:disabled) {
   color: var(--pfe-danger);
 }
+
+// US-44 : une soutenance déplacée à la main se lit en texte avec une icône.
+.deplacee,
+.ajustements {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+
+  mat-icon {
+    flex: none;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
