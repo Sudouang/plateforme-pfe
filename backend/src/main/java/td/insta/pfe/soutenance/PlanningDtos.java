@@ -46,7 +46,35 @@ public final class PlanningDtos {
         }
     }
 
-    public record NonPlaceeVue(ProjetVue projet, String motif) {
+    /** Nombre de créneaux de la période arrêtés par un blocage (US-43). */
+    public record CreneauxBloques(Blocage blocage, int creneaux) {
+    }
+
+    /**
+     * Une soutenance non placée et son constat (US-43).
+     *
+     * @param motif le constat en toutes lettres : ce qui bloque, qui est concerné, et la répartition
+     * @param cause cause principale ; {@code null} pour un planning généré avant l'US-43
+     * @param blocagePrincipal blocage le plus fréquent, hors créneaux libres : c'est sur lui que se
+     *        fonde « que faire » ; {@code null} avant l'US-43 ou si tous les créneaux sont libres
+     * @param repartition créneaux de la période par blocage, du plus fréquent au moins fréquent ; leur
+     *        somme est le nombre de créneaux de la période
+     * @param vousEtesEncadrant l'appelant encadre ce projet : il peut saisir lui-même ses disponibilités
+     */
+    public record NonPlaceeVue(ProjetVue projet, String motif, CauseNonPlacement cause, Blocage blocagePrincipal,
+            List<CreneauxBloques> repartition, boolean vousEtesEncadrant) {
+
+        static NonPlaceeVue de(SoutenanceNonPlacee n, Long utilisateurId) {
+            Repartition r = n.getRepartition();
+            List<CreneauxBloques> repartition = r == null ? List.of()
+                    : r.creneaux().keySet().stream()
+                            .sorted(Comparator.comparingInt(r::nombre).reversed()
+                                    .thenComparing(Comparator.naturalOrder()))
+                            .map(b -> new CreneauxBloques(b, r.nombre(b))).toList();
+            return new NonPlaceeVue(ProjetVue.de(n.getProjet()), n.getMotif(), n.getCause(),
+                    r == null ? null : r.principal(), repartition,
+                    n.getProjet().getEncadrant().getId().equals(utilisateurId));
+        }
     }
 
     /**

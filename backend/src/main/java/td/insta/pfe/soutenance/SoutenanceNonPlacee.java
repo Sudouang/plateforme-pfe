@@ -1,7 +1,10 @@
 package td.insta.pfe.soutenance;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -11,7 +14,11 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import td.insta.pfe.projet.Projet;
 
-/** Projet que l'algorithme n'a pas pu placer, et la contrainte qui bloque (cahier des charges, 6.5). */
+/**
+ * Projet que l'algorithme n'a pas placé, et la contrainte qui bloque (cahier des charges, 6.5). Depuis
+ * l'US-43, le constat vient de {@link DiagnosticNonPlacees} : cause principale, répartition des
+ * créneaux et texte. Pour un planning généré avant, seul le motif est renseigné.
+ */
 @Entity
 @Table(name = "soutenance_non_placee")
 public class SoutenanceNonPlacee {
@@ -28,17 +35,27 @@ public class SoutenanceNonPlacee {
     @JoinColumn(name = "projet_id", nullable = false)
     private Projet projet;
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 500)
     private String motif;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private CauseNonPlacement cause;
+
+    @Convert(converter = RepartitionConvertisseur.class)
+    @Column(length = 300)
+    private Repartition repartition;
 
     protected SoutenanceNonPlacee() {
         // requis par JPA
     }
 
-    SoutenanceNonPlacee(Planning planning, Projet projet, String motif) {
+    SoutenanceNonPlacee(Planning planning, Projet projet, DiagnosticNonPlacees.Constat constat) {
         this.planning = planning;
         this.projet = projet;
-        this.motif = motif;
+        this.motif = constat.motif();
+        this.cause = constat.cause();
+        this.repartition = constat.repartition();
     }
 
     public Projet getProjet() {
@@ -47,5 +64,15 @@ public class SoutenanceNonPlacee {
 
     public String getMotif() {
         return motif;
+    }
+
+    /** {@code null} pour un planning généré avant l'US-43. */
+    public CauseNonPlacement getCause() {
+        return cause;
+    }
+
+    /** {@code null} pour un planning généré avant l'US-43. */
+    public Repartition getRepartition() {
+        return repartition;
     }
 }

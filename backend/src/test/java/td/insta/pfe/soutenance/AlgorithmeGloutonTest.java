@@ -92,8 +92,7 @@ class AlgorithmeGloutonTest {
         assertThat(p1.creneauId()).isEqualTo(C845.id());
         assertThat(p1.jury()).containsEntry(RoleJury.ENCADRANT, ALI).containsEntry(RoleJury.PRESIDENT, HASSAN)
                 .containsEntry(RoleJury.RAPPORTEUR, MARIAM);
-        assertThat(r.nonPlaces()).containsExactly(new NonPlace(2,
-                "Pas assez de jurés autorisés disponibles et libres pour compléter le jury."));
+        assertThat(r.nonPlaces()).containsExactly(new NonPlace(2));
     }
 
     @Test
@@ -114,7 +113,7 @@ class AlgorithmeGloutonTest {
     }
 
     @Test
-    void unEncadrantSansDisponibiliteBloqueSaSoutenanceAvecUnMotifClair() {
+    void unEncadrantSansDisponibiliteBloqueSaSoutenance() {
         Map<Long, List<Plage>> dispos = Map.of(
                 HASSAN.id(), List.of(plage("08:00", "09:30")),
                 MARIAM.id(), List.of(plage("08:00", "09:30")));
@@ -124,8 +123,7 @@ class AlgorithmeGloutonTest {
         ResultatPlanning r = resoudre(probleme);
 
         assertThat(r.placements()).isEmpty();
-        assertThat(r.nonPlaces()).containsExactly(new NonPlace(1,
-                "L'encadrant Ali n'a indiqué aucune disponibilité sur les créneaux de la période."));
+        assertThat(r.nonPlaces()).containsExactly(new NonPlace(1));
     }
 
     @Test
@@ -159,8 +157,7 @@ class AlgorithmeGloutonTest {
 
         ProblemePlanning sansAutreSalle = new ProblemePlanning(List.of(projet(1, ALI)), List.of(C800),
                 List.of(SALLE_A), List.of(ALI, HASSAN, MARIAM), dispos, List.of(autreFiliere));
-        assertThat(resoudre(sansAutreSalle).nonPlaces()).extracting(NonPlace::motif)
-                .containsExactly("Aucune salle n'est libre sur les créneaux possibles.");
+        assertThat(resoudre(sansAutreSalle).nonPlaces()).containsExactly(new NonPlace(1));
     }
 
     @Test
@@ -173,8 +170,7 @@ class AlgorithmeGloutonTest {
         ProblemePlanning probleme = new ProblemePlanning(List.of(projet(1, ALI)), List.of(C800, C845),
                 List.of(SALLE_A), List.of(ALI, HASSAN, MARIAM), dispos, List.of(autreFiliere));
 
-        assertThat(resoudre(probleme).nonPlaces()).extracting(NonPlace::motif)
-                .containsExactly("L'encadrant Ali est déjà pris sur tous les créneaux où il est disponible.");
+        assertThat(resoudre(probleme).nonPlaces()).containsExactly(new NonPlace(1));
     }
 
     /** Jeux de 20, 50 et 100 soutenances (cahier des charges, 6.4) : aucune contrainte dure violée. */

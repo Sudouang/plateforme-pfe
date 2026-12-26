@@ -13,6 +13,7 @@ import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.in;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -210,7 +211,7 @@ class PlanningControllerTest {
     }
 
     @Test
-    void unEncadrantSansDisponibiliteLaisseSaSoutenanceNonPlaceeAvecLeMotif() throws Exception {
+    void unEncadrantSansDisponibiliteLaisseSaSoutenanceNonPlaceeAvecLeConstat() throws Exception {
         definirPeriode(rt, 45, "08:00", "09:30", false);
         disponibles(ali, moussa, idriss);
         projet(rt, hawa, "Supervision réseau");
@@ -219,8 +220,58 @@ class PlanningControllerTest {
                 .andExpect(jsonPath("$.planning.soutenances", hasSize(0)))
                 .andExpect(jsonPath("$.planning.nonPlacees[0].projet.sujet").value("Supervision réseau"))
                 .andExpect(jsonPath("$.planning.nonPlacees[0].projet.encadrant").value("Hawa Ahmat"))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].cause").value("ENCADRANT_INDISPONIBLE"))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].blocagePrincipal").value("ENCADRANT_INDISPONIBLE"))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].repartition[*].blocage",
+                        contains("ENCADRANT_INDISPONIBLE")))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].vousEtesEncadrant").value(false))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].motif").value(startsWith(
+                        "Aucun créneau de la période ne convient avec les données de la génération. Hawa Ahmat, "
+                                + "l'encadrant, n'a déclaré aucune disponibilité couvrant un créneau de la période. "
+                                + "Sur ")));
+    }
+
+    /**
+     * US-43 : avec Timefold aussi, le constat est établi sur le planning final ; le responsable qui
+     * encadre lui-même le projet se voit proposer ses propres disponibilités.
+     */
+    @Test
+    void avecTimefoldLeConstatDecritLePlanningFinalEtSignaleLEncadrantAppelant() throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        disponibles(ali, moussa, idriss);
+        projet(rt, responsable, "Supervision réseau");
+
+        generer(rt, Algorithme.TIMEFOLD, false)
+                .andExpect(jsonPath("$.planning.nonPlacees", hasSize(1)))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].cause").value("ENCADRANT_INDISPONIBLE"))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].repartition[0].blocage").value("ENCADRANT_INDISPONIBLE"))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].repartition[0].creneaux").value(2))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].vousEtesEncadrant").value(true))
                 .andExpect(jsonPath("$.planning.nonPlacees[0].motif").value(
-                        "L'encadrant Hawa Ahmat n'a indiqué aucune disponibilité sur les créneaux de la période."));
+                        "Aucun créneau de la période ne convient avec les données de la génération. Brahim Oumar, "
+                                + "l'encadrant, n'a déclaré aucune disponibilité couvrant un créneau de la période. "
+                                + "Sur 2 créneaux : encadrant indisponible sur 2."));
+        mockMvc.perform(get("/api/plannings").with(role(admin)))
+                .andExpect(jsonPath("$.filieres[?(@.code == 'RT')].planning.nonPlacees[0].vousEtesEncadrant",
+                        contains(false)));
+    }
+
+    /** US-43 : un planning généré avant le diagnostic n'a ni cause ni répartition ; son motif s'affiche seul. */
+    @Test
+    void unPlanningGenereAvantLeDiagnosticGardeSonMotifSeul() throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        disponibles(ali, moussa, idriss);
+        projet(rt, hawa, "Supervision réseau");
+        generer(rt, false).andExpect(jsonPath("$.planning.nonPlacees", hasSize(1)));
+        jdbc.update("update soutenance_non_placee set cause = null, repartition = null, motif = ?",
+                "Ancien motif du glouton.");
+        em.clear();
+
+        mockMvc.perform(get("/api/plannings").with(role(responsable)))
+                .andExpect(jsonPath("$.filieres[0].planning.nonPlacees[0].motif").value("Ancien motif du glouton."))
+                .andExpect(jsonPath("$.filieres[0].planning.nonPlacees[0].cause", nullValue()))
+                .andExpect(jsonPath("$.filieres[0].planning.nonPlacees[0].blocagePrincipal", nullValue()))
+                .andExpect(jsonPath("$.filieres[0].planning.nonPlacees[0].repartition", hasSize(0)));
     }
 
     @Test
@@ -307,8 +358,9 @@ class PlanningControllerTest {
         // Hawa siège en GL de 8 h à 9 h : les deux créneaux RT (8 h et 8 h 45) chevauchent.
         generer(rt, false)
                 .andExpect(jsonPath("$.planning.soutenances", hasSize(0)))
-                .andExpect(jsonPath("$.planning.nonPlacees[0].motif").value(
-                        "L'encadrant Hawa Ahmat est déjà pris sur tous les créneaux où il est disponible."));
+                .andExpect(jsonPath("$.planning.nonPlacees[0].cause").value("ENCADRANT_PRIS_AILLEURS"))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].motif").value(containsString(
+                        "Hawa Ahmat, l'encadrant, siège déjà dans une autre filière")));
     }
 
     @Test
@@ -326,8 +378,9 @@ class PlanningControllerTest {
 
         generer(rt, false)
                 .andExpect(jsonPath("$.planning.soutenances", hasSize(0)))
-                .andExpect(jsonPath("$.planning.nonPlacees[0].motif")
-                        .value("Aucune salle n'est libre sur les créneaux possibles."));
+                .andExpect(jsonPath("$.planning.nonPlacees[0].cause").value("SALLES_PRISES_AILLEURS"))
+                .andExpect(jsonPath("$.planning.nonPlacees[0].motif").value(containsString(
+                        "Toutes les salles actives sont prises par d'autres filières")));
     }
 
     @Test
