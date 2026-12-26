@@ -1,8 +1,10 @@
 package td.insta.pfe.soutenance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -10,7 +12,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import ai.timefold.solver.core.api.score.HardMediumSoftScore;
 import ai.timefold.solver.core.config.solver.termination.TerminationConfig;
+import td.insta.pfe.soutenance.ProblemePlanning.ProjetAPlacer;
 import td.insta.pfe.soutenance.ResultatPlanning.NonPlace;
+import td.insta.pfe.soutenance.ResultatPlanning.Placement;
 
 /**
  * US-42 dans la CI : Timefold, arrêté après un nombre fixe de mouvements (résultat identique sur
@@ -63,6 +67,36 @@ class SolveurTimefoldTest {
             assertThat(score.mediumScore()).isEqualTo(-r.nonPlaces().size());
             assertThat(score.softScore()).isEqualTo(-bilan(probleme, r).total());
         }
+    }
+
+    /**
+     * Cas construit exprès pour montrer une limite du glouton, pas un cas réel. Une seule salle, trois
+     * créneaux (8 h, 9 h, 10 h) ; P1 (encadrant Ali) et P2 (encadrant Bachir) ont chacun deux créneaux
+     * où leur encadrant est libre. Le glouton place d'abord P1 à 8 h ; P2 n'a plus que 9 h, où aucun
+     * autre enseignant n'est libre. Timefold déplace P1 à 10 h et place P2 à 8 h.
+     */
+    @Test
+    void casConstruitOuTimefoldPlaceUneSoutenanceQueLeGloutonLaisse() {
+        ProblemePlanning e = ExemplePlanningTest.exemple();
+        Plage huit = e.creneaux().get(0).plage();
+        Plage neuf = e.creneaux().get(1).plage();
+        Plage dix = e.creneaux().get(2).plage();
+        ProblemePlanning probleme = new ProblemePlanning(
+                List.of(new ProjetAPlacer(1, ExemplePlanningTest.ALI, true, null),
+                        new ProjetAPlacer(2, ExemplePlanningTest.BACHIR, true, null)),
+                e.creneaux(), e.salles(), e.jures(),
+                Map.of(1L, List.of(huit, dix), 2L, List.of(huit, neuf), 3L, List.of(huit, dix), 4L, List.of(huit, dix)),
+                List.of(), e.preferences());
+
+        ResultatPlanning g = glouton.resoudre(probleme);
+        ResultatPlanning t = timefold.resoudre(probleme, COURT);
+
+        assertThat(g.placements()).extracting(Placement::projetId).containsExactly(1L);
+        assertThat(g.nonPlaces()).extracting(NonPlace::projetId).containsExactly(2L);
+        assertThat(t.placements()).hasSize(2);
+        assertThat(bilan(probleme, t).violations()).isZero();
+        assertThat(t.placements()).extracting(Placement::projetId, Placement::creneauId)
+                .containsExactlyInAnyOrder(tuple(1L, 12L), tuple(2L, 10L));
     }
 
     @Test

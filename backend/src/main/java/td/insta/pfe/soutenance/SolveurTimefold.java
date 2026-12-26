@@ -54,7 +54,10 @@ public class SolveurTimefold implements StrategiePlanification {
     private final Duration limite;
     private final Duration sansAmelioration;
     private final long graine;
-    /** Construite une seule fois (génération de classes, environ 1 s) : chaque calcul n'en bâtit qu'un solveur. */
+    /**
+     * Construite une seule fois, avec un premier solveur (génération de classes, environ 1 s) : chaque
+     * calcul n'en bâtit ensuite qu'un solveur, en quelques millisecondes.
+     */
     private SolverFactory<PlanningSolveur> usine;
 
     public SolveurTimefold(AlgorithmeGlouton glouton, VerificateurContraintes verificateur,
@@ -137,6 +140,10 @@ public class SolveurTimefold implements StrategiePlanification {
             usine = SolverFactory.create(new SolverConfig().withSolutionClass(PlanningSolveur.class)
                     .withEntityClasses(SoutenanceSolveur.class).withConstraintProviderClass(ContraintesPlanning.class)
                     .withEnvironmentMode(EnvironmentMode.NO_ASSERT).withRandomSeed(graine));
+            // Premier solveur construit et jeté ici : la génération de classes et le réseau des
+            // contraintes sont prêts avant que le temps restant soit calculé.
+            usine.buildSolver(new SolverConfigOverride()
+                    .withTerminationConfig(new TerminationConfig().withMoveCountLimit(0L)));
         }
         return usine;
     }

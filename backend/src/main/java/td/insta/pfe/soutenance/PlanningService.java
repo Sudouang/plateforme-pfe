@@ -197,6 +197,12 @@ public class PlanningService {
             throw conflit("La période, les projets ou les salles de " + filiere.getCode()
                     + " ont changé pendant le calcul : relancez la génération.");
         }
+        List<Utilisateur> jures = utilisateurs.findByRoleInAndActifTrueOrderByNomAscPrenomAsc(
+                List.of(Role.ENSEIGNANT, Role.RESPONSABLE));
+        if (personnesOntChange(preparation.probleme(), aPlacer, jures, annee)) {
+            throw conflit("Les jurés, les encadrants ou les disponibilités ont changé pendant le calcul de "
+                    + filiere.getCode() + " : relancez la génération.");
+        }
         Utilisateur auteur = utilisateurs.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId()).ifPresent(existant -> {
@@ -206,8 +212,6 @@ public class PlanningService {
             plannings.delete(existant);
             plannings.flush();
         });
-        List<Utilisateur> jures = utilisateurs.findByRoleInAndActifTrueOrderByNomAscPrenomAsc(
-                List.of(Role.ENSEIGNANT, Role.RESPONSABLE));
         Planning planning = new Planning(filiere, annee, demande.algorithme(), resultat.dureeMs(), auteur);
         ScoreSouple.Penalites penalites = ScoreSouple.calculer(preparation.probleme(), resultat);
         planning.noter(penalites, penalites.total(timefold.poids()));
@@ -215,6 +219,31 @@ public class PlanningService {
         planning.terminer((System.nanoTime() - debut) / 1_000_000);
         plannings.flush();
         return vue(filiere, annee);
+    }
+
+    /**
+     * Jurés actifs, encadrants des projets et disponibilités, comparés à ceux qui ont servi au calcul :
+     * un enseignant désactivé ou une disponibilité supprimée entre-temps rendrait le jury faux.
+     */
+    private boolean personnesOntChange(ProblemePlanning calcule, List<Projet> aPlacer, List<Utilisateur> jures,
+            AnneeUniversitaire annee) {
+        Set<Long> juresCalcul = calcule.jures().stream().map(Personne::id).collect(Collectors.toSet());
+        Map<Long, Long> encadrantsCalcul = calcule.projets().stream()
+                .collect(Collectors.toMap(ProjetAPlacer::id, p -> p.encadrant().id()));
+        Map<Long, Long> encadrants = aPlacer.stream()
+                .collect(Collectors.toMap(Projet::getId, p -> p.getEncadrant().getId()));
+        return !ids(jures, Utilisateur::getId).equals(juresCalcul) || !encadrants.equals(encadrantsCalcul)
+                || !enEnsembles(dispos(annee)).equals(enEnsembles(calcule.disponibilites()));
+    }
+
+    private Map<Long, List<Plage>> dispos(AnneeUniversitaire annee) {
+        return disponibilites.findByAnneeId(annee.getId()).stream()
+                .collect(Collectors.groupingBy(d -> d.getUtilisateur().getId(),
+                        Collectors.mapping(Disponibilite::plage, Collectors.toList())));
+    }
+
+    private static Map<Long, Set<Plage>> enEnsembles(Map<Long, List<Plage>> plages) {
+        return plages.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> Set.copyOf(e.getValue())));
     }
 
     private static <T> Set<Long> ids(List<T> liste, Function<T, Long> id) {
@@ -227,9 +256,7 @@ public class PlanningService {
 
     private ProblemePlanning probleme(Filiere filiere, AnneeUniversitaire annee, List<Projet> aPlacer,
             List<Creneau> creneauxFiliere, List<Salle> sallesActives, List<Utilisateur> jures) {
-        Map<Long, List<Plage>> dispos = disponibilites.findByAnneeId(annee.getId()).stream()
-                .collect(Collectors.groupingBy(d -> d.getUtilisateur().getId(),
-                        Collectors.mapping(Disponibilite::plage, Collectors.toList())));
+        Map<Long, List<Plage>> dispos = dispos(annee);
         List<Occupation> occupations = soutenances.desAutresFilieres(annee.getId(), filiere.getId()).stream()
                 .map(s -> new Occupation(s.getCreneau().plage(), s.getSalle().getId(), s.getMembres().stream()
                         .map(m -> m.getUtilisateur().getId()).collect(Collectors.toSet())))

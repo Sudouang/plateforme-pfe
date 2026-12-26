@@ -124,6 +124,9 @@ class PlanningControllerTest {
     @Autowired
     private VerrouPlanning verrou;
 
+    @Autowired
+    private PlanningRepository plannings;
+
     @MockitoSpyBean
     private SolveurTimefold timefold;
 
@@ -391,23 +394,50 @@ class PlanningControllerTest {
 
     @Test
     void unProjetAbandonnePendantLeCalculObligeARelancer() throws Exception {
+        Projet abandonne = preparerDeuxProjets();
+        pendantLeCalcul("update projet set etat = 'ABANDONNE' where id = ?", abandonne.getId())
+                .andExpect(jsonPath("$.detail").value(
+                        "La période, les projets ou les salles de RT ont changé pendant le calcul : relancez la génération."));
+    }
+
+    @Test
+    void unJureDesactivePendantLeCalculObligeARelancer() throws Exception {
+        preparerDeuxProjets();
+        pendantLeCalcul("update utilisateur set actif = false where id = ?", moussa.getId())
+                .andExpect(jsonPath("$.detail").value(PERSONNES_CHANGEES));
+    }
+
+    @Test
+    void uneDisponibiliteSupprimeePendantLeCalculObligeARelancer() throws Exception {
+        preparerDeuxProjets();
+        pendantLeCalcul("delete from disponibilite where utilisateur_id = ?", idriss.getId())
+                .andExpect(jsonPath("$.detail").value(PERSONNES_CHANGEES));
+    }
+
+    private static final String PERSONNES_CHANGEES = "Les jurés, les encadrants ou les disponibilités ont changé"
+            + " pendant le calcul de RT : relancez la génération.";
+
+    private Projet preparerDeuxProjets() {
         definirPeriode(rt, 45, "08:00", "09:30", false);
         disponibles(hawa, ali, moussa, idriss);
         projet(rt, hawa, "Supervision réseau");
-        Projet abandonne = projet(rt, ali, "Messagerie interne");
+        Projet second = projet(rt, ali, "Messagerie interne");
         em.flush();
+        return second;
+    }
+
+    /** Lance Timefold et modifie la base pendant son calcul : la génération doit être refusée. */
+    private ResultActions pendantLeCalcul(String sql, Long id) throws Exception {
         doAnswer(appel -> {
-            jdbc.update("update projet set etat = 'ABANDONNE' where id = ?", abandonne.getId());
+            jdbc.update(sql, id);
             em.clear();
             return appel.callRealMethod();
         }).when(timefold).resoudreDepuis(any(), anyLong());
 
-        generer(rt, Algorithme.TIMEFOLD, false)
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(
-                        "La période, les projets ou les salles de RT ont changé pendant le calcul : relancez la génération."));
-
+        ResultActions reponse = generer(rt, Algorithme.TIMEFOLD, false).andExpect(status().isConflict());
         assertThat(verrou.enCours()).isEmpty();
+        assertThat(plannings.findAll()).isEmpty();
+        return reponse;
     }
 
     @Test
