@@ -12,6 +12,39 @@
   </div>
 </div>
 
+<mat-radio-group
+  class="algorithmes"
+  aria-labelledby="titre-algorithme"
+  [ngModel]="algorithme()"
+  (ngModelChange)="algorithme.set($event)"
+  [disabled]="enCours() !== null"
+>
+  <span id="titre-algorithme" class="legende">Algorithme</span>
+  <mat-radio-button value="TIMEFOLD">
+    <strong>Timefold</strong> : part du résultat du glouton et cherche à mieux répartir les jurys, à
+    éviter les trous et les changements de salle, à choisir des membres de la spécialité du sujet.
+    {{ limite }} s au plus.
+  </mat-radio-button>
+  <mat-radio-button value="GLOUTON">
+    <strong>Glouton</strong> : immédiat, respecte les mêmes contraintes obligatoires sans chercher à
+    améliorer la répartition.
+  </mat-radio-button>
+</mat-radio-group>
+
+@if (calculAilleurs()) {
+  <p class="info attente">
+    <mat-icon aria-hidden="true">hourglass_empty</mat-icon>
+    <span>
+      @if (vue()?.filiereEnCalcul; as code) {
+        Un calcul de planning est en cours pour {{ code }}.
+      } @else {
+        Un calcul de planning est en cours pour une autre filière.
+      }
+      Un seul calcul est possible à la fois (moins de 30 s) : la page se met à jour d'elle-même.
+    </span>
+  </p>
+}
+
 @if (erreur(); as message) {
   <p class="alerte" role="alert">
     {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
@@ -30,11 +63,19 @@
           mat-flat-button
           type="button"
           (click)="generer(f)"
-          [disabled]="manque(f) !== null || enCours() !== null"
-          [attr.aria-label]="(f.planning ? 'Générer à nouveau le planning' : 'Générer le planning') + ' de ' + f.code"
+          [disabled]="manque(f) !== null || enCours() !== null || calculAilleurs()"
+          [attr.aria-label]="
+            (f.planning ? 'Générer à nouveau le planning' : 'Générer le planning') + ' de ' + f.code
+          "
         >
           <mat-icon>play_arrow</mat-icon>
-          {{ enCours() === f.filiereId ? 'Calcul en cours…' : f.planning ? 'Générer à nouveau' : 'Générer le planning' }}
+          {{
+            enCours() === f.filiereId
+              ? 'Calcul en cours…'
+              : f.planning
+                ? 'Générer à nouveau'
+                : 'Générer le planning'
+          }}
         </button>
       </app-en-tete-carte>
 
@@ -59,6 +100,25 @@
         </p>
       }
 
+      @if (enCours() === f.filiereId) {
+        <div class="calcul">
+          @if (algorithmeEnCours() === 'TIMEFOLD') {
+            <mat-progress-bar
+              mode="determinate"
+              [value]="avancement()"
+              [attr.aria-label]="'Avancement du calcul de ' + f.code"
+            />
+            <p>
+              Calcul avec Timefold : {{ ecoule() }} s écoulée{{ ecoule() > 1 ? 's' : '' }} sur
+              {{ limite }} s au plus. Vous pouvez quitter la page : le calcul continue.
+            </p>
+          } @else {
+            <mat-progress-bar mode="indeterminate" [attr.aria-label]="'Calcul de ' + f.code" />
+            <p>Calcul avec l'algorithme glouton…</p>
+          }
+        </div>
+      }
+
       @if (refus()[f.filiereId]; as message) {
         <p class="alerte" role="alert">{{ message }}</p>
       }
@@ -69,10 +129,18 @@
             p.soutenances.length > 1 ? 's' : ''
           }}
           placée{{ p.soutenances.length > 1 ? 's' : '' }} sur
-          {{ p.soutenances.length + p.nonPlacees.length }} · algorithme glouton, calculé en
-          {{ p.dureeMs }} ms · généré par {{ p.decideur }}, le
-          {{ p.dateGeneration | date: "d MMMM y 'à' HH:mm" }}
+          {{ p.soutenances.length + p.nonPlacees.length }} · algorithme
+          {{ algorithmes[p.algorithme] }}, généré en {{ duree(p.dureeMs) }} · par {{ p.decideur }},
+          le {{ p.dateGeneration | date: "d MMMM y 'à' HH:mm" }}
         </p>
+        @if (p.qualite; as q) {
+          <p class="meta qualite">
+            Pénalités (plus c'est bas, mieux c'est) : <strong>total {{ q.total }}</strong> ·
+            répartition des jurys {{ q.equilibre }} · trous dans les journées {{ q.trous }} ·
+            membres hors de la spécialité du sujet {{ q.specialite }} · changements de salle
+            {{ q.salles }}
+          </p>
+        }
 
         @if (p.nonPlacees.length > 0) {
           <div class="non-placees">

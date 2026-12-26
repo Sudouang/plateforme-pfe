@@ -50,6 +50,21 @@ public class Planning {
     @JoinColumn(name = "auteur_id", nullable = false)
     private Utilisateur auteur;
 
+    @Column(name = "penalite_equilibre")
+    private Long penaliteEquilibre;
+
+    @Column(name = "penalite_trous")
+    private Long penaliteTrous;
+
+    @Column(name = "penalite_specialite")
+    private Long penaliteSpecialite;
+
+    @Column(name = "penalite_salles")
+    private Long penaliteSalles;
+
+    @Column(name = "score_souple")
+    private Long scoreSouple;
+
     @Column(name = "date_generation", nullable = false)
     private Instant dateGeneration = Instant.now();
 
@@ -71,6 +86,30 @@ public class Planning {
         this.algorithme = algorithme;
         this.dureeMs = dureeMs;
         this.auteur = auteur;
+    }
+
+    /** Contraintes souples C-07 à C-10 et leur total pondéré (US-42). */
+    void noter(ScoreSouple.Penalites penalites, long total) {
+        this.penaliteEquilibre = penalites.equilibre();
+        this.penaliteTrous = penalites.trous();
+        this.penaliteSpecialite = penalites.specialite();
+        this.penaliteSalles = penalites.salles();
+        this.scoreSouple = total;
+    }
+
+    /** Durée de toute la génération : lecture, calcul et enregistrement (US-42). */
+    void terminer(long dureeMs) {
+        this.dureeMs = dureeMs;
+    }
+
+    /** Les pénalités souples, ou {@code null} pour un planning généré avant l'US-42. */
+    public ScoreSouple.Penalites getPenalites() {
+        return scoreSouple == null ? null
+                : new ScoreSouple.Penalites(penaliteEquilibre, penaliteTrous, penaliteSpecialite, penaliteSalles);
+    }
+
+    public Long getScoreSouple() {
+        return scoreSouple;
     }
 
     void ajouter(Soutenance soutenance) {

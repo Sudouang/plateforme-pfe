@@ -1,7 +1,11 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { DatePipe } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatRadioModule } from '@angular/material/radio';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
@@ -10,16 +14,45 @@ import { Confirmation } from '../commun/confirmation';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
 import { hhmm } from './disponibilites';
-import { PlanningApi, PlanningFiliere, Plannings, ROLES_JURY } from './planning.api';
+import {
+  Algorithme,
+  ALGORITHMES,
+  PlanningApi,
+  PlanningFiliere,
+  Plannings,
+  ROLES_JURY,
+} from './planning.api';
+
+/** Durée maximale d'un calcul de Timefold, réglée côté serveur (H-20). */
+export const LIMITE_SECONDES = 25;
+/** Intervalle de rafraîchissement quand un autre calcul est en cours. */
+export const ATTENTE_MS = 2000;
 
 /**
  * « Planning des soutenances » (US-41) : le responsable de filière, ou l'administrateur, génère le
- * planning de chaque filière avec l'algorithme glouton. Le résultat est un brouillon, publié au
- * sprint 7 ; les soutenances non placées sont listées avec la contrainte qui bloque.
+ * planning de chaque filière. Le résultat est un brouillon, publié au sprint 7 ; les soutenances non
+ * placées sont listées avec la contrainte qui bloque.
+ *
+ * US-42 : au choix l'algorithme glouton (immédiat) ou Timefold (25 s au plus), avec une barre
+ * d'avancement et le temps écoulé. Le début et la fin sont annoncés aux lecteurs d'écran, pas chaque
+ * seconde. Un seul calcul à la fois pour tout l'INSTA : si un autre est en cours, ou si le
+ * responsable revient sur la page pendant le sien, la page se rafraîchit toutes les 2 s jusqu'à la
+ * fin.
  */
 @Component({
   selector: 'app-planning',
-  imports: [DatePipe, MatButtonModule, MatIconModule, RouterLink, Chargement, EnTeteCarte, EtatVide],
+  imports: [
+    DatePipe,
+    FormsModule,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatRadioModule,
+    RouterLink,
+    Chargement,
+    EnTeteCarte,
+    EtatVide,
+  ],
   templateUrl: './planning.html',
   styleUrls: ['../admin/structure/structure.scss', './planning.scss'],
 })
@@ -27,6 +60,9 @@ export class Planning implements OnInit {
   private readonly api = inject(PlanningApi);
   private readonly confirmation = inject(Confirmation);
   private readonly notification = inject(MatSnackBar);
+  private readonly annonceur = inject(LiveAnnouncer);
+  private chrono: ReturnType<typeof setInterval> | undefined;
+  private attente: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly vue = signal<Plannings | null>(null);
   protected readonly chargement = signal(true);
@@ -36,7 +72,21 @@ export class Planning implements OnInit {
   /** Refus du serveur, par filière. */
   protected readonly refus = signal<Record<number, string>>({});
   protected readonly roles = ROLES_JURY;
+  protected readonly algorithmes = ALGORITHMES;
   protected readonly hhmm = hhmm;
+  protected readonly limite = LIMITE_SECONDES;
+  protected readonly algorithme = signal<Algorithme>('TIMEFOLD');
+  /** Algorithme du calcul lancé depuis cette page. */
+  protected readonly algorithmeEnCours = signal<Algorithme>('TIMEFOLD');
+  /** Secondes écoulées depuis le lancement du calcul. */
+  protected readonly ecoule = signal(0);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(this.chrono);
+      clearTimeout(this.attente);
+    });
+  }
 
   ngOnInit(): void {
     this.charger();
@@ -45,10 +95,34 @@ export class Planning implements OnInit {
   protected charger(): void {
     this.chargement.set(true);
     this.erreur.set(null);
+    this.lister();
+  }
+
+  /** Un calcul est en cours ailleurs (autre filière, autre personne ou avant un retour sur la page). */
+  protected calculAilleurs(): boolean {
+    return this.enCours() === null && (this.vue()?.calculEnCours ?? false);
+  }
+
+  /** Durée lisible : « 3 ms », « 12,4 s ». */
+  protected duree(ms: number): string {
+    return ms < 1000
+      ? `${ms} ms`
+      : `${(ms / 1000).toLocaleString('fr', { maximumFractionDigits: 1 })} s`;
+  }
+
+  protected avancement(): number {
+    return Math.min(100, (this.ecoule() / LIMITE_SECONDES) * 100);
+  }
+
+  private lister(): void {
     this.api.lister().subscribe({
       next: (v) => {
         this.vue.set(v);
         this.chargement.set(false);
+        clearTimeout(this.attente);
+        if (v.calculEnCours && this.enCours() === null) {
+          this.attente = setTimeout(() => this.lister(), ATTENTE_MS);
+        }
       },
       error: (e: unknown) => {
         this.chargement.set(false);
@@ -93,11 +167,21 @@ export class Planning implements OnInit {
   }
 
   private lancer(f: PlanningFiliere, remplacer: boolean): void {
+    const algorithme = this.algorithme();
     this.enCours.set(f.filiereId);
+    this.algorithmeEnCours.set(algorithme);
+    this.ecoule.set(0);
+    const debut = Date.now();
+    this.chrono = setInterval(() => this.ecoule.set(Math.floor((Date.now() - debut) / 1000)), 1000);
+    this.annonceur.announce(
+      algorithme === 'TIMEFOLD'
+        ? `Calcul du planning de ${f.code} lancé avec Timefold : ${LIMITE_SECONDES} secondes au plus.`
+        : `Calcul du planning de ${f.code} lancé avec l'algorithme glouton.`,
+    );
     this.refus.update(({ [f.filiereId]: _, ...autres }) => autres);
-    this.api.generer(f.filiereId, remplacer).subscribe({
+    this.api.generer(f.filiereId, algorithme, remplacer).subscribe({
       next: (maj) => {
-        this.enCours.set(null);
+        this.terminer();
         const p = maj.planning!;
         this.notification.open(
           `Planning de ${maj.code} généré : ${p.soutenances.length} soutenance(s) placée(s), ` +
@@ -112,9 +196,14 @@ export class Planning implements OnInit {
         );
       },
       error: (e: unknown) => {
-        this.enCours.set(null);
+        this.terminer();
         this.refus.update((r) => ({ ...r, [f.filiereId]: messageErreurApi(e) }));
       },
     });
+  }
+
+  private terminer(): void {
+    clearInterval(this.chrono);
+    this.enCours.set(null);
   }
 }

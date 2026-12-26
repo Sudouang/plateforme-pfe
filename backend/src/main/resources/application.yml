@@ -62,3 +62,12 @@ app:
   admin-initial:                 # premier administrateur, créé s'il n'en existe aucun
     email: ${ADMIN_EMAIL:}
     mot-de-passe: ${ADMIN_PASSWORD:}
+  planning:          # US-42 : réglages de Timefold (H-20, choix de l'étudiant, à confirmer auprès de l'INSTA)
+    poids:           # poids des contraintes souples C-07 à C-10
+      equilibre: 1
+      trous: 2
+      specialite: 4
+      salles: 1
+    limite-secondes: 25              # durée maximale du calcul (le cahier des charges demande < 30 s)
+    sans-amelioration-secondes: 10   # arrêt plus tôt si le score ne s'améliore plus
+    graine: 42                       # graine fixe : même problème, même résultat

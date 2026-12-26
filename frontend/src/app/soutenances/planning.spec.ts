@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -28,6 +29,7 @@ const rtAvec: PlanningFiliere = {
     decideur: 'Brahim Oumar',
     dateGeneration: '2026-12-23T10:00:00Z',
     dureeMs: 3,
+    qualite: null,
     soutenances: [
       {
         id: 7,
@@ -57,7 +59,8 @@ const rtAvec: PlanningFiliere = {
           encadrant: 'Hawa Ahmat',
           encadrantExterne: false,
         },
-        motif: "L'encadrant Hawa Ahmat n'a indiqué aucune disponibilité sur les créneaux de la période.",
+        motif:
+          "L'encadrant Hawa Ahmat n'a indiqué aucune disponibilité sur les créneaux de la période.",
       },
     ],
   },
@@ -76,12 +79,15 @@ const vue = (...filieres: PlanningFiliere[]): Plannings => ({
   annee: '2026-2027',
   sallesActives: 4,
   filieres,
+  calculEnCours: false,
+  filiereEnCalcul: null,
 });
 
 describe('Planning', () => {
   let http: HttpTestingController;
 
-  async function creer(v: Plannings) {
+  /** Sans attendre la stabilité : utilisable avec de faux minuteurs. */
+  function creerTout(v: Plannings) {
     TestBed.configureTestingModule({
       imports: [Planning],
       providers: [
@@ -95,9 +101,15 @@ describe('Planning', () => {
     const fixture = TestBed.createComponent(Planning);
     fixture.detectChanges();
     http.expectOne('/api/plannings').flush(v);
-    await fixture.whenStable();
     fixture.detectChanges();
     return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  async function creer(v: Plannings) {
+    const cree = creerTout(v);
+    await cree.fixture.whenStable();
+    cree.fixture.detectChanges();
+    return cree;
   }
 
   const bouton = (el: HTMLElement, label: string) =>
@@ -106,7 +118,11 @@ describe('Planning', () => {
   afterEach(() => {
     http.verify();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
+
+  const choisirGlouton = (el: HTMLElement) =>
+    el.querySelector<HTMLInputElement>('mat-radio-button[value="GLOUTON"] input')!.click();
 
   it('dit en toutes lettres ce qui manque et désactive le bouton', async () => {
     const { el } = await creer(vue(glSansCreneau));
@@ -131,7 +147,7 @@ describe('Planning', () => {
     bouton(el, 'Générer le planning de RT').click();
 
     const req = http.expectOne({ method: 'POST', url: '/api/plannings/generer' });
-    expect(req.request.body).toEqual({ filiereId: 2, algorithme: 'GLOUTON', remplacer: false });
+    expect(req.request.body).toEqual({ filiereId: 2, algorithme: 'TIMEFOLD', remplacer: false });
     req.flush(rtAvec);
     await fixture.whenStable();
     fixture.detectChanges();
@@ -194,6 +210,85 @@ describe('Planning', () => {
     );
   });
 
+  it('envoie l’algorithme glouton quand il est choisi', async () => {
+    const { fixture, el } = await creer(vue(rtSans));
+    const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    choisirGlouton(el);
+    fixture.detectChanges();
+    bouton(el, 'Générer le planning de RT').click();
+    fixture.detectChanges();
+
+    expect(annonce).toHaveBeenCalledWith(
+      "Calcul du planning de RT lancé avec l'algorithme glouton.",
+    );
+    expect(el.textContent).toContain("Calcul avec l'algorithme glouton");
+    const req = http.expectOne('/api/plannings/generer');
+    expect(req.request.body.algorithme).toBe('GLOUTON');
+    req.flush(rtAvec);
+  });
+
+  it('montre l’avancement de Timefold et l’annonce au début seulement', async () => {
+    const { fixture, el } = await creer(vue(rtSans));
+    vi.useFakeTimers();
+    const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce').mockResolvedValue();
+    bouton(el, 'Générer le planning de RT').click();
+    fixture.detectChanges();
+
+    expect(annonce).toHaveBeenCalledWith(
+      'Calcul du planning de RT lancé avec Timefold : 25 secondes au plus.',
+    );
+    expect(el.querySelector('mat-progress-bar')!.getAttribute('aria-label')).toBe(
+      'Avancement du calcul de RT',
+    );
+    expect(el.querySelector('mat-radio-group input')!.hasAttribute('disabled')).toBe(true);
+    vi.advanceTimersByTime(10_000);
+    fixture.detectChanges();
+    expect(el.querySelector('.calcul')!.textContent).toContain('10 s écoulées sur 25 s au plus');
+    expect(annonce).toHaveBeenCalledTimes(1);
+
+    http.expectOne('/api/plannings/generer').flush({
+      ...rtAvec,
+      planning: {
+        ...rtAvec.planning!,
+        algorithme: 'TIMEFOLD',
+        dureeMs: 12_400,
+        qualite: { equilibre: 21, trous: 1, specialite: 1, salles: 0, total: 27 },
+      },
+    });
+    fixture.detectChanges();
+    expect(el.querySelector('.calcul')).toBeNull();
+    expect(el.textContent).toContain('algorithme Timefold, généré en 12,4 s');
+    const qualite = el.querySelector('.qualite')!.textContent!.replace(/\s+/g, ' ');
+    expect(qualite).toContain('total 27');
+    expect(qualite).toContain('membres hors de la spécialité du sujet 1');
+  });
+
+  it('attend la fin d’un autre calcul en se rafraîchissant toutes les 2 s', async () => {
+    vi.useFakeTimers();
+    const { fixture, el } = creerTout({
+      ...vue(rtSans),
+      calculEnCours: true,
+      filiereEnCalcul: 'RT',
+    });
+    expect(el.querySelector('.attente')!.textContent).toContain(
+      'Un calcul de planning est en cours pour RT.',
+    );
+    expect(bouton(el, 'Générer le planning de RT').disabled).toBe(true);
+
+    vi.advanceTimersByTime(2000);
+    http.expectOne('/api/plannings').flush({ ...vue(rtSans), calculEnCours: true });
+    fixture.detectChanges();
+    expect(el.querySelector('.attente')!.textContent).toContain('pour une autre filière');
+
+    vi.advanceTimersByTime(2000);
+    http.expectOne('/api/plannings').flush(vue(rtAvec));
+    fixture.detectChanges();
+    expect(el.querySelector('.attente')).toBeNull();
+    expect(bouton(el, 'Générer à nouveau le planning de RT').disabled).toBe(false);
+    vi.advanceTimersByTime(5000);
+    http.expectNone('/api/plannings');
+  });
+
   it('affiche une erreur de chargement', async () => {
     TestBed.configureTestingModule({
       imports: [Planning],
@@ -204,11 +299,14 @@ describe('Planning', () => {
     fixture.detectChanges();
     http
       .expectOne('/api/plannings')
-      .flush({ detail: 'Aucune année universitaire n\u2019est active.' }, { status: 409, statusText: 'Conflict' });
+      .flush(
+        { detail: 'Aucune année universitaire n\u2019est active.' },
+        { status: 409, statusText: 'Conflict' },
+      );
     await fixture.whenStable();
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[role=alert]')!.textContent).toContain(
-      'Aucune année universitaire',
-    );
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[role=alert]')!.textContent,
+    ).toContain('Aucune année universitaire');
   });
 });
