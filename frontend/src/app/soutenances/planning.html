@@ -175,6 +175,18 @@
           {{ algorithmes[p.algorithme] }}, généré en {{ duree(p.dureeMs) }} · par {{ p.decideur }},
           le {{ p.dateGeneration | date: "d MMMM y 'à' HH:mm" }}
         </p>
+        @if (p.ajustements > 0 && p.dernierAjustement; as dernier) {
+          <p class="meta ajustements">
+            <mat-icon aria-hidden="true">edit</mat-icon>
+            <span>
+              {{ p.ajustements }} déplacement{{ p.ajustements > 1 ? 's' : '' }} fait{{
+                p.ajustements > 1 ? 's' : ''
+              }}
+              à la main depuis la génération ; le dernier par {{ dernier.auteur }}, le
+              {{ dernier.date | date: "d MMMM y 'à' HH:mm" }}.
+            </span>
+          </p>
+        }
         @if (p.qualite; as q) {
           <p class="meta qualite">
             Pénalités (plus c'est bas, mieux c'est) : <strong>total {{ q.total }}</strong> ·
@@ -192,9 +204,13 @@
               placée{{ p.nonPlacees.length > 1 ? 's' : '' }}
             </h3>
             <p class="rappel">
-              Constat établi lors de la génération. Après de nouvelles disponibilités, de nouveaux
-              jurés autorisés ou une nouvelle salle, générez à nouveau le brouillon pour en tenir
-              compte.
+              Constat établi lors de la génération.
+              @if (p.ajustements > 0) {
+                Il date d'avant les déplacements faits à la main et n'est pas recalculé : une place
+                libérée depuis n'y apparaît pas.
+              }
+              Après de nouvelles disponibilités, de nouveaux jurés autorisés ou une nouvelle salle,
+              générez à nouveau le brouillon pour en tenir compte.
             </p>
             <ul class="liste-non-placees">
               @for (n of trier(p.nonPlacees); track $index) {
@@ -240,6 +256,15 @@
           </div>
         }
 
+        @if (p.soutenances.length > 0 && large() && ajustable(p)) {
+          <app-grille-planning
+            [planning]="p"
+            [code]="f.code"
+            [occupe]="deplacement() === f.filiereId"
+            (deposer)="deposer(f, $event)"
+          />
+        }
+
         @if (p.soutenances.length > 0) {
           <div class="defilement">
             <table class="tableau">
@@ -264,7 +289,29 @@
                       {{ s.date | date: 'EEE d MMM' }}<br />
                       {{ hhmm(s.heureDebut) }} – {{ hhmm(s.heureFin) }}
                     </th>
-                    <td>{{ s.salle }}</td>
+                    <td>
+                      {{ s.salle }}
+                      @if (s.deplacee) {
+                        <span class="secondaire deplacee">
+                          <mat-icon aria-hidden="true">edit</mat-icon> Déplacée à la main
+                        </span>
+                      }
+                      @if (ajustable(p)) {
+                        <button
+                          mat-stroked-button
+                          type="button"
+                          class="deplacer"
+                          [attr.data-soutenance]="s.id"
+                          [disabled]="deplacement() !== null"
+                          [disabledInteractive]="true"
+                          (click)="ouvrirDeplacement(f, s)"
+                          [attr.aria-label]="'Déplacer la soutenance « ' + s.projet.sujet + ' »'"
+                        >
+                          <mat-icon>date_range</mat-icon>
+                          Déplacer
+                        </button>
+                      }
+                    </td>
                     <td>
                       <span class="sujet">{{ s.projet.sujet }}</span>
                       <span class="secondaire">{{ s.projet.etudiants.join(', ') }}</span>

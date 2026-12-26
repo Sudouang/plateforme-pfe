@@ -2,6 +2,7 @@ package td.insta.pfe.soutenance;
 
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -27,6 +28,8 @@ import td.insta.pfe.projet.EtatProjet;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.soutenance.DiagnosticNonPlacees.Constat;
+import td.insta.pfe.soutenance.PlanningDtos.AjustementVue;
+import td.insta.pfe.soutenance.PlanningDtos.CreneauVue;
 import td.insta.pfe.soutenance.PlanningDtos.DemandePlanning;
 import td.insta.pfe.soutenance.PlanningDtos.NonPlaceeVue;
 import td.insta.pfe.soutenance.PlanningDtos.PlanningFiliere;
@@ -34,6 +37,7 @@ import td.insta.pfe.soutenance.PlanningDtos.PlanningVue;
 import td.insta.pfe.soutenance.PlanningDtos.Plannings;
 import td.insta.pfe.soutenance.PlanningDtos.ProjetVue;
 import td.insta.pfe.soutenance.PlanningDtos.Qualite;
+import td.insta.pfe.soutenance.PlanningDtos.SalleVue;
 import td.insta.pfe.soutenance.PlanningDtos.SoutenanceVue;
 import td.insta.pfe.soutenance.ProblemePlanning.CreneauPlanning;
 import td.insta.pfe.soutenance.ProblemePlanning.Occupation;
@@ -165,7 +169,7 @@ public class PlanningService {
         }
     }
 
-    private String messageCalculEnCours(Long utilisateurId) {
+    String messageCalculEnCours(Long utilisateurId) {
         return verrou.enCours()
                 .filter(c -> perimetre.de(utilisateurId).stream().anyMatch(f -> f.getId().equals(c.filiereId())))
                 .map(c -> "Un calcul de planning est déjà en cours pour la filière " + c.code()
@@ -192,8 +196,11 @@ public class PlanningService {
         List<Utilisateur> jures = juresAutorises.juresActifs(filiere.getId(), annee.getId())
                 .orElseThrow(() -> conflit("Enregistrez d'abord la liste des jurés autorisés de " + filiere.getCode()
                         + " (bouton « Jurés autorisés ») : la génération en a besoin."));
-        if (!demande.remplacer() && plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId()).isPresent()) {
-            throw dejaUnPlanning(filiere);
+        if (!demande.remplacer()) {
+            Optional<Planning> existant = plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId());
+            if (existant.isPresent()) {
+                throw dejaUnPlanning(filiere, existant.get());
+            }
         }
         return new Preparation(filiere.getId(), annee.getId(),
                 probleme(filiere, annee, aPlacer, creneauxFiliere, sallesActives, jures), ids(creneauxFiliere,
@@ -222,7 +229,7 @@ public class PlanningService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId()).ifPresent(existant -> {
             if (!demande.remplacer()) {
-                throw dejaUnPlanning(filiere);
+                throw dejaUnPlanning(filiere, existant);
             }
             plannings.delete(existant);
             plannings.flush();
@@ -252,7 +259,7 @@ public class PlanningService {
                 || !enEnsembles(dispos(annee)).equals(enEnsembles(calcule.disponibilites()));
     }
 
-    private Map<Long, List<Plage>> dispos(AnneeUniversitaire annee) {
+    Map<Long, List<Plage>> dispos(AnneeUniversitaire annee) {
         return disponibilites.findByAnneeId(annee.getId()).stream()
                 .collect(Collectors.groupingBy(d -> d.getUtilisateur().getId(),
                         Collectors.mapping(Disponibilite::plage, Collectors.toList())));
@@ -266,11 +273,16 @@ public class PlanningService {
         return liste.stream().map(id).collect(Collectors.toCollection(HashSet::new));
     }
 
-    private static ResponseStatusException dejaUnPlanning(Filiere filiere) {
-        return conflit("La filière " + filiere.getCode() + " a déjà un planning brouillon : confirmez pour le remplacer.");
+    /** US-44 : générer à nouveau efface les déplacements manuels ; l'avertissement les compte (H-23). */
+    private static ResponseStatusException dejaUnPlanning(Filiere filiere, Planning existant) {
+        int n = existant.getAjustements().size();
+        String perdus = n == 0 ? "" : n == 1 ? " Le déplacement fait à la main sera perdu."
+                : " Les " + n + " déplacements faits à la main seront perdus.";
+        return conflit("La filière " + filiere.getCode() + " a déjà un planning brouillon : confirmez pour le remplacer."
+                + perdus);
     }
 
-    private ProblemePlanning probleme(Filiere filiere, AnneeUniversitaire annee, List<Projet> aPlacer,
+    ProblemePlanning probleme(Filiere filiere, AnneeUniversitaire annee, List<Projet> aPlacer,
             List<Creneau> creneauxFiliere, List<Salle> sallesActives, List<Utilisateur> jures) {
         Map<Long, List<Plage>> dispos = dispos(annee);
         List<Occupation> occupations = soutenances.desAutresFilieres(annee.getId(), filiere.getId()).stream()
@@ -313,11 +325,11 @@ public class PlanningService {
         plannings.saveAndFlush(planning);
     }
 
-    private PlanningFiliere vue(Filiere filiere, AnneeUniversitaire annee, Long utilisateurId) {
+    PlanningFiliere vue(Filiere filiere, AnneeUniversitaire annee, Long utilisateurId) {
         Optional<ListeJures> liste = juresAutorises.liste(filiere.getId(), annee.getId());
         PlanningVue planning = plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId())
                 .map(p -> vue(p, liste.filter(l -> l.modifieeApres(p.getDateGeneration())).isPresent(),
-                        utilisateurId))
+                        utilisateurId, creneauxDe(filiere, annee)))
                 .orElse(null);
         return new PlanningFiliere(filiere.getId(), filiere.getCode(), filiere.getNom(),
                 creneauxDe(filiere, annee).size(), projetsDe(filiere, annee).size(),
@@ -329,20 +341,37 @@ public class PlanningService {
      * @param utilisateurId l'appelant, pour lui proposer ses propres disponibilités s'il encadre une
      *        soutenance non placée (US-43)
      */
-    private static PlanningVue vue(Planning p, boolean aRegenerer, Long utilisateurId) {
-        List<SoutenanceVue> liste = p.getSoutenances().stream().map(SoutenanceVue::de)
+    private PlanningVue vue(Planning p, boolean aRegenerer, Long utilisateurId, List<Creneau> creneauxFiliere) {
+        Set<Long> deplacees = p.getAjustements().stream().map(a -> a.getProjet().getId()).collect(Collectors.toSet());
+        List<SoutenanceVue> liste = p.getSoutenances().stream()
+                .map(s -> SoutenanceVue.de(s, deplacees.contains(s.getProjet().getId())))
                 .sorted(Comparator.comparing(SoutenanceVue::date).thenComparing(SoutenanceVue::heureDebut)
                         .thenComparing(SoutenanceVue::salle))
                 .toList();
         ScoreSouple.Penalites penalites = p.getPenalites();
         Qualite qualite = penalites == null ? null : new Qualite(penalites.equilibre(), penalites.trous(),
                 penalites.specialite(), penalites.salles(), p.getScoreSouple());
+        List<AjustementSoutenance> ajustements = p.getAjustements();
+        AjustementVue dernier = ajustements.isEmpty() ? null
+                : new AjustementVue(PlanningDtos.nom(ajustements.getLast().getAuteur()),
+                        ajustements.getLast().getDate());
         return new PlanningVue(p.getAlgorithme(), PlanningDtos.nom(p.getAuteur()), p.getDateGeneration(),
                 p.getDureeMs(), qualite, aRegenerer, liste, p.getNonPlacees().stream()
-                        .map(n -> NonPlaceeVue.de(n, utilisateurId)).toList());
+                        .map(n -> NonPlaceeVue.de(n, utilisateurId)).toList(),
+                p.getId(), p.getVersion(), ajustements.size(), dernier,
+                creneauxFiliere.stream().map(CreneauVue::de).toList(),
+                sallesDe(p).stream().map(sa -> new SalleVue(sa.getId(), sa.getNom())).toList());
     }
 
-    private List<Creneau> creneauxDe(Filiere filiere, AnneeUniversitaire annee) {
+    /** Salles actives, et salles encore utilisées par le planning même si elles ont été désactivées. */
+    List<Salle> sallesDe(Planning p) {
+        Map<Long, Salle> salles = new LinkedHashMap<>();
+        sallesActives().forEach(sa -> salles.put(sa.getId(), sa));
+        p.getSoutenances().forEach(so -> salles.putIfAbsent(so.getSalle().getId(), so.getSalle()));
+        return salles.values().stream().sorted(Comparator.comparing(Salle::getNom)).toList();
+    }
+
+    List<Creneau> creneauxDe(Filiere filiere, AnneeUniversitaire annee) {
         return periodes.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId())
                 .map(p -> creneaux.findByPeriodeIdInOrderByDateAscHeureDebutAsc(Set.of(p.getId())))
                 .orElse(List.of());
@@ -355,7 +384,7 @@ public class PlanningService {
                 .toList();
     }
 
-    private List<Salle> sallesActives() {
+    List<Salle> sallesActives() {
         return salles.findAllByOrderByNomAsc().stream().filter(Salle::isActif).toList();
     }
 

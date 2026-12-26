@@ -18,6 +18,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
@@ -76,6 +77,15 @@ public class Planning {
     @OrderBy("id")
     private List<SoutenanceNonPlacee> nonPlacees = new ArrayList<>();
 
+    /** Déplacements manuels, du plus ancien au plus récent (US-44). */
+    @OneToMany(mappedBy = "planning", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id")
+    private List<AjustementSoutenance> ajustements = new ArrayList<>();
+
+    /** Incrémentée à chaque déplacement : un écran resté sur une version dépassée est refusé (US-44). */
+    @Version
+    private long version;
+
     protected Planning() {
         // requis par JPA
     }
@@ -118,6 +128,22 @@ public class Planning {
 
     void ajouter(SoutenanceNonPlacee nonPlacee) {
         nonPlacees.add(nonPlacee);
+    }
+
+    void ajouter(AjustementSoutenance ajustement) {
+        ajustements.add(ajustement);
+    }
+
+    public List<AjustementSoutenance> getAjustements() {
+        return ajustements;
+    }
+
+    public long getVersion() {
+        return version;
+    }
+
+    public AnneeUniversitaire getAnnee() {
+        return annee;
     }
 
     public Long getId() {

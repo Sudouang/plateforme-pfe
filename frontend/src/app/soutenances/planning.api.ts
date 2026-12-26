@@ -38,7 +38,60 @@ export interface SoutenanceVue {
   statut: 'BROUILLON' | 'PLANIFIEE';
   projet: ProjetVue;
   jury: MembreVue[];
+  /** Créneau et salle, pour la grille de déplacement (US-44). */
+  creneauId: number;
+  salleId: number;
+  /** Déplacée à la main depuis la génération (US-44). */
+  deplacee: boolean;
 }
+
+/** Une ligne de la grille : un créneau de la période (US-44). */
+export interface CreneauVue {
+  id: number;
+  date: string;
+  heureDebut: string;
+  heureFin: string;
+}
+
+/** Une colonne de la grille : une salle active, ou encore utilisée par le planning (US-44). */
+export interface SalleVue {
+  id: number;
+  nom: string;
+}
+
+/** Le dernier déplacement manuel (US-44). */
+export interface AjustementVue {
+  auteur: string;
+  date: string;
+}
+
+/** État d'une case pour la soutenance à déplacer, calculé par le serveur (US-44). */
+export interface PlaceSalle {
+  salleId: number;
+  nom: string;
+  possible: boolean;
+  /** La place actuelle : la reposer ne fait rien. */
+  actuelle: boolean;
+  /** Pourquoi la case est refusée ; null si elle est possible. */
+  raison: string | null;
+}
+
+export interface PlaceCreneau {
+  creneauId: number;
+  date: string;
+  heureDebut: string;
+  heureFin: string;
+  salles: PlaceSalle[];
+}
+
+export interface Places {
+  version: number;
+  soutenanceId: number;
+  creneaux: PlaceCreneau[];
+}
+
+/** Fin des messages du serveur qui demandent de relire le planning (version dépassée, planning disparu). */
+export const A_RECHARGER = 'la page va se recharger.';
 
 /** Cause principale d'une soutenance non placée (US-43) ; les quatre premières sont démontrées. */
 export type CauseNonPlacement =
@@ -102,6 +155,15 @@ export interface PlanningVue {
   aRegenerer: boolean;
   soutenances: SoutenanceVue[];
   nonPlacees: NonPlaceeVue[];
+  /** Identifiant et version, à renvoyer avec un déplacement (US-44). */
+  id: number;
+  version: number;
+  /** Déplacements faits à la main depuis la génération, et le plus récent (US-44). */
+  ajustements: number;
+  dernierAjustement: AjustementVue | null;
+  /** Créneaux de la période et salles : lignes et colonnes de la grille (US-44). */
+  creneaux: CreneauVue[];
+  salles: SalleVue[];
 }
 
 export interface PlanningFiliere {
@@ -130,7 +192,7 @@ export interface Plannings {
   filiereEnCalcul: string | null;
 }
 
-/** Planning des soutenances par filière (US-41, US-42). */
+/** Planning des soutenances par filière (US-41, US-42), et son ajustement à la main (US-44). */
 @Injectable({ providedIn: 'root' })
 export class PlanningApi {
   private readonly http = inject(HttpClient);
@@ -150,5 +212,24 @@ export class PlanningApi {
       algorithme,
       remplacer,
     });
+  }
+
+  /** État de chaque case de la grille pour déplacer cette soutenance (US-44). */
+  places(planningId: number, soutenanceId: number): Observable<Places> {
+    return this.http.get<Places>(`/api/plannings/${planningId}/soutenances/${soutenanceId}/places`);
+  }
+
+  /** Déplace la soutenance, jury conservé ; le serveur refuse ce qui viole une contrainte dure. */
+  deplacer(
+    planningId: number,
+    soutenanceId: number,
+    creneauId: number,
+    salleId: number,
+    version: number,
+  ): Observable<PlanningFiliere> {
+    return this.http.put<PlanningFiliere>(
+      `/api/plannings/${planningId}/soutenances/${soutenanceId}/place`,
+      { creneauId, salleId, version },
+    );
   }
 }

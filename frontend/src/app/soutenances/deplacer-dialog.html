@@ -1,0 +1,79 @@
+<h2 mat-dialog-title>Déplacer une soutenance – {{ data.code }}</h2>
+<form (ngSubmit)="valider()" novalidate>
+  <mat-dialog-content class="champs">
+    <p class="intro">
+      <strong>{{ data.soutenance.projet.sujet }}</strong>, actuellement le
+      {{ data.soutenance.date | date: 'EEEE d MMMM' }} à {{ hhmm(data.soutenance.heureDebut) }},
+      {{ data.soutenance.salle }}.
+    </p>
+    <p class="note">
+      Le jury est conservé ; seules les places où il peut siéger, dans une salle libre, sont
+      possibles. Règle provisoire, à confirmer par l'établissement.
+    </p>
+
+    @if (erreur(); as message) {
+      <p class="erreur" role="alert">{{ message }}</p>
+    }
+
+    @if (creneaux(); as liste) {
+      <p class="etat" role="status">
+        <mat-icon aria-hidden="true">{{ possibles() > 0 ? 'event_available' : 'info' }}</mat-icon>
+        <span>
+          @if (possibles() > 0) {
+            {{ possibles() }} autre{{ possibles() > 1 ? 's' : '' }} place{{
+              possibles() > 1 ? 's' : ''
+            }}
+            possible{{ possibles() > 1 ? 's' : '' }}.
+          } @else {
+            Aucune autre place possible pour ce jury. Affichez les places refusées pour voir
+            pourquoi.
+          }
+        </span>
+      </p>
+      <mat-checkbox [ngModel]="refusees()" (ngModelChange)="refusees.set($event)" name="refusees">
+        Afficher aussi les places refusées et leur raison
+      </mat-checkbox>
+
+      <mat-radio-group
+        class="places"
+        name="choix"
+        aria-label="Nouvelle place"
+        [ngModel]="choix()"
+        (ngModelChange)="choix.set($event)"
+      >
+        @for (c of visibles(); track c.creneauId) {
+          <fieldset class="creneau">
+            <legend>
+              {{ c.date | date: 'EEEE d MMMM' }}, {{ hhmm(c.heureDebut) }} – {{ hhmm(c.heureFin) }}
+            </legend>
+            @for (s of c.salles; track s.salleId) {
+              <div class="case" [class.refusee]="!s.possible">
+                <mat-radio-button
+                  [value]="cle(c.creneauId, s.salleId)"
+                  [disabled]="!s.possible || s.actuelle"
+                >
+                  {{ s.nom }}
+                  @if (s.actuelle) {
+                    <span class="statut">(place actuelle)</span>
+                  }
+                </mat-radio-button>
+                @if (s.raison; as raison) {
+                  <p class="raison">
+                    <mat-icon aria-hidden="true">block</mat-icon>
+                    <span>Refusée : {{ raison }}</span>
+                  </p>
+                }
+              </div>
+            }
+          </fieldset>
+        }
+      </mat-radio-group>
+    } @else if (!erreur()) {
+      <app-chargement />
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="!choix()">Déplacer</button>
+  </mat-dialog-actions>
+</form>
