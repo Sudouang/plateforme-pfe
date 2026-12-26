@@ -34,16 +34,66 @@ public final class PlanningDtos {
     public record MembreVue(RoleJury role, String nom) {
     }
 
+    /**
+     * @param creneauId le créneau, pour la grille de déplacement (US-44)
+     * @param salleId la salle, pour la grille de déplacement (US-44)
+     * @param deplacee déplacée à la main depuis la génération (US-44)
+     */
     public record SoutenanceVue(Long id, LocalDate date, LocalTime heureDebut, LocalTime heureFin, String salle,
-            StatutSoutenance statut, ProjetVue projet, List<MembreVue> jury) {
+            StatutSoutenance statut, ProjetVue projet, List<MembreVue> jury, Long creneauId, Long salleId,
+            boolean deplacee) {
 
-        static SoutenanceVue de(Soutenance s) {
+        static SoutenanceVue de(Soutenance s, boolean deplacee) {
             Creneau c = s.getCreneau();
             return new SoutenanceVue(s.getId(), c.getDate(), c.getHeureDebut(), c.getHeureFin(), s.getSalle().getNom(),
                     s.getStatut(), ProjetVue.de(s.getProjet()), s.getMembres().stream()
                             .sorted(Comparator.comparing(MembreJury::getRole))
-                            .map(m -> new MembreVue(m.getRole(), nom(m.getUtilisateur()))).toList());
+                            .map(m -> new MembreVue(m.getRole(), nom(m.getUtilisateur()))).toList(),
+                    c.getId(), s.getSalle().getId(), deplacee);
         }
+    }
+
+    /** Une ligne de la grille de déplacement : un créneau de la période (US-44). */
+    public record CreneauVue(Long id, LocalDate date, LocalTime heureDebut, LocalTime heureFin) {
+
+        static CreneauVue de(Creneau c) {
+            return new CreneauVue(c.getId(), c.getDate(), c.getHeureDebut(), c.getHeureFin());
+        }
+    }
+
+    /** Une colonne de la grille de déplacement : une salle active, ou une salle encore utilisée (US-44). */
+    public record SalleVue(Long id, String nom) {
+    }
+
+    /** Le dernier déplacement manuel : qui, et quand (US-44). */
+    public record AjustementVue(String auteur, Instant date) {
+    }
+
+    /**
+     * Déplacement d'une soutenance (US-44).
+     *
+     * @param version version du planning affiché : refusé si le planning a changé depuis
+     */
+    public record DemandeDeplacement(@NotNull Long creneauId, @NotNull Long salleId, long version) {
+    }
+
+    /**
+     * État d'une case de la grille pour la soutenance à déplacer (US-44), calculé par le serveur avec
+     * les mêmes règles que le déplacement lui-même.
+     *
+     * @param actuelle la place actuelle de la soutenance : la reposer ne fait rien
+     * @param raison pourquoi la case est refusée ; {@code null} si elle est possible
+     */
+    public record PlaceSalle(Long salleId, String nom, boolean possible, boolean actuelle, String raison) {
+    }
+
+    /** Un créneau et ses salles (US-44). */
+    public record PlaceCreneau(Long creneauId, LocalDate date, LocalTime heureDebut, LocalTime heureFin,
+            List<PlaceSalle> salles) {
+    }
+
+    /** Toutes les places possibles ou non d'une soutenance, pour la version donnée du planning (US-44). */
+    public record Places(long version, Long soutenanceId, List<PlaceCreneau> creneaux) {
     }
 
     /** Nombre de créneaux de la période arrêtés par un blocage (US-43). */
@@ -87,9 +137,17 @@ public final class PlanningDtos {
     /**
      * @param dureeMs durée de toute la génération : lecture, calcul et enregistrement
      * @param aRegenerer la liste des jurés autorisés a changé depuis la génération (US-75)
+     * @param id identifiant du planning, pour le déplacer (US-44)
+     * @param version version à renvoyer avec un déplacement (US-44)
+     * @param ajustements nombre de déplacements manuels depuis la génération (US-44)
+     * @param dernierAjustement le plus récent, ou {@code null} s'il n'y en a pas
+     * @param creneaux créneaux de la période, lignes de la grille de déplacement
+     * @param salles salles actives et salles encore utilisées, colonnes de la grille
      */
     public record PlanningVue(Algorithme algorithme, String decideur, Instant dateGeneration, long dureeMs,
-            Qualite qualite, boolean aRegenerer, List<SoutenanceVue> soutenances, List<NonPlaceeVue> nonPlacees) {
+            Qualite qualite, boolean aRegenerer, List<SoutenanceVue> soutenances, List<NonPlaceeVue> nonPlacees,
+            Long id, long version, int ajustements, AjustementVue dernierAjustement, List<CreneauVue> creneaux,
+            List<SalleVue> salles) {
     }
 
     /**

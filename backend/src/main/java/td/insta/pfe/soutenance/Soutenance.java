@@ -62,12 +62,22 @@ public class Soutenance {
         this.salle = salle;
     }
 
+    /** Nouvelle place, jury conservé (US-44). */
+    void deplacer(Creneau creneau, Salle salle) {
+        this.creneau = creneau;
+        this.salle = salle;
+    }
+
     void ajouterMembre(Utilisateur utilisateur, RoleJury role) {
         membres.add(new MembreJury(this, utilisateur, role));
     }
 
     public Long getId() {
         return id;
+    }
+
+    public Planning getPlanning() {
+        return planning;
     }
 
     public Projet getProjet() {
