@@ -100,6 +100,14 @@ class SolveurTimefoldTest {
     }
 
     @Test
+    void lePrechauffageFaitUnPetitCalculCompletSansErreur() {
+        timefold.echauffer();
+
+        ProblemePlanning probleme = ExemplePlanningTest.exemple();
+        assertThat(timefold.resoudre(probleme, COURT).placements()).hasSize(3);
+    }
+
+    @Test
     void unResultatQuiVioleUneContrainteDureEstEcarte() {
         ProblemePlanning probleme = ExemplePlanningTest.exemple();
         ResultatPlanning depart = glouton.resoudre(probleme);

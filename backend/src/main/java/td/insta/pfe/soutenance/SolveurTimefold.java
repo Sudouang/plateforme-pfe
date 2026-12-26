@@ -1,6 +1,8 @@
 package td.insta.pfe.soutenance;
 
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -13,6 +15,8 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 import ai.timefold.solver.core.api.score.HardMediumSoftScore;
@@ -77,6 +81,30 @@ public class SolveurTimefold implements StrategiePlanification {
 
     Poids poids() {
         return poids;
+    }
+
+    /**
+     * Prépare Timefold dès le démarrage, dans un fil à part pour ne pas le retarder : un premier
+     * calcul à froid passe plusieurs secondes (jusqu'à 30 s mesurées dans le conteneur) à générer des
+     * classes, et prendrait tout le budget de la première génération demandée.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    public void preparer() {
+        Thread.ofVirtual().name("preparation-timefold").start(this::echauffer);
+    }
+
+    /** Un petit calcul complet : une soutenance, un créneau, une salle, trois enseignants. */
+    void echauffer() {
+        long debut = System.nanoTime();
+        Plage plage = new Plage(LocalDate.of(2000, 1, 3), LocalTime.of(8, 0), LocalTime.of(9, 0));
+        List<Personne> personnes = List.of(new Personne(1, "A"), new Personne(2, "B"), new Personne(3, "C"));
+        ProblemePlanning probleme = new ProblemePlanning(
+                List.of(new ProjetAPlacer(1, personnes.get(0), true, "Réseaux")),
+                List.of(new ProblemePlanning.CreneauPlanning(1, plage)),
+                List.of(new ProblemePlanning.SallePlanning(1, "Salle")), personnes,
+                Map.of(1L, List.of(plage), 2L, List.of(plage), 3L, List.of(plage)), List.of());
+        resoudre(probleme, new TerminationConfig().withMoveCountLimit(1_000L));
+        JOURNAL.info("Timefold prêt en {} ms.", (System.nanoTime() - debut) / 1_000_000);
     }
 
     /**
