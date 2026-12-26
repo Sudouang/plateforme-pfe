@@ -147,18 +147,18 @@ public class DiagnosticNonPlacees {
                 case ENCADRANT_INDISPONIBLE -> repartition.nombre(Blocage.ENCADRANT_INDISPONIBLE) == repartition.total()
                         ? projet.encadrant().nom() + ", l'encadrant, n'a déclaré aucune disponibilité couvrant un "
                                 + "créneau de la période."
-                        : projet.encadrant().nom() + ", l'encadrant, n'est pas disponible sur la plupart des créneaux.";
+                        : projet.encadrant().nom() + ", l'encadrant, n'est pas disponible "
+                                + portee(repartition, Blocage.ENCADRANT_INDISPONIBLE) + ".";
                 case ENCADRANT_PRIS_AILLEURS -> projet.encadrant().nom() + ", l'encadrant, siège déjà dans une autre "
-                        + "filière à la plupart des heures où il est disponible.";
-                case SALLES_PRISES_AILLEURS -> "Toutes les salles actives sont prises par d'autres filières sur la "
-                        + "plupart des créneaux possibles.";
+                        + "filière " + portee(repartition, Blocage.ENCADRANT_PRIS_AILLEURS) + ".";
+                case SALLES_PRISES_AILLEURS -> "Toutes les salles actives sont prises par d'autres filières "
+                        + portee(repartition, Blocage.SALLES_PRISES_AILLEURS) + ".";
                 case JURES_INSUFFISANTS -> jures(projet, places, meilleurJury, creneauMeilleurJury);
             };
             String debut = cause.demontree()
                     ? "Aucun créneau de la période ne convient avec les données de la génération. "
                     : "";
-            return new Constat(projet.id(), cause, repartition,
-                    tronquer(debut + constat + " " + repartition.texte()));
+            return new Constat(projet.id(), cause, repartition, motif(debut + constat, repartition.texte()));
         }
 
         /** Le premier blocage rencontré sur le créneau i ; pour les jurés, combien conviennent. */
@@ -249,7 +249,33 @@ public class DiagnosticNonPlacees {
         return String.join(", ", noms.subList(0, NOMS_CITES)) + " et " + reste + " autre" + (reste > 1 ? "s" : "");
     }
 
-    static String tronquer(String texte) {
-        return texte.length() <= LONGUEUR_MAX ? texte : texte.substring(0, LONGUEUR_MAX - 1) + "…";
+    /**
+     * « sur 8 des 20 créneaux » ; « sur les 20 créneaux de la période » ou « sur le seul créneau de la
+     * période » quand le blocage les touche tous.
+     */
+    static String portee(Repartition repartition, Blocage blocage) {
+        int nombre = repartition.nombre(blocage);
+        int total = repartition.total();
+        if (nombre < total) {
+            return "sur " + nombre + " des " + total + " créneaux";
+        }
+        return total == 1 ? "sur le seul créneau de la période" : "sur les " + total + " créneaux de la période";
+    }
+
+    /**
+     * Le constat suivi de la répartition, en {@link #LONGUEUR_MAX} caractères au plus : si c'est trop
+     * long, seul le constat est coupé, jamais la répartition.
+     */
+    static String motif(String constat, String repartition) {
+        int place = LONGUEUR_MAX - repartition.length() - 1;
+        if (place < 2) {
+            // Impossible avec les huit blocages et des nombres réalistes ; garde-fou pour la colonne.
+            return tronquer(repartition, LONGUEUR_MAX);
+        }
+        return tronquer(constat, place) + " " + repartition;
+    }
+
+    static String tronquer(String texte, int longueur) {
+        return texte.length() <= longueur ? texte : texte.substring(0, longueur - 1) + "…";
     }
 }

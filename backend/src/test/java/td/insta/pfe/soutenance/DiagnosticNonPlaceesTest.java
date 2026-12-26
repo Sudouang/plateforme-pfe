@@ -54,6 +54,14 @@ class DiagnosticNonPlaceesTest {
     private static final Occupation AUTRE_FILIERE_SALLE_A = new Occupation(plage("08:00", "09:30"), SALLE_A.id(),
             Set.of());
 
+    /**
+     * Soutenances non placées contrôlées par la vérification croisée, par jeu : glouton, puis Timefold.
+     * Les jeux 20, 50 et 100 sont placés en entier : ils n'apportent aucun contrôle du constat, seulement
+     * celui qu'il n'en produit pas. Seul le jeu difficile en contrôle.
+     */
+    private static final Map<String, List<Integer>> CONTROLEES = Map.of("20", List.of(0, 0), "50", List.of(0, 0),
+            "100", List.of(0, 0), "difficile", List.of(30, 30));
+
     private static final String DEMONTRE = "Aucun créneau de la période ne convient avec les données de la génération. ";
 
     private final CompositionJury composition = new CompositionJury();
@@ -110,8 +118,8 @@ class DiagnosticNonPlaceesTest {
         Constat c = seulConstat(probleme);
 
         assertThat(c.cause()).isEqualTo(CauseNonPlacement.ENCADRANT_PRIS_AILLEURS);
-        assertThat(c.motif()).isEqualTo(DEMONTRE + "Ali, l'encadrant, siège déjà dans une autre filière à la plupart "
-                + "des heures où il est disponible. Sur 2 créneaux : encadrant pris dans une autre filière sur 2.");
+        assertThat(c.motif()).isEqualTo(DEMONTRE + "Ali, l'encadrant, siège déjà dans une autre filière sur les 2 "
+                + "créneaux de la période. Sur 2 créneaux : encadrant pris dans une autre filière sur 2.");
     }
 
     @Test
@@ -125,7 +133,7 @@ class DiagnosticNonPlaceesTest {
 
         assertThat(c.cause()).isEqualTo(CauseNonPlacement.SALLES_PRISES_AILLEURS);
         assertThat(c.motif()).isEqualTo(DEMONTRE + "Toutes les salles actives sont prises par d'autres filières sur "
-                + "la plupart des créneaux possibles. Sur 2 créneaux : salles prises par d'autres filières sur 2.");
+                + "les 2 créneaux de la période. Sur 2 créneaux : salles prises par d'autres filières sur 2.");
     }
 
     @Test
@@ -178,9 +186,8 @@ class DiagnosticNonPlaceesTest {
         assertThat(c.repartition().nombre(Blocage.ENCADRANT_INDISPONIBLE)).isEqualTo(2);
         assertThat(c.repartition().nombre(Blocage.JURES_INSUFFISANTS)).isEqualTo(1);
         assertThat(c.repartition().total()).isEqualTo(3);
-        assertThat(c.motif()).isEqualTo(DEMONTRE + "Ali, l'encadrant, n'est pas disponible sur la plupart des "
-                + "créneaux. Sur 3 créneaux : encadrant indisponible sur 2, jurés autorisés disponibles insuffisants "
-                + "sur 1.");
+        assertThat(c.motif()).isEqualTo(DEMONTRE + "Ali, l'encadrant, n'est pas disponible sur 2 des 3 créneaux. "
+                + "Sur 3 créneaux : encadrant indisponible sur 2, jurés autorisés disponibles insuffisants sur 1.");
     }
 
     /** D : deux projets du même encadrant pour un seul créneau. */
@@ -291,11 +298,79 @@ class DiagnosticNonPlaceesTest {
         assertThat(DiagnosticNonPlacees.noms(List.of("A", "B", "C", "D", "E"))).isEqualTo("A, B, C et 2 autres");
     }
 
+    /**
+     * Trois blocages, aucun majoritaire (8, 7 et 5 sur 20) : le constat donne le nombre exact, pas « la
+     * plupart ».
+     */
     @Test
-    void unMotifTropLongEstCoupeALaTailleDeLaColonne() {
-        assertThat(DiagnosticNonPlacees.tronquer("x".repeat(600))).hasSize(DiagnosticNonPlacees.LONGUEUR_MAX)
-                .endsWith("…");
-        assertThat(DiagnosticNonPlacees.tronquer("court")).isEqualTo("court");
+    void sansBlocageMajoritaireLeConstatDonneLeNombreExact() {
+        List<CreneauPlanning> vingt = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            LocalTime debut = LocalTime.of(8, 0).plusMinutes(30L * i);
+            vingt.add(new CreneauPlanning(200 + i, new Plage(LUNDI, debut, debut.plusMinutes(30))));
+        }
+        Plage aliDispo = new Plage(LUNDI, LocalTime.of(12, 0), LocalTime.of(18, 0));
+        Occupation aliAilleurs = new Occupation(new Plage(LUNDI, LocalTime.of(12, 0), LocalTime.of(15, 30)), 555,
+                Set.of(ALI.id()));
+        Occupation salleAilleurs = new Occupation(new Plage(LUNDI, LocalTime.of(15, 30), LocalTime.of(18, 0)),
+                SALLE_A.id(), Set.of());
+        ProblemePlanning probleme = new ProblemePlanning(List.of(projet(1, ALI)), vingt, List.of(SALLE_A),
+                List.of(ALI, HASSAN, MARIAM), Map.of(ALI.id(), List.of(aliDispo), HASSAN.id(), List.of(aliDispo),
+                        MARIAM.id(), List.of(aliDispo)), List.of(aliAilleurs, salleAilleurs));
+
+        Constat c = seulConstat(probleme);
+
+        assertThat(c.repartition().creneaux()).containsExactlyInAnyOrderEntriesOf(Map.of(
+                Blocage.ENCADRANT_INDISPONIBLE, 8, Blocage.ENCADRANT_PRIS_AILLEURS, 7,
+                Blocage.SALLES_PRISES_AILLEURS, 5));
+        assertThat(c.cause()).isEqualTo(CauseNonPlacement.ENCADRANT_INDISPONIBLE);
+        assertThat(c.motif()).isEqualTo(DEMONTRE + "Ali, l'encadrant, n'est pas disponible sur 8 des 20 créneaux. "
+                + "Sur 20 créneaux : encadrant indisponible sur 8, encadrant pris dans une autre filière sur 7, "
+                + "salles prises par d'autres filières sur 5.").doesNotContain("plupart");
+    }
+
+    @Test
+    void laPorteeDitLeNombreExactOuTousLesCreneaux() {
+        Repartition r = new Repartition(Map.of(Blocage.ENCADRANT_PRIS_AILLEURS, 7, Blocage.JURES_INSUFFISANTS, 13));
+        assertThat(DiagnosticNonPlacees.portee(r, Blocage.ENCADRANT_PRIS_AILLEURS)).isEqualTo("sur 7 des 20 créneaux");
+        Repartition seul = new Repartition(Map.of(Blocage.SALLES_PRISES_AILLEURS, 1));
+        assertThat(DiagnosticNonPlacees.portee(seul, Blocage.SALLES_PRISES_AILLEURS))
+                .isEqualTo("sur le seul créneau de la période");
+        Repartition un = new Repartition(Map.of(Blocage.ENCADRANT_INDISPONIBLE, 1, Blocage.JURES_INSUFFISANTS, 4));
+        assertThat(DiagnosticNonPlacees.portee(un, Blocage.ENCADRANT_INDISPONIBLE)).isEqualTo("sur 1 des 5 créneaux");
+    }
+
+    /** Un constat trop long est coupé, jamais la répartition, même la plus longue possible. */
+    @Test
+    void unMotifTropLongGardeLaRepartitionEntiere() {
+        Map<Blocage, Integer> tous = new java.util.EnumMap<>(Blocage.class);
+        for (Blocage b : Blocage.values()) {
+            tous.put(b, 1000 + b.ordinal());
+        }
+        String repartition = new Repartition(tous).texte();
+        String motif = DiagnosticNonPlacees.motif("x".repeat(600), repartition);
+
+        assertThat(motif).hasSize(DiagnosticNonPlacees.LONGUEUR_MAX).endsWith(" " + repartition).contains("… ");
+        assertThat(DiagnosticNonPlacees.motif("court.", "Sur 1 créneau : place libre sur 1."))
+                .isEqualTo("court. Sur 1 créneau : place libre sur 1.");
+        assertThat(DiagnosticNonPlacees.motif("court.", "y".repeat(600))).hasSize(DiagnosticNonPlacees.LONGUEUR_MAX);
+    }
+
+    /** Des noms de jurés très longs : le motif tient dans la colonne et finit par la répartition. */
+    @Test
+    void desNomsTresLongsNeCoupentPasLaRepartition() {
+        List<Personne> jures = new ArrayList<>(List.of(ALI));
+        Map<Long, List<Plage>> dispos = new HashMap<>(Map.of(ALI.id(), matin()));
+        for (int i = 0; i < 6; i++) {
+            jures.add(new Personne(50 + i, "Juré au nom vraiment très très long numéro " + i + " ".repeat(40) + "fin"));
+        }
+        ProblemePlanning probleme = new ProblemePlanning(List.of(projet(1, ALI)), List.of(C800, C845),
+                List.of(SALLE_A), jures, dispos, List.of());
+
+        Constat c = seulConstat(probleme);
+
+        assertThat(c.motif()).hasSizeLessThanOrEqualTo(DiagnosticNonPlacees.LONGUEUR_MAX)
+                .endsWith(c.repartition().texte());
     }
 
     @Test
@@ -327,8 +402,9 @@ class DiagnosticNonPlaceesTest {
         List<ResultatPlanning> resultats = List.of(glouton.resoudre(probleme),
                 timefold.resoudre(probleme, new TerminationConfig().withMoveCountLimit(5_000L)));
 
-        int verifiees = 0;
+        List<Integer> verifiees = new ArrayList<>();
         for (ResultatPlanning resultat : resultats) {
+            int controlees = 0;
             Map<Long, ProjetAPlacer> projets = probleme.projets().stream()
                     .collect(Collectors.toMap(ProjetAPlacer::id, Function.identity()));
             for (Constat c : diagnostic.diagnostiquer(probleme, resultat)) {
@@ -349,12 +425,13 @@ class DiagnosticNonPlaceesTest {
                     assertThat(libres).isZero();
                 }
                 assertThat(c.motif()).hasSizeLessThanOrEqualTo(DiagnosticNonPlacees.LONGUEUR_MAX);
-                verifiees++;
+                controlees++;
             }
+            verifiees.add(controlees);
         }
-        if ("difficile".equals(jeu)) {
-            assertThat(verifiees).isEqualTo(2 * (JeuxPlanning.TAILLE_DIFFICILE - 20));
-        }
+        JOURNAL.info("Vérification croisée US-43, jeu {} : {} non placée(s) contrôlée(s) avec le glouton, {} avec "
+                + "Timefold.", jeu, verifiees.get(0), verifiees.get(1));
+        assertThat(verifiees).isEqualTo(CONTROLEES.get(jeu));
     }
 
     /**
