@@ -3,8 +3,9 @@
     <h1>Planning des soutenances</h1>
     <p>
       L'algorithme place chaque soutenance sur un créneau où son encadrant est disponible, dans une
-      salle libre, avec un président et un rapporteur disponibles qui ne siègent pas ailleurs à la
-      même heure. Le planning reste un brouillon jusqu'à sa publication.
+      salle libre, avec un président et un rapporteur disponibles, choisis parmi les jurés autorisés
+      de la filière, qui ne siègent pas ailleurs à la même heure. Le planning reste un brouillon
+      jusqu'à sa publication.
       @if (vue(); as v) {
         Année {{ v.annee }}.
       }
@@ -60,6 +61,16 @@
     <section class="bloc" [attr.aria-labelledby]="'titre-' + f.filiereId">
       <app-en-tete-carte [titre]="f.nom" [code]="f.code" [idTitre]="'titre-' + f.filiereId">
         <button
+          mat-stroked-button
+          type="button"
+          (click)="choisirJures(f)"
+          [disabled]="enCours() === f.filiereId"
+          [attr.aria-label]="'Jurés autorisés de ' + f.code"
+        >
+          <mat-icon>group</mat-icon>
+          Jurés autorisés
+        </button>
+        <button
           mat-flat-button
           type="button"
           (click)="generer(f)"
@@ -86,6 +97,21 @@
         · {{ v.sallesActives }} salle{{ v.sallesActives > 1 ? 's' : '' }} active{{
           v.sallesActives > 1 ? 's' : ''
         }}
+      </p>
+
+      <p class="info">
+        <mat-icon aria-hidden="true">{{ f.juresAutorises === null ? 'info' : 'group' }}</mat-icon>
+        <span>
+          @if (f.juresAutorises === null) {
+            Liste des jurés autorisés à enregistrer avant la génération : le président, le
+            rapporteur et l'examinateur y sont choisis.
+          } @else {
+            {{ f.juresAutorises }} juré{{ f.juresAutorises > 1 ? 's' : '' }} autorisé{{
+              f.juresAutorises > 1 ? 's' : ''
+            }}
+            dans la liste de la filière.
+          }
+        </span>
       </p>
 
       @if (manque(f); as raison) {
@@ -120,10 +146,26 @@
       }
 
       @if (refus()[f.filiereId]; as message) {
-        <p class="alerte" role="alert">{{ message }}</p>
+        <p class="alerte" role="alert">
+          {{ message }}
+          @if (f.juresAutorises === null) {
+            <button mat-button type="button" (click)="choisirJures(f)">
+              Choisir les jurés autorisés
+            </button>
+          }
+        </p>
       }
 
       @if (f.planning; as p) {
+        @if (p.aRegenerer) {
+          <p class="info a-regenerer">
+            <mat-icon aria-hidden="true">warning</mat-icon>
+            <span>
+              La liste des jurés autorisés a changé depuis la génération : générez à nouveau le
+              brouillon pour en tenir compte.
+            </span>
+          </p>
+        }
         <p class="meta">
           <strong>Brouillon</strong> · {{ p.soutenances.length }} soutenance{{
             p.soutenances.length > 1 ? 's' : ''

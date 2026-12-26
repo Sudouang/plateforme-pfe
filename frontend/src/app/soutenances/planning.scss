@@ -91,3 +91,10 @@
     font-size: 13px;
   }
 }
+
+// Le brouillon à régénérer se lit en texte avec une icône, pas seulement en couleur (BNF-07).
+.a-regenerer {
+  padding: 8px 12px;
+  border-left: 4px solid var(--pfe-attention);
+  background: var(--pfe-attention-fond);
+}

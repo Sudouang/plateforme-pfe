@@ -1,0 +1,95 @@
+<h2 mat-dialog-title>Jurés autorisés – {{ data.code }}</h2>
+<form (ngSubmit)="enregistrer()" novalidate>
+  <mat-dialog-content class="champs">
+    @if (erreur(); as message) {
+      <p class="erreur" role="alert">{{ message }}</p>
+    }
+
+    @if (liste(); as l) {
+      <p class="note intro">
+        Le président, le rapporteur et l'examinateur sont choisis parmi les jurés cochés.
+        L'encadrant d'un projet siège toujours dans le jury de son projet, même s'il n'est pas
+        coché. Règle provisoire, à confirmer par l'établissement.
+      </p>
+      <p class="etat">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <span>
+          @if (l.enregistree) {
+            Liste enregistrée le {{ l.dateModification | date: "d MMMM y 'à' HH:mm" }} par
+            {{ l.auteur }}.
+          } @else {
+            Proposition : les enseignants du département {{ l.departement }} sont cochés.
+            Enregistrez la liste pour pouvoir générer le planning.
+          }
+        </span>
+      </p>
+
+      <mat-form-field appearance="outline" class="recherche">
+        <mat-label>Rechercher un enseignant</mat-label>
+        <mat-icon matPrefix aria-hidden="true">search</mat-icon>
+        <input
+          matInput
+          type="search"
+          name="recherche"
+          autocomplete="off"
+          [value]="recherche()"
+          (input)="recherche.set($any($event.target).value)"
+        />
+      </mat-form-field>
+
+      @for (g of groupes(); track g.titre) {
+        <fieldset class="groupe">
+          <legend>{{ g.titre }}</legend>
+          @for (j of g.jures; track j.id) {
+            <mat-checkbox
+              [checked]="coches().has(j.id)"
+              (change)="basculer(j.id, $event.checked)"
+              [name]="'jure-' + j.id"
+            >
+              {{ j.nom }}
+              @if (j.encadreUnProjet) {
+                <span class="mention">· encadre un projet de la filière</span>
+              }
+              @if (!j.actif) {
+                <span class="mention">· inactif : ignoré à la génération</span>
+              }
+            </mat-checkbox>
+          }
+        </fieldset>
+      } @empty {
+        <p class="note">Aucun enseignant ne correspond à « {{ recherche() }} ».</p>
+      }
+
+      <p class="bilan" role="status">
+        @if (probleme(); as p) {
+          <mat-icon aria-hidden="true">warning</mat-icon> <span>{{ p }}</span>
+        } @else {
+          <mat-icon aria-hidden="true">group</mat-icon>
+          <span>
+            {{ actifsCoches() }} juré{{ actifsCoches() > 1 ? 's' : '' }} actif{{
+              actifsCoches() > 1 ? 's' : ''
+            }}
+            coché{{ actifsCoches() > 1 ? 's' : '' }}.
+          </span>
+        }
+      </p>
+      @if (avertissement(); as a) {
+        <p class="bilan avertissement">
+          <mat-icon aria-hidden="true">warning</mat-icon> <span>{{ a }}</span>
+        </p>
+      }
+    } @else if (!lectureImpossible()) {
+      <app-chargement />
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button
+      mat-flat-button
+      type="submit"
+      [disabled]="enCours() || liste() === null || probleme() !== null"
+    >
+      Enregistrer la liste
+    </button>
+  </mat-dialog-actions>
+</form>

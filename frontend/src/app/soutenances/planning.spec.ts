@@ -6,8 +6,10 @@ import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { Confirmation } from '../commun/confirmation';
+import { JuresFiliere } from './jures.api';
 import { Planning } from './planning';
 import { PlanningFiliere, Plannings } from './planning.api';
 
@@ -19,6 +21,7 @@ const rtSans: PlanningFiliere = {
   nom: 'Réseaux et télécommunications',
   creneaux: 40,
   projets: 2,
+  juresAutorises: 5,
   planning: null,
 };
 
@@ -30,6 +33,7 @@ const rtAvec: PlanningFiliere = {
     dateGeneration: '2026-12-23T10:00:00Z',
     dureeMs: 3,
     qualite: null,
+    aRegenerer: false,
     soutenances: [
       {
         id: 7,
@@ -72,6 +76,7 @@ const glSansCreneau: PlanningFiliere = {
   nom: 'Génie logiciel',
   creneaux: 0,
   projets: 3,
+  juresAutorises: null,
   planning: null,
 };
 
@@ -287,6 +292,78 @@ describe('Planning', () => {
     expect(bouton(el, 'Générer à nouveau le planning de RT').disabled).toBe(false);
     vi.advanceTimersByTime(5000);
     http.expectNone('/api/plannings');
+  });
+
+  it('dit en toutes lettres si la liste des jurés autorisés est enregistrée', async () => {
+    const { el } = await creer(
+      vue(rtSans, { ...rtSans, filiereId: 3, code: 'GL', juresAutorises: null }),
+    );
+    const infos = [...el.querySelectorAll('section.bloc')].map((s) =>
+      s.textContent!.replace(/\s+/g, ' '),
+    );
+    expect(infos[0]).toContain('5 jurés autorisés dans la liste de la filière.');
+    expect(infos[1]).toContain('Liste des jurés autorisés à enregistrer avant la génération');
+    // La génération reste possible : c'est le serveur qui explique le refus.
+    expect(bouton(el, 'Générer le planning de GL').disabled).toBe(false);
+  });
+
+  it('propose de choisir les jurés après un refus, puis relit les plannings', async () => {
+    const sansListe = { ...rtSans, juresAutorises: null };
+    const { fixture, el } = await creer(vue(sansListe));
+    bouton(el, 'Générer le planning de RT').click();
+    http.expectOne('/api/plannings/generer').flush(
+      {
+        detail:
+          "Enregistrez d'abord la liste des jurés autorisés de RT (bouton « Jurés autorisés ») : " +
+          'la génération en a besoin.',
+      },
+      { status: 409, statusText: 'Conflict' },
+    );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const enregistree = {
+      code: 'RT',
+      jures: [{ autorise: true }, { autorise: true }, { autorise: false }],
+    };
+    const ouvrir = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of(enregistree as JuresFiliere) } as never);
+    const alerte = el.querySelector('section.bloc [role=alert]')!;
+    expect(alerte.textContent).toContain("Enregistrez d'abord la liste des jurés autorisés de RT");
+    alerte.querySelector('button')!.click();
+
+    expect(ouvrir.mock.calls[0][1]!.data).toEqual({ filiereId: 2, code: 'RT' });
+    http.expectOne('/api/plannings').flush(vue(rtSans));
+    fixture.detectChanges();
+    expect(el.querySelector('section.bloc [role=alert]')).toBeNull();
+    expect(el.textContent).toContain('5 jurés autorisés');
+  });
+
+  it('ouvre la liste des jurés depuis la carte et ne relit rien si on annule', async () => {
+    const { el } = await creer(vue(rtSans));
+    const ouvrir = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of(undefined) } as never);
+    bouton(el, 'Jurés autorisés de RT').click();
+
+    expect(ouvrir).toHaveBeenCalledTimes(1);
+    http.expectNone('/api/plannings');
+  });
+
+  it('signale par un texte et une icône un brouillon à régénérer', async () => {
+    const { el } = await creer(
+      vue({ ...rtAvec, planning: { ...rtAvec.planning!, aRegenerer: true } }),
+    );
+    const bandeau = el.querySelector('.a-regenerer')!;
+    expect(bandeau.textContent).toContain(
+      'La liste des jurés autorisés a changé depuis la génération',
+    );
+    expect(bandeau.querySelector('mat-icon')!.textContent).toBe('warning');
+
+    TestBed.resetTestingModule();
+    const autre = await creer(vue(rtAvec));
+    expect(autre.el.querySelector('.a-regenerer')).toBeNull();
   });
 
   it('affiche une erreur de chargement', async () => {
