@@ -156,7 +156,7 @@ public class AlgorithmeGlouton implements StrategiePlanification {
                 case ENCADRANT_PRIS -> "L'encadrant " + nom
                         + " est déjà pris sur tous les créneaux où il est disponible.";
                 case SALLE_MANQUANTE -> "Aucune salle n'est libre sur les créneaux possibles.";
-                default -> "Pas assez d'enseignants disponibles et libres pour compléter le jury.";
+                default -> "Pas assez de jurés autorisés disponibles et libres pour compléter le jury.";
             };
         }
 

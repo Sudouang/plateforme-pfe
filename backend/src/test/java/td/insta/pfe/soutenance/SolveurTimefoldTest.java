@@ -48,6 +48,25 @@ class SolveurTimefoldTest {
         assertThat(t.auMoinsAussiBonQue(g)).isTrue();
     }
 
+    /**
+     * US-75 : un encadrant interne absent de la liste des jurés autorisés siège dans le jury de son
+     * projet, mais n'est jamais président, rapporteur ni examinateur d'un autre jury.
+     */
+    @Test
+    void unEncadrantHorsListeNeSiegeQueDansLeJuryDeSonProjet() {
+        ProblemePlanning probleme = JeuxPlanning.jeu("hors-liste");
+        assertThat(probleme.projets()).anyMatch(p -> JeuxPlanning.HORS_LISTE.contains(p.encadrant().id()));
+
+        for (ResultatPlanning r : List.of(glouton.resoudre(probleme), timefold.resoudre(probleme, COURT))) {
+            assertThat(verificateur.violations(probleme, r)).isEmpty();
+            assertThat(r.placements()).anyMatch(p -> JeuxPlanning.HORS_LISTE.contains(
+                    p.jury().get(RoleJury.ENCADRANT) == null ? -1L : p.jury().get(RoleJury.ENCADRANT).id()));
+            assertThat(r.placements()).flatExtracting(p -> p.jury().entrySet().stream()
+                    .filter(e -> e.getKey() != RoleJury.ENCADRANT).map(e -> e.getValue().id()).toList())
+                    .doesNotContainAnyElementsOf(JeuxPlanning.HORS_LISTE);
+        }
+    }
+
     @Test
     void leJeuDifficileEstVraimentDifficilePourLeGlouton() {
         ProblemePlanning probleme = JeuxPlanning.jeu("difficile");
@@ -55,9 +74,12 @@ class SolveurTimefoldTest {
         assertThat(glouton.resoudre(probleme).placements()).hasSizeLessThan(JeuxPlanning.TAILLE_DIFFICILE);
     }
 
-    /** Le solveur et ScoreSouple notent un même résultat de la même façon, quel que soit l'algorithme. */
+    /**
+     * Le solveur et ScoreSouple notent un même résultat de la même façon, quel que soit l'algorithme ;
+     * y compris quand des encadrants internes ne sont pas jurés autorisés (US-75).
+     */
     @ParameterizedTest
-    @ValueSource(strings = { "20", "difficile" })
+    @ValueSource(strings = { "20", "difficile", "hors-liste" })
     void timefoldEtScoreSoupleDonnentLeMemeScore(String jeu) {
         ProblemePlanning probleme = JeuxPlanning.jeu(jeu);
         for (ResultatPlanning r : List.of(glouton.resoudre(probleme), timefold.resoudre(probleme, COURT))) {

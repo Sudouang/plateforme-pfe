@@ -56,9 +56,12 @@ public final class PlanningDtos {
     public record Qualite(long equilibre, long trous, long specialite, long salles, long total) {
     }
 
-    /** @param dureeMs durée de toute la génération : lecture, calcul et enregistrement */
+    /**
+     * @param dureeMs durée de toute la génération : lecture, calcul et enregistrement
+     * @param aRegenerer la liste des jurés autorisés a changé depuis la génération (US-75)
+     */
     public record PlanningVue(Algorithme algorithme, String decideur, Instant dateGeneration, long dureeMs,
-            Qualite qualite, List<SoutenanceVue> soutenances, List<NonPlaceeVue> nonPlacees) {
+            Qualite qualite, boolean aRegenerer, List<SoutenanceVue> soutenances, List<NonPlaceeVue> nonPlacees) {
     }
 
     /**
@@ -66,9 +69,11 @@ public final class PlanningDtos {
      *
      * @param creneaux nombre de créneaux de sa période (0 si elle n'est pas définie)
      * @param projets projets à soutenir, sans les projets abandonnés
+     * @param juresAutorises nombre de jurés de la liste enregistrée, actifs ou non ; {@code null} tant
+     *        qu'elle n'est pas enregistrée et que la génération est refusée (US-75)
      */
     public record PlanningFiliere(Long filiereId, String code, String nom, int creneaux, int projets,
-            PlanningVue planning) {
+            Integer juresAutorises, PlanningVue planning) {
     }
 
     /**

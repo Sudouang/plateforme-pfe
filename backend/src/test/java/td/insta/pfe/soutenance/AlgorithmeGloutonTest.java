@@ -93,7 +93,7 @@ class AlgorithmeGloutonTest {
         assertThat(p1.jury()).containsEntry(RoleJury.ENCADRANT, ALI).containsEntry(RoleJury.PRESIDENT, HASSAN)
                 .containsEntry(RoleJury.RAPPORTEUR, MARIAM);
         assertThat(r.nonPlaces()).containsExactly(new NonPlace(2,
-                "Pas assez d'enseignants disponibles et libres pour compléter le jury."));
+                "Pas assez de jurés autorisés disponibles et libres pour compléter le jury."));
     }
 
     @Test
@@ -208,7 +208,7 @@ class AlgorithmeGloutonTest {
 
         assertThat(String.join("\n", verificateur.violations(probleme, faux)))
                 .contains("C-01 : l'encadrant ne fait pas partie du jury", "C-01 : l'encadrant externe",
-                        "C-02", "C-03", "C-04", "C-05", "C-06", "n'est pas un enseignant de l'INSTA",
+                        "C-02", "C-03", "C-04", "C-05", "C-06", "n'est pas dans la liste des jurés autorisés de la filière",
                         "ni placés ni signalés");
     }
 

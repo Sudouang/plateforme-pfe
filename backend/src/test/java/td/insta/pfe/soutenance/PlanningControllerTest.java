@@ -9,6 +9,8 @@ import static org.mockito.Mockito.doThrow;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.in;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -31,6 +33,8 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -69,7 +73,8 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
 /**
  * US-41 : le responsable de filière génère le planning avec l'algorithme glouton ; les contraintes
  * dures C-01 à C-06 sont respectées, y compris entre filières. US-42 : ou avec Timefold, un seul
- * calcul à la fois pour tout l'INSTA.
+ * calcul à la fois pour tout l'INSTA. US-75 : jurés choisis dans la liste des jurés autorisés de la
+ * filière, sans laquelle la génération est refusée.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -126,6 +131,9 @@ class PlanningControllerTest {
 
     @Autowired
     private PlanningRepository plannings;
+
+    @Autowired
+    private ListeJuresRepository listes;
 
     @MockitoSpyBean
     private SolveurTimefold timefold;
@@ -414,7 +422,7 @@ class PlanningControllerTest {
                 .andExpect(jsonPath("$.detail").value(PERSONNES_CHANGEES));
     }
 
-    private static final String PERSONNES_CHANGEES = "Les jurés, les encadrants ou les disponibilités ont changé"
+    private static final String PERSONNES_CHANGEES = "Les jurés autorisés, les encadrants ou les disponibilités ont changé"
             + " pendant le calcul de RT : relancez la génération.";
 
     private Projet preparerDeuxProjets() {
@@ -490,6 +498,108 @@ class PlanningControllerTest {
     }
 
     @Test
+    void laGenerationEstRefuseeTantQueLaListeDesJuresNEstPasEnregistree() throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        disponibles(hawa, ali, moussa, idriss);
+        projet(rt, hawa, "Supervision réseau");
+
+        demanderGeneration(rt, Algorithme.GLOUTON, false).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Enregistrez d'abord la liste des jurés autorisés de RT"
+                        + " (bouton « Jurés autorisés ») : la génération en a besoin."));
+        mockMvc.perform(get("/api/plannings").with(role(responsable)))
+                .andExpect(jsonPath("$.filieres[0].juresAutorises").value(nullValue()));
+        assertThat(plannings.findAll()).isEmpty();
+
+        autoriser(rt, ali, moussa, idriss);
+        mockMvc.perform(get("/api/plannings").with(role(responsable)))
+                .andExpect(jsonPath("$.filieres[0].juresAutorises").value(3));
+        demanderGeneration(rt, Algorithme.GLOUTON, false).andExpect(status().isOk());
+    }
+
+    /**
+     * US-75 : Hawa encadre un projet sans être jurée autorisée, Fatimé est disponible sans être dans la
+     * liste. Hawa siège d'office dans le jury de son projet ; ni l'une ni l'autre n'est présidente,
+     * rapporteure ou examinatrice.
+     */
+    @ParameterizedTest
+    @EnumSource(Algorithme.class)
+    void seulsLesJuresAutorisesPresidentRapportentOuExaminent(Algorithme algorithme) throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        Utilisateur fatime = enseignant("Djibrine", "Fatimé");
+        disponibles(hawa, ali, moussa, idriss, fatime);
+        projet(rt, hawa, "Supervision réseau");
+        projet(rt, externe, "Portail client");
+        autoriser(rt, ali, moussa, idriss);
+
+        demanderGeneration(rt, algorithme, false).andExpect(status().isOk())
+                .andExpect(jsonPath("$.planning.soutenances", hasSize(2)))
+                .andExpect(jsonPath("$.planning.soutenances[*].jury[?(@.role == 'ENCADRANT')].nom",
+                        contains("Hawa Ahmat")))
+                .andExpect(jsonPath("$.planning.soutenances[*].jury[?(@.role != 'ENCADRANT')].nom",
+                        everyItem(in(List.of("Ali Mahamat", "Moussa Abakar", "Idriss Saleh")))))
+                .andExpect(jsonPath("$.planning.soutenances[*].jury[?(@.role != 'ENCADRANT')].nom", hasSize(5)));
+    }
+
+    @Test
+    void unJureDeLaListeDevenuInactifEstIgnoreALaGeneration() throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        disponibles(hawa, ali, moussa, idriss);
+        projet(rt, hawa, "Supervision réseau");
+        autoriser(rt, ali, moussa, idriss);
+        jdbc.update("update utilisateur set actif = false where id = ?", idriss.getId());
+        em.clear();
+
+        generer(rt, false).andExpect(status().isOk())
+                .andExpect(jsonPath("$.planning.soutenances[0].jury[?(@.role != 'ENCADRANT')].nom",
+                        containsInAnyOrder("Ali Mahamat", "Moussa Abakar")));
+        assertThat(listes.findByFiliereIdAndAnneeId(rt.getId(), annee.getId()).orElseThrow().ids())
+                .contains(idriss.getId());
+    }
+
+    @Test
+    void leBrouillonEstSignaleARegenererSiLaListeChangeVraiment() throws Exception {
+        definirPeriode(rt, 45, "08:00", "09:30", false);
+        disponibles(hawa, ali, moussa, idriss);
+        projet(rt, hawa, "Supervision réseau");
+        enregistrerJures(ali, moussa, idriss).andExpect(status().isOk());
+        generer(rt, false).andExpect(jsonPath("$.planning.aRegenerer").value(false));
+
+        enregistrerJures(idriss, moussa, ali).andExpect(status().isOk());
+        mockMvc.perform(get("/api/plannings").with(role(responsable)))
+                .andExpect(jsonPath("$.filieres[0].planning.aRegenerer").value(false));
+
+        enregistrerJures(ali, moussa).andExpect(status().isOk());
+        mockMvc.perform(get("/api/plannings").with(role(responsable)))
+                .andExpect(jsonPath("$.filieres[0].juresAutorises").value(2))
+                .andExpect(jsonPath("$.filieres[0].planning.aRegenerer").value(true));
+
+        generer(rt, true).andExpect(jsonPath("$.planning.aRegenerer").value(false));
+    }
+
+    @Test
+    void uneListeModifieePendantLeCalculObligeARelancer() throws Exception {
+        preparerDeuxProjets();
+        autoriser(rt, ali, moussa, idriss, hawa);
+        Long liste = listes.findByFiliereIdAndAnneeId(rt.getId(), annee.getId()).orElseThrow().getId();
+        doAnswer(appel -> {
+            jdbc.update("delete from jure_autorise where liste_id = ? and utilisateur_id = ?", liste, moussa.getId());
+            em.clear();
+            return appel.callRealMethod();
+        }).when(timefold).resoudreDepuis(any(), anyLong());
+
+        generer(rt, Algorithme.TIMEFOLD, false).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(PERSONNES_CHANGEES));
+        assertThat(verrou.enCours()).isEmpty();
+        assertThat(plannings.findAll()).isEmpty();
+    }
+
+    private ResultActions enregistrerJures(Utilisateur... jures) throws Exception {
+        String ids = String.join(",", java.util.Arrays.stream(jures).map(u -> u.getId().toString()).toList());
+        return mockMvc.perform(put("/api/plannings/filieres/" + rt.getId() + "/jures").with(role(responsable))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"jures\":[" + ids + "]}"));
+    }
+
+    @Test
     void horsDeSonPerimetreOuSansLeBonRoleLAccesEstRefuse() throws Exception {
         mockMvc.perform(post("/api/plannings/generer").with(role(responsable))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -545,7 +655,25 @@ class PlanningControllerTest {
         return generer(f, Algorithme.GLOUTON, remplacer);
     }
 
+    /**
+     * Génère après avoir enregistré, si elle ne l'est pas, une liste de jurés autorisés qui contient
+     * tous les enseignants et responsables actifs : la règle d'avant l'US-75 (H-18).
+     */
     private ResultActions generer(Filiere f, Algorithme algorithme, boolean remplacer) throws Exception {
+        if (listes.findByFiliereIdAndAnneeId(f.getId(), annee.getId()).isEmpty()) {
+            autoriser(f, utilisateurs.findByRoleInAndActifTrueOrderByNomAscPrenomAsc(
+                    List.of(Role.ENSEIGNANT, Role.RESPONSABLE)).toArray(Utilisateur[]::new));
+        }
+        return demanderGeneration(f, algorithme, remplacer);
+    }
+
+    private void autoriser(Filiere f, Utilisateur... jures) {
+        listes.save(new ListeJures(filieres.getReferenceById(f.getId()), annees.getReferenceById(annee.getId()),
+                Set.of(jures), utilisateurs.getReferenceById(admin.getId())));
+        em.flush();
+    }
+
+    private ResultActions demanderGeneration(Filiere f, Algorithme algorithme, boolean remplacer) throws Exception {
         return mockMvc.perform(post("/api/plannings/generer").with(role(f == rt ? responsable : admin))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"filiereId\":" + f.getId() + ",\"algorithme\":\"" + algorithme + "\",\"remplacer\":"

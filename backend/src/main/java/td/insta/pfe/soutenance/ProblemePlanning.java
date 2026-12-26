@@ -12,7 +12,9 @@ import java.util.Set;
  * @param projets projets à soutenir
  * @param creneaux créneaux de la période de la filière
  * @param salles salles actives
- * @param jures enseignants et responsables actifs de l'INSTA, toutes filières (H-18)
+ * @param jures jurés autorisés de la filière encore actifs, enseignants ou responsables de n'importe
+ *        quel département (H-18 modifiée par H-21, US-75) : seuls candidats au rôle de président, de
+ *        rapporteur ou d'examinateur ; l'encadrant interne siège d'office même s'il n'y figure pas
  * @param disponibilites plages de disponibilité de chaque personne (H-12) ; sans plage, indisponible (H-13)
  * @param occupations soutenances déjà placées dans les autres filières : leurs salles et leurs jurés
  *        sont pris à ces heures (C-03 et C-04 sur toutes les filières), et elles comptent dans les
