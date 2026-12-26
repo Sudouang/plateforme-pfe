@@ -57,6 +57,17 @@
   .conseils a {
     margin-left: 4px;
   }
+
+  // Liens et boutons des conseils prennent la couleur du texte du bloc : la couleur primaire
+  // n'atteint que 4,42:1 sur ce fond (Lighthouse, US-43). Le lien reste souligné.
+  .conseils a,
+  .conseils .mat-mdc-button:not(:disabled) {
+    color: var(--pfe-attention);
+  }
+
+  .conseils a {
+    text-decoration: underline;
+  }
 }
 
 .quand {
