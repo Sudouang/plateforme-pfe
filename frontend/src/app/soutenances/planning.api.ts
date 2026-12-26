@@ -64,6 +64,8 @@ export interface PlanningVue {
   /** Durée de toute la génération : lecture, calcul et enregistrement. */
   dureeMs: number;
   qualite: Qualite | null;
+  /** La liste des jurés autorisés a changé depuis la génération (US-75). */
+  aRegenerer: boolean;
   soutenances: SoutenanceVue[];
   nonPlacees: NonPlaceeVue[];
 }
@@ -76,6 +78,11 @@ export interface PlanningFiliere {
   creneaux: number;
   /** Projets à soutenir, sans les projets abandonnés. */
   projets: number;
+  /**
+   * Jurés de la liste enregistrée, actifs ou non ; null tant qu'elle n'est pas enregistrée : la
+   * génération est alors refusée (US-75).
+   */
+  juresAutorises: number | null;
   planning: PlanningVue | null;
 }
 

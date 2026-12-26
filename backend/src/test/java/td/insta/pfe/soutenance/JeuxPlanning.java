@@ -37,9 +37,26 @@ final class JeuxPlanning {
     private JeuxPlanning() {
     }
 
-    /** Un des quatre jeux du rapport : « 20 », « 50 », « 100 » ou « difficile ». */
+    /** Enseignants du jeu « hors-liste » absents de la liste des jurés autorisés (US-75). */
+    static final Set<Long> HORS_LISTE = Set.of(11L, 12L);
+
+    /**
+     * Un des quatre jeux du rapport : « 20 », « 50 », « 100 » ou « difficile » ; ou « hors-liste », le
+     * jeu de 20 où deux enseignants encadrent des projets sans être jurés autorisés (US-75).
+     */
     static ProblemePlanning jeu(String nom) {
-        return "difficile".equals(nom) ? jeu(TAILLE_DIFFICILE, GRAINE, true) : jeu(Integer.parseInt(nom), GRAINE, false);
+        return switch (nom) {
+            case "difficile" -> jeu(TAILLE_DIFFICILE, GRAINE, true);
+            case "hors-liste" -> horsListe(jeu(20, GRAINE, false));
+            default -> jeu(Integer.parseInt(nom), GRAINE, false);
+        };
+    }
+
+    /** Le même problème, sans les enseignants {@link #HORS_LISTE} parmi les jurés autorisés. */
+    private static ProblemePlanning horsListe(ProblemePlanning p) {
+        return new ProblemePlanning(p.projets(), p.creneaux(), p.salles(),
+                p.jures().stream().filter(j -> !HORS_LISTE.contains(j.id())).toList(), p.disponibilites(),
+                p.occupations(), p.preferences());
     }
 
     static ProblemePlanning jeu(int soutenances, long graine, boolean difficile) {

@@ -1,0 +1,48 @@
+.intro {
+  margin: 0 0 8px;
+}
+
+.etat,
+.bilan {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 0 8px;
+
+  mat-icon {
+    flex: none;
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.recherche {
+  width: 100%;
+}
+
+.groupe {
+  display: flex;
+  flex-direction: column;
+  margin: 4px 0 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--pfe-neutre-fond);
+  border-radius: 8px;
+
+  legend {
+    padding: 0 4px;
+    font-weight: 600;
+  }
+}
+
+.mention {
+  font-size: 13px;
+  color: var(--pfe-texte-secondaire);
+}
+
+// L'avertissement se lit en texte avec une icône, pas seulement en couleur.
+.avertissement {
+  padding: 8px 12px;
+  border-left: 4px solid var(--pfe-attention);
+  background: var(--pfe-attention-fond);
+}

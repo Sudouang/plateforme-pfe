@@ -91,3 +91,16 @@
     font-size: 13px;
   }
 }
+
+// Le brouillon à régénérer se lit en texte avec une icône, pas seulement en couleur (BNF-07).
+.a-regenerer {
+  padding: 8px 12px;
+  border-left: 4px solid var(--pfe-attention);
+  background: var(--pfe-attention-fond);
+}
+
+// Un bouton dans une alerte prend la couleur de son texte : la couleur primaire n'atteint pas le
+// contraste de 4,5:1 sur le fond rose de l'alerte (Lighthouse, US-75).
+.alerte .mat-mdc-button:not(:disabled) {
+  color: var(--pfe-danger);
+}

@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatRadioModule } from '@angular/material/radio';
@@ -14,6 +15,8 @@ import { Confirmation } from '../commun/confirmation';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
 import { hhmm } from './disponibilites';
+import { DonneesJuresDialog, JuresDialog } from './jures-dialog';
+import { JuresFiliere } from './jures.api';
 import {
   Algorithme,
   ALGORITHMES,
@@ -38,6 +41,10 @@ export const ATTENTE_MS = 2000;
  * seconde. Un seul calcul à la fois pour tout l'INSTA : si un autre est en cours, ou si le
  * responsable revient sur la page pendant le sien, la page se rafraîchit toutes les 2 s jusqu'à la
  * fin.
+ *
+ * US-75 : le bouton « Jurés autorisés » ouvre la liste des jurés de la filière ; tant qu'elle n'est
+ * pas enregistrée, la génération est refusée, et un brouillon généré avant un changement de la
+ * liste est signalé « à régénérer ».
  */
 @Component({
   selector: 'app-planning',
@@ -61,6 +68,7 @@ export class Planning implements OnInit {
   private readonly confirmation = inject(Confirmation);
   private readonly notification = inject(MatSnackBar);
   private readonly annonceur = inject(LiveAnnouncer);
+  private readonly dialogue = inject(MatDialog);
   private chrono: ReturnType<typeof setInterval> | undefined;
   private attente: ReturnType<typeof setTimeout> | undefined;
 
@@ -143,6 +151,26 @@ export class Planning implements OnInit {
       return "Aucune salle n'est active : l'administrateur doit en ajouter ou en réactiver une.";
     }
     return null;
+  }
+
+  /** Ouvre la liste des jurés autorisés de la filière, puis relit les plannings si elle change. */
+  protected choisirJures(f: PlanningFiliere): void {
+    const data: DonneesJuresDialog = { filiereId: f.filiereId, code: f.code };
+    this.dialogue
+      .open(JuresDialog, { data, maxWidth: '680px', width: '95vw' })
+      .afterClosed()
+      .subscribe((maj: JuresFiliere | undefined) => {
+        if (maj) {
+          const n = maj.jures.filter((j) => j.autorise).length;
+          this.notification.open(
+            `Liste des jurés autorisés de ${maj.code} enregistrée : ${n} juré${n > 1 ? 's' : ''}.`,
+            'Fermer',
+            { duration: 5000 },
+          );
+          this.refus.update(({ [f.filiereId]: _, ...autres }) => autres);
+          this.lister();
+        }
+      });
   }
 
   protected generer(f: PlanningFiliere): void {

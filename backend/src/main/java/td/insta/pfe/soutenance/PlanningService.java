@@ -58,6 +58,10 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
  * pendant le calcul (jusqu'à 25 s avec Timefold) : lecture du problème, calcul hors transaction,
  * puis enregistrement après avoir vérifié que la période, les projets et les salles n'ont pas changé
  * entre-temps. Un seul calcul à la fois, quel que soit l'algorithme ({@link VerrouPlanning}).
+ *
+ * <p>US-75 : les jurés candidats sont les jurés autorisés de la filière encore actifs (H-21, choix
+ * provisoire de l'étudiant, à confirmer auprès de l'INSTA) ; sans liste enregistrée, la génération
+ * est refusée.
  */
 @Service
 @Transactional
@@ -79,6 +83,7 @@ public class PlanningService {
     private final SolveurTimefold timefold;
     private final SpecialiteRepository specialites;
     private final VerrouPlanning verrou;
+    private final JuresAutorisesService juresAutorises;
     private final TransactionTemplate transaction;
 
     public PlanningService(PlanningRepository plannings, SoutenanceRepository soutenances,
@@ -86,7 +91,7 @@ public class PlanningService {
             DisponibiliteRepository disponibilites, ProjetRepository projets, UtilisateurRepository utilisateurs,
             AnneeUniversitaireRepository annees, PerimetreFilieres perimetre, AlgorithmeGlouton glouton,
             SolveurTimefold timefold, SpecialiteRepository specialites, VerrouPlanning verrou,
-            PlatformTransactionManager transactions) {
+            JuresAutorisesService juresAutorises, PlatformTransactionManager transactions) {
         this.plannings = plannings;
         this.soutenances = soutenances;
         this.periodes = periodes;
@@ -101,6 +106,7 @@ public class PlanningService {
         this.timefold = timefold;
         this.specialites = specialites;
         this.verrou = verrou;
+        this.juresAutorises = juresAutorises;
         this.transaction = new TransactionTemplate(transactions);
     }
 
@@ -174,11 +180,12 @@ public class PlanningService {
         if (sallesActives.isEmpty()) {
             throw conflit("Aucune salle n'est active : ajoutez ou réactivez une salle sur la page « Salles ».");
         }
+        List<Utilisateur> jures = juresAutorises.juresActifs(filiere.getId(), annee.getId())
+                .orElseThrow(() -> conflit("Enregistrez d'abord la liste des jurés autorisés de " + filiere.getCode()
+                        + " (bouton « Jurés autorisés ») : la génération en a besoin."));
         if (!demande.remplacer() && plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId()).isPresent()) {
             throw dejaUnPlanning(filiere);
         }
-        List<Utilisateur> jures = utilisateurs.findByRoleInAndActifTrueOrderByNomAscPrenomAsc(
-                List.of(Role.ENSEIGNANT, Role.RESPONSABLE));
         return new Preparation(filiere.getId(), annee.getId(),
                 probleme(filiere, annee, aPlacer, creneauxFiliere, sallesActives, jures), ids(creneauxFiliere,
                         Creneau::getId), ids(aPlacer, Projet::getId), ids(sallesActives, Salle::getId));
@@ -197,10 +204,9 @@ public class PlanningService {
             throw conflit("La période, les projets ou les salles de " + filiere.getCode()
                     + " ont changé pendant le calcul : relancez la génération.");
         }
-        List<Utilisateur> jures = utilisateurs.findByRoleInAndActifTrueOrderByNomAscPrenomAsc(
-                List.of(Role.ENSEIGNANT, Role.RESPONSABLE));
+        List<Utilisateur> jures = juresAutorises.juresActifs(filiere.getId(), annee.getId()).orElse(List.of());
         if (personnesOntChange(preparation.probleme(), aPlacer, jures, annee)) {
-            throw conflit("Les jurés, les encadrants ou les disponibilités ont changé pendant le calcul de "
+            throw conflit("Les jurés autorisés, les encadrants ou les disponibilités ont changé pendant le calcul de "
                     + filiere.getCode() + " : relancez la génération.");
         }
         Utilisateur auteur = utilisateurs.findById(utilisateurId)
@@ -222,8 +228,9 @@ public class PlanningService {
     }
 
     /**
-     * Jurés actifs, encadrants des projets et disponibilités, comparés à ceux qui ont servi au calcul :
-     * un enseignant désactivé ou une disponibilité supprimée entre-temps rendrait le jury faux.
+     * Jurés autorisés actifs, encadrants des projets et disponibilités, comparés à ceux qui ont servi
+     * au calcul : un enseignant désactivé ou retiré de la liste, ou une disponibilité supprimée
+     * entre-temps rendrait le jury faux.
      */
     private boolean personnesOntChange(ProblemePlanning calcule, List<Projet> aPlacer, List<Utilisateur> jures,
             AnneeUniversitaire annee) {
@@ -298,13 +305,17 @@ public class PlanningService {
     }
 
     private PlanningFiliere vue(Filiere filiere, AnneeUniversitaire annee) {
+        Optional<ListeJures> liste = juresAutorises.liste(filiere.getId(), annee.getId());
         PlanningVue planning = plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId())
-                .map(PlanningService::vue).orElse(null);
+                .map(p -> vue(p, liste.filter(l -> l.modifieeApres(p.getDateGeneration())).isPresent()))
+                .orElse(null);
         return new PlanningFiliere(filiere.getId(), filiere.getCode(), filiere.getNom(),
-                creneauxDe(filiere, annee).size(), projetsDe(filiere, annee).size(), planning);
+                creneauxDe(filiere, annee).size(), projetsDe(filiere, annee).size(),
+                liste.map(l -> l.getJures().size()).orElse(null), planning);
     }
 
-    private static PlanningVue vue(Planning p) {
+    /** @param aRegenerer la liste des jurés autorisés a changé depuis la génération (US-75) */
+    private static PlanningVue vue(Planning p, boolean aRegenerer) {
         List<SoutenanceVue> liste = p.getSoutenances().stream().map(SoutenanceVue::de)
                 .sorted(Comparator.comparing(SoutenanceVue::date).thenComparing(SoutenanceVue::heureDebut)
                         .thenComparing(SoutenanceVue::salle))
@@ -313,7 +324,7 @@ public class PlanningService {
         Qualite qualite = penalites == null ? null : new Qualite(penalites.equilibre(), penalites.trous(),
                 penalites.specialite(), penalites.salles(), p.getScoreSouple());
         return new PlanningVue(p.getAlgorithme(), PlanningDtos.nom(p.getAuteur()), p.getDateGeneration(),
-                p.getDureeMs(), qualite, liste, p.getNonPlacees().stream()
+                p.getDureeMs(), qualite, aRegenerer, liste, p.getNonPlacees().stream()
                         .map(n -> new NonPlaceeVue(ProjetVue.de(n.getProjet()), n.getMotif())).toList());
     }
 

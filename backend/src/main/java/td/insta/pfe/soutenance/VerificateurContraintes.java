@@ -18,7 +18,9 @@ import td.insta.pfe.soutenance.ResultatPlanning.Placement;
 
 /**
  * Contrôle des contraintes dures C-01 à C-06 (cahier des charges, 6.3) sur un résultat, quel que
- * soit l'algorithme : critère de l'US-41, puis de l'US-42 et de la comparaison des deux.
+ * soit l'algorithme : critère de l'US-41, puis de l'US-42 et de la comparaison des deux. US-75 : le
+ * président, le rapporteur et l'examinateur viennent de la liste des jurés autorisés de la filière
+ * ({@link ProblemePlanning#jures()}) ; l'encadrant interne siège d'office, même hors liste.
  */
 @Component
 public class VerificateurContraintes {
@@ -71,7 +73,7 @@ public class VerificateurContraintes {
         }
         p.jury().forEach((role, membre) -> {
             if (role != RoleJury.ENCADRANT && !jures.contains(membre.id())) {
-                violations.add("Le " + role + " n'est pas un enseignant de l'INSTA" + ici + ".");
+                violations.add("Le " + role + " n'est pas dans la liste des jurés autorisés de la filière" + ici + ".");
             }
             if (!probleme.disponible(membre.id(), plage)) {
                 violations.add("C-05 : " + membre.nom() + " n'est pas disponible" + ici + ".");
