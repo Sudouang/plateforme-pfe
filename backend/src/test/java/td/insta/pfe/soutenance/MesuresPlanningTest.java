@@ -33,7 +33,7 @@ class MesuresPlanningTest {
         List<String> lignes = new ArrayList<>();
         lignes.add("jeu;algorithme;soutenances;placees;violations;c07;c08;c09;c10;total;duree_ms;meilleur");
         for (String jeu : List.of("20", "50", "100", "difficile")) {
-            ProblemePlanning probleme = JeuxDeTest.jeu(jeu);
+            ProblemePlanning probleme = JeuxPlanning.jeu(jeu);
             ResultatPlanning g = glouton.resoudre(probleme);
             ResultatPlanning t = timefold.resoudre(probleme);
             BilanPlanning bg = BilanPlanning.de(probleme, g, verificateur, timefold.poids());

@@ -25,7 +25,7 @@ import td.insta.pfe.soutenance.ProblemePlanning.SallePlanning;
  * 8 soutenances d'une autre filière déjà placées (H-18). Le jeu difficile n'offre à chaque enseignant
  * que 2 demi-journées sur 10 : le glouton n'y place pas tout.
  */
-final class JeuxDeTest {
+final class JeuxPlanning {
 
     static final LocalDate LUNDI = LocalDate.of(2026, 6, 15);
     static final long GRAINE = 42;
@@ -34,7 +34,7 @@ final class JeuxDeTest {
             "Sécurité informatique", "Télécommunications");
     private static final Personne EXTERNE = new Personne(99, "Encadrant externe");
 
-    private JeuxDeTest() {
+    private JeuxPlanning() {
     }
 
     /** Un des quatre jeux du rapport : « 20 », « 50 », « 100 » ou « difficile ». */

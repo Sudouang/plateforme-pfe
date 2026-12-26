@@ -34,7 +34,7 @@ class SolveurTimefoldTest {
     @ParameterizedTest
     @ValueSource(strings = { "20", "50", "100", "difficile" })
     void timefoldFaitAuMoinsAussiBienQueLeGlouton(String jeu) {
-        ProblemePlanning probleme = JeuxDeTest.jeu(jeu);
+        ProblemePlanning probleme = JeuxPlanning.jeu(jeu);
 
         BilanPlanning g = bilan(probleme, glouton.resoudre(probleme));
         BilanPlanning t = bilan(probleme, timefold.resoudre(probleme, COURT));
@@ -46,16 +46,16 @@ class SolveurTimefoldTest {
 
     @Test
     void leJeuDifficileEstVraimentDifficilePourLeGlouton() {
-        ProblemePlanning probleme = JeuxDeTest.jeu("difficile");
+        ProblemePlanning probleme = JeuxPlanning.jeu("difficile");
 
-        assertThat(glouton.resoudre(probleme).placements()).hasSizeLessThan(JeuxDeTest.TAILLE_DIFFICILE);
+        assertThat(glouton.resoudre(probleme).placements()).hasSizeLessThan(JeuxPlanning.TAILLE_DIFFICILE);
     }
 
     /** Le solveur et ScoreSouple notent un même résultat de la même façon, quel que soit l'algorithme. */
     @ParameterizedTest
     @ValueSource(strings = { "20", "difficile" })
     void timefoldEtScoreSoupleDonnentLeMemeScore(String jeu) {
-        ProblemePlanning probleme = JeuxDeTest.jeu(jeu);
+        ProblemePlanning probleme = JeuxPlanning.jeu(jeu);
         for (ResultatPlanning r : List.of(glouton.resoudre(probleme), timefold.resoudre(probleme, COURT))) {
             HardMediumSoftScore score = timefold.score(probleme, r);
 
