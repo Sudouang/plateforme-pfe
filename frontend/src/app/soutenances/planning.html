@@ -33,7 +33,7 @@
 
 @if (calculAilleurs()) {
   <p class="info attente">
-    <mat-icon aria-hidden="true">hourglass_top</mat-icon>
+    <mat-icon aria-hidden="true">hourglass_empty</mat-icon>
     <span>
       @if (vue()?.filiereEnCalcul; as code) {
         Un calcul de planning est en cours pour {{ code }}.
