@@ -67,3 +67,27 @@
     color: var(--pfe-texte-secondaire);
   }
 }
+
+.algorithmes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 16px;
+
+  .legende {
+    font-weight: 500;
+  }
+}
+
+.attente {
+  margin: 0 0 16px;
+}
+
+.calcul {
+  margin: 8px 16px;
+
+  p {
+    margin: 4px 0 0;
+    font-size: 13px;
+  }
+}

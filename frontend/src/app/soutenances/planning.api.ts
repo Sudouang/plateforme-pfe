@@ -2,7 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type Algorithme = 'GLOUTON';
+export type Algorithme = 'GLOUTON' | 'TIMEFOLD';
+
+export const ALGORITHMES: Record<Algorithme, string> = {
+  GLOUTON: 'glouton',
+  TIMEFOLD: 'Timefold',
+};
 export type RoleJury = 'PRESIDENT' | 'RAPPORTEUR' | 'ENCADRANT' | 'EXAMINATEUR';
 
 export const ROLES_JURY: Record<RoleJury, string> = {
@@ -40,11 +45,25 @@ export interface NonPlaceeVue {
   motif: string;
 }
 
+/**
+ * Contraintes souples C-07 à C-10 (US-42), avant pondération, et leur total pondéré : plus il est
+ * bas, mieux c'est. Absente pour un planning généré avant l'US-42.
+ */
+export interface Qualite {
+  equilibre: number;
+  trous: number;
+  specialite: number;
+  salles: number;
+  total: number;
+}
+
 export interface PlanningVue {
   algorithme: Algorithme;
   decideur: string;
   dateGeneration: string;
+  /** Durée de toute la génération : lecture, calcul et enregistrement. */
   dureeMs: number;
+  qualite: Qualite | null;
   soutenances: SoutenanceVue[];
   nonPlacees: NonPlaceeVue[];
 }
@@ -64,9 +83,13 @@ export interface Plannings {
   annee: string;
   sallesActives: number;
   filieres: PlanningFiliere[];
+  /** Un calcul est en cours, pour une filière quelconque de l'INSTA (un seul à la fois). */
+  calculEnCours: boolean;
+  /** Code de la filière en cours de calcul, si elle fait partie du périmètre de l'appelant. */
+  filiereEnCalcul: string | null;
 }
 
-/** Planning des soutenances par filière (US-41). */
+/** Planning des soutenances par filière (US-41, US-42). */
 @Injectable({ providedIn: 'root' })
 export class PlanningApi {
   private readonly http = inject(HttpClient);
@@ -76,10 +99,14 @@ export class PlanningApi {
   }
 
   /** remplacer : confirmation explicite quand la filière a déjà un planning brouillon. */
-  generer(filiereId: number, remplacer: boolean): Observable<PlanningFiliere> {
+  generer(
+    filiereId: number,
+    algorithme: Algorithme,
+    remplacer: boolean,
+  ): Observable<PlanningFiliere> {
     return this.http.post<PlanningFiliere>('/api/plannings/generer', {
       filiereId,
-      algorithme: 'GLOUTON',
+      algorithme,
       remplacer,
     });
   }
