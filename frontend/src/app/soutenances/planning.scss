@@ -98,3 +98,9 @@
   border-left: 4px solid var(--pfe-attention);
   background: var(--pfe-attention-fond);
 }
+
+// Un bouton dans une alerte prend la couleur de son texte : la couleur primaire n'atteint pas le
+// contraste de 4,5:1 sur le fond rose de l'alerte (Lighthouse, US-75).
+.alerte .mat-mdc-button:not(:disabled) {
+  color: var(--pfe-danger);
+}
