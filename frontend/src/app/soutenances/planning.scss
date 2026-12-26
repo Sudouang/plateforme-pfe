@@ -150,3 +150,9 @@
     height: 16px;
   }
 }
+
+// Le bouton « Déplacer » reste dans la colonne de la salle : visible à 360 px sans défilement.
+.deplacer {
+  display: flex;
+  margin-top: 6px;
+}

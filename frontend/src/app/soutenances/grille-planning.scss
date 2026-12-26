@@ -76,8 +76,10 @@
   box-shadow: var(--pfe-ombre-carte);
 }
 
+// Pas de fantôme dans la case survolée : on croirait la soutenance déjà déplacée. L'aperçu qui suit
+// la souris suffit.
 .cdk-drag-placeholder {
-  opacity: 0.4;
+  display: none;
 }
 
 .sujet {

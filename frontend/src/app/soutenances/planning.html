@@ -280,9 +280,6 @@
                   <th scope="col">Salle</th>
                   <th scope="col">Projet</th>
                   <th scope="col">Jury</th>
-                  @if (ajustable(f, p)) {
-                    <th scope="col"><span class="invisible">Actions</span></th>
-                  }
                 </tr>
               </thead>
               <tbody>
@@ -298,6 +295,18 @@
                         <span class="secondaire deplacee">
                           <mat-icon aria-hidden="true">edit</mat-icon> Déplacée à la main
                         </span>
+                      }
+                      @if (ajustable(f, p)) {
+                        <button
+                          mat-stroked-button
+                          type="button"
+                          class="deplacer"
+                          (click)="ouvrirDeplacement(f, s)"
+                          [attr.aria-label]="'Déplacer la soutenance « ' + s.projet.sujet + ' »'"
+                        >
+                          <mat-icon>date_range</mat-icon>
+                          Déplacer
+                        </button>
                       }
                     </td>
                     <td>
@@ -319,19 +328,6 @@
                         }
                       </ul>
                     </td>
-                    @if (ajustable(f, p)) {
-                      <td>
-                        <button
-                          mat-stroked-button
-                          type="button"
-                          (click)="ouvrirDeplacement(f, s)"
-                          [attr.aria-label]="'Déplacer la soutenance « ' + s.projet.sujet + ' »'"
-                        >
-                          <mat-icon>date_range</mat-icon>
-                          Déplacer
-                        </button>
-                      </td>
-                    }
                   </tr>
                 }
               </tbody>
