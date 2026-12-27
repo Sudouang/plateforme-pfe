@@ -48,9 +48,10 @@ export const INTERVALLE_SUIVI_MS = 2000;
           </p>
           @if (v.nomsNonConvoques.length > 0) {
             <p class="aide">
-              Non convoqué{{ v.nomsNonConvoques.length > 1 ? 's' : '' }}, compte désactivé :
-              {{ v.nomsNonConvoques.join(', ') }}. Une fois le compte réactivé, « Reprendre l'envoi
-              » les convoque.
+              @let pluriel = v.nomsNonConvoques.length > 1 ? 's' : '';
+              Non convoqué{{ pluriel }}, compte{{ pluriel }} désactivé{{ pluriel }} :
+              {{ v.nomsNonConvoques.join(', ') }}. Un compte réactivé reçoit sa convocation avec
+              {{ '« Reprendre l’envoi »' }}.
             </p>
           }
           @if (repriseUtile(v)) {

@@ -153,7 +153,7 @@ describe('Convocations', () => {
       '8 messages acceptés par le serveur de messagerie, 1 échec, 1 non convoqué.',
     );
     expect(texte(el)).toContain(
-      "Non convoqué, compte désactivé : Mariam Moussa. Une fois le compte réactivé, « Reprendre l'envoi » les convoque.",
+      'Non convoqué, compte désactivé : Mariam Moussa. Un compte réactivé reçoit sa convocation avec « Reprendre l’envoi ».',
     );
     expect(el.querySelector('mat-icon')!.textContent).toContain('warning');
 
@@ -162,6 +162,15 @@ describe('Convocations', () => {
     fixture.detectChanges();
     expect(annonces).toContain('Reprise de l’envoi des convocations lancée.');
     expect(el.querySelector('button[data-reprendre]')).toBeNull();
+  });
+
+  it('accorde la phrase des non convoqués au pluriel', async () => {
+    const { el } = await creer(
+      etat({ acceptees: 8, nonConvoques: 2, nomsNonConvoques: ['Mariam Moussa', 'Ali Mahamat'] }),
+    );
+    expect(texte(el)).toContain(
+      '8 messages acceptés par le serveur de messagerie, 2 non convoqués. Non convoqués, comptes désactivés : Mariam Moussa, Ali Mahamat.',
+    );
   });
 
   it('propose de reprendre un envoi interrompu par un redémarrage', async () => {
