@@ -26,6 +26,7 @@ const soutenance: SoutenanceVue = {
   creneauId: 101,
   salleId: 11,
   deplacee: true,
+  juryModifie: false,
 };
 
 const planning: PlanningVue = {
@@ -40,6 +41,7 @@ const planning: PlanningVue = {
   id: 50,
   version: 3,
   ajustements: 1,
+  deplacements: 1,
   dernierAjustement: null,
   creneaux: [
     { id: 101, date: '2027-06-14', heureDebut: '08:00:00', heureFin: '08:45:00' },
@@ -50,6 +52,7 @@ const planning: PlanningVue = {
     { id: 11, nom: 'Salle A' },
     { id: 12, nom: 'Salle B' },
   ],
+  horsListe: 0,
 };
 
 const places: Places = {

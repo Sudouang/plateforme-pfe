@@ -271,7 +271,7 @@ class DeplacementControllerTest {
                 .content("{\"filiereId\":" + rt.getId() + ",\"algorithme\":\"GLOUTON\",\"remplacer\":false}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("La filière RT a déjà un planning brouillon : confirmez pour le"
-                        + " remplacer. Le déplacement fait à la main sera perdu."));
+                        + " remplacer. L'ajustement fait à la main sera perdu."));
     }
 
     @Test
@@ -361,7 +361,7 @@ class DeplacementControllerTest {
         deplacer(admin, planning, supervision, "08:45:00", salleB, version)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(allOf(
-                        startsWith("Le planning de RT a changé depuis votre affichage (dernier déplacement par "
+                        startsWith("Le planning de RT a changé depuis votre affichage (dernier ajustement par "
                                 + "Brahim Oumar à "),
                         containsString(") : la page va se recharger."))));
 
@@ -550,7 +550,7 @@ class DeplacementControllerTest {
     private String libelleRole(long soutenance, Utilisateur u) {
         String r = jdbc.queryForObject("select role from membre_jury where soutenance_id = ? and utilisateur_id = ?",
                 String.class, soutenance, u.getId());
-        return ControleDeplacement.libelle(RoleJury.valueOf(r));
+        return ControleAjustement.libelle(RoleJury.valueOf(r));
     }
 
     private Utilisateur enseignant(String nom, String prenom) {

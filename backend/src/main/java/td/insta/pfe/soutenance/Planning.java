@@ -77,12 +77,12 @@ public class Planning {
     @OrderBy("id")
     private List<SoutenanceNonPlacee> nonPlacees = new ArrayList<>();
 
-    /** Déplacements manuels, du plus ancien au plus récent (US-44). */
+    /** Ajustements manuels (déplacements, changements de jury), du plus ancien au plus récent. */
     @OneToMany(mappedBy = "planning", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("id")
     private List<AjustementSoutenance> ajustements = new ArrayList<>();
 
-    /** Incrémentée à chaque déplacement : un écran resté sur une version dépassée est refusé (US-44). */
+    /** Incrémentée à chaque ajustement manuel : un écran resté sur une version dépassée est refusé (US-44). */
     @Version
     private long version;
 

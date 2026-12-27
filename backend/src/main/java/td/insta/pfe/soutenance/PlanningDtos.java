@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 import jakarta.validation.constraints.NotNull;
 import td.insta.pfe.projet.Projet;
@@ -31,25 +32,34 @@ public final class PlanningDtos {
         }
     }
 
-    public record MembreVue(RoleJury role, String nom) {
+    /**
+     * @param horsListe n'est pas dans la liste des jurés autorisés actifs de la filière (compte
+     *        désactivé compris) ; toujours faux pour l'encadrant, qui siège d'office (US-76)
+     */
+    public record MembreVue(RoleJury role, String nom, boolean horsListe) {
     }
 
     /**
      * @param creneauId le créneau, pour la grille de déplacement (US-44)
      * @param salleId la salle, pour la grille de déplacement (US-44)
      * @param deplacee déplacée à la main depuis la génération (US-44)
+     * @param juryModifie jury changé à la main depuis la génération : remplacement ou échange (US-76)
      */
     public record SoutenanceVue(Long id, LocalDate date, LocalTime heureDebut, LocalTime heureFin, String salle,
             StatutSoutenance statut, ProjetVue projet, List<MembreVue> jury, Long creneauId, Long salleId,
-            boolean deplacee) {
+            boolean deplacee, boolean juryModifie) {
 
-        static SoutenanceVue de(Soutenance s, boolean deplacee) {
+        /** @param jures jurés autorisés actifs de la filière, en ce moment */
+        static SoutenanceVue de(Soutenance s, boolean deplacee, boolean juryModifie, Set<Long> jures) {
             Creneau c = s.getCreneau();
             return new SoutenanceVue(s.getId(), c.getDate(), c.getHeureDebut(), c.getHeureFin(), s.getSalle().getNom(),
                     s.getStatut(), ProjetVue.de(s.getProjet()), s.getMembres().stream()
                             .sorted(Comparator.comparing(MembreJury::getRole))
-                            .map(m -> new MembreVue(m.getRole(), nom(m.getUtilisateur()))).toList(),
-                    c.getId(), s.getSalle().getId(), deplacee);
+                            .map(m -> new MembreVue(m.getRole(), nom(m.getUtilisateur()),
+                                    m.getRole() != RoleJury.ENCADRANT
+                                            && !jures.contains(m.getUtilisateur().getId())))
+                            .toList(),
+                    c.getId(), s.getSalle().getId(), deplacee, juryModifie);
         }
     }
 
@@ -65,7 +75,7 @@ public final class PlanningDtos {
     public record SalleVue(Long id, String nom) {
     }
 
-    /** Le dernier déplacement manuel : qui, et quand (US-44). */
+    /** Le dernier ajustement manuel : qui, et quand (US-44). */
     public record AjustementVue(String auteur, Instant date) {
     }
 
@@ -94,6 +104,33 @@ public final class PlanningDtos {
 
     /** Toutes les places possibles ou non d'une soutenance, pour la version donnée du planning (US-44). */
     public record Places(long version, Long soutenanceId, List<PlaceCreneau> creneaux) {
+    }
+
+    /**
+     * Une personne qui pourrait prendre un rôle du jury (US-76), avec ce qu'en dit le serveur.
+     *
+     * @param jurys nombre de jurys où elle siège déjà dans ce planning, tous rôles confondus
+     * @param actuel elle tient déjà ce rôle : la reposer ne fait rien
+     * @param echange membre de ce jury avec ce rôle : le choisir échange les deux rôles ; {@code null}
+     *        sinon
+     * @param raison pourquoi elle est refusée ; pour un échange possible, un problème qu'elle a déjà
+     *        et que l'échange ne corrige pas ; {@code null} sinon
+     */
+    public record ChoixJure(Long utilisateurId, String nom, int jurys, boolean actuel, boolean possible,
+            RoleJury echange, String raison) {
+    }
+
+    /** Les personnes proposées pour un rôle du jury d'une soutenance, à la version donnée (US-76). */
+    public record ChoixJury(long version, Long soutenanceId, RoleJury role, String actuel, List<ChoixJure> jures) {
+    }
+
+    /**
+     * Changement d'un membre du jury (US-76) : remplacement, ou échange si la personne siège déjà
+     * dans ce jury.
+     *
+     * @param version version du planning affiché : refusé si le planning a changé depuis
+     */
+    public record DemandeMembre(@NotNull Long utilisateurId, long version) {
     }
 
     /** Nombre de créneaux de la période arrêtés par un blocage (US-43). */
@@ -139,15 +176,18 @@ public final class PlanningDtos {
      * @param aRegenerer la liste des jurés autorisés a changé depuis la génération (US-75)
      * @param id identifiant du planning, pour le déplacer (US-44)
      * @param version version à renvoyer avec un déplacement (US-44)
-     * @param ajustements nombre de déplacements manuels depuis la génération (US-44)
+     * @param ajustements nombre d'ajustements manuels depuis la génération (US-44, US-76)
+     * @param deplacements parmi eux, les déplacements ; les autres changent le jury (US-76)
      * @param dernierAjustement le plus récent, ou {@code null} s'il n'y en a pas
      * @param creneaux créneaux de la période, lignes de la grille de déplacement
      * @param salles salles actives et salles encore utilisées, colonnes de la grille
+     * @param horsListe membres du jury, encadrants exclus, qui ne sont pas dans la liste des jurés
+     *        autorisés actifs, comptes désactivés compris (US-76)
      */
     public record PlanningVue(Algorithme algorithme, String decideur, Instant dateGeneration, long dureeMs,
             Qualite qualite, boolean aRegenerer, List<SoutenanceVue> soutenances, List<NonPlaceeVue> nonPlacees,
-            Long id, long version, int ajustements, AjustementVue dernierAjustement, List<CreneauVue> creneaux,
-            List<SalleVue> salles) {
+            Long id, long version, int ajustements, int deplacements, AjustementVue dernierAjustement,
+            List<CreneauVue> creneaux, List<SalleVue> salles, int horsListe) {
     }
 
     /**

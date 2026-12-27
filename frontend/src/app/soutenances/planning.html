@@ -157,13 +157,10 @@
       }
 
       @if (f.planning; as p) {
-        @if (p.aRegenerer) {
+        @if (signalRegenerer(p); as signal) {
           <p class="info a-regenerer">
             <mat-icon aria-hidden="true">warning</mat-icon>
-            <span>
-              La liste des jurés autorisés a changé depuis la génération : générez à nouveau le
-              brouillon pour en tenir compte.
-            </span>
+            <span>{{ signal }}</span>
           </p>
         }
         <p class="meta">
@@ -179,11 +176,8 @@
           <p class="meta ajustements">
             <mat-icon aria-hidden="true">edit</mat-icon>
             <span>
-              {{ p.ajustements }} déplacement{{ p.ajustements > 1 ? 's' : '' }} fait{{
-                p.ajustements > 1 ? 's' : ''
-              }}
-              à la main depuis la génération ; le dernier par {{ dernier.auteur }}, le
-              {{ dernier.date | date: "d MMMM y 'à' HH:mm" }}.
+              {{ resumeAjustements(p) }} depuis la génération ; le dernier par {{ dernier.auteur }},
+              le {{ dernier.date | date: "d MMMM y 'à' HH:mm" }}.
             </span>
           </p>
         }
@@ -205,7 +199,7 @@
             </h3>
             <p class="rappel">
               Constat établi lors de la génération.
-              @if (p.ajustements > 0) {
+              @if (p.deplacements > 0) {
                 Il date d'avant les déplacements faits à la main et n'est pas recalculé : une place
                 libérée depuis n'y apparaît pas.
               }
@@ -265,7 +259,29 @@
           />
         }
 
-        @if (p.soutenances.length > 0) {
+        @if (p.soutenances.length > 0 && etroit()) {
+          <!-- Sous 600 px, une carte par soutenance : tout se lit et se règle sans défilement horizontal. -->
+          <ul class="cartes" [attr.aria-label]="'Soutenances placées de ' + f.code">
+            @for (s of p.soutenances; track s.id) {
+              <li class="carte">
+                <p class="quand">
+                  <strong>
+                    {{ s.date | date: 'EEE d MMM' }}, {{ hhmm(s.heureDebut) }} –
+                    {{ hhmm(s.heureFin) }}
+                  </strong>
+                  · {{ s.salle }}
+                </p>
+                <ng-container
+                  *ngTemplateOutlet="deplacerTpl; context: { $implicit: s, f: f, p: p }"
+                />
+                <div class="carte-projet">
+                  <ng-container *ngTemplateOutlet="projetTpl; context: { $implicit: s }" />
+                </div>
+                <ng-container *ngTemplateOutlet="juryTpl; context: { $implicit: s, f: f, p: p }" />
+              </li>
+            }
+          </ul>
+        } @else if (p.soutenances.length > 0) {
           <div class="defilement">
             <table class="tableau">
               <caption class="invisible">
@@ -291,45 +307,17 @@
                     </th>
                     <td>
                       {{ s.salle }}
-                      @if (s.deplacee) {
-                        <span class="secondaire deplacee">
-                          <mat-icon aria-hidden="true">edit</mat-icon> Déplacée à la main
-                        </span>
-                      }
-                      @if (ajustable(p)) {
-                        <button
-                          mat-stroked-button
-                          type="button"
-                          class="deplacer"
-                          [attr.data-soutenance]="s.id"
-                          [disabled]="deplacement() !== null"
-                          [disabledInteractive]="true"
-                          (click)="ouvrirDeplacement(f, s)"
-                          [attr.aria-label]="'Déplacer la soutenance « ' + s.projet.sujet + ' »'"
-                        >
-                          <mat-icon>date_range</mat-icon>
-                          Déplacer
-                        </button>
-                      }
+                      <ng-container
+                        *ngTemplateOutlet="deplacerTpl; context: { $implicit: s, f: f, p: p }"
+                      />
                     </td>
                     <td>
-                      <span class="sujet">{{ s.projet.sujet }}</span>
-                      <span class="secondaire">{{ s.projet.etudiants.join(', ') }}</span>
-                      <span class="secondaire">
-                        Encadrant : {{ s.projet.encadrant }}
-                        @if (s.projet.encadrantExterne) {
-                          (externe, invité à la convocation)
-                        }
-                      </span>
+                      <ng-container *ngTemplateOutlet="projetTpl; context: { $implicit: s }" />
                     </td>
                     <td>
-                      <ul class="jury">
-                        @for (m of s.jury; track m.role) {
-                          <li>
-                            <span class="role">{{ roles[m.role] }}</span> {{ m.nom }}
-                          </li>
-                        }
-                      </ul>
+                      <ng-container
+                        *ngTemplateOutlet="juryTpl; context: { $implicit: s, f: f, p: p }"
+                      />
                     </td>
                   </tr>
                 }
@@ -345,3 +333,85 @@
     <app-etat-vide>Aucune filière à gérer.</app-etat-vide>
   }
 }
+
+<!-- Contenu commun au tableau et aux cartes (sous 600 px) : une seule version est affichée. -->
+<ng-template #deplacerTpl let-s let-f="f" let-p="p">
+  @if (s.deplacee) {
+    <span class="secondaire deplacee">
+      <mat-icon aria-hidden="true">edit</mat-icon> Déplacée à la main
+    </span>
+  }
+  @if (ajustable(p)) {
+    <button
+      mat-stroked-button
+      type="button"
+      class="deplacer"
+      [attr.data-soutenance]="s.id"
+      [disabled]="deplacement() !== null"
+      [disabledInteractive]="true"
+      (click)="ouvrirDeplacement(f, s)"
+      [attr.aria-label]="'Déplacer la soutenance « ' + s.projet.sujet + ' »'"
+    >
+      <mat-icon>date_range</mat-icon>
+      Déplacer
+    </button>
+  }
+</ng-template>
+
+<ng-template #projetTpl let-s>
+  <span class="sujet">{{ s.projet.sujet }}</span>
+  <span class="secondaire">{{ s.projet.etudiants.join(', ') }}</span>
+  <span class="secondaire">
+    Encadrant : {{ s.projet.encadrant }}
+    @if (s.projet.encadrantExterne) {
+      (externe, invité à la convocation)
+    }
+  </span>
+</ng-template>
+
+<ng-template #juryTpl let-s let-f="f" let-p="p">
+  @if (s.juryModifie) {
+    <span class="secondaire jury-modifie">
+      <mat-icon aria-hidden="true">edit</mat-icon> Jury modifié à la main
+    </span>
+  }
+  <ul class="jury">
+    @for (m of membres(s); track m.role) {
+      <li>
+        <span class="role">{{ roles[m.role] }}</span>
+        <span class="membre">
+          {{ m.nom }}
+          @if (m.horsListe) {
+            <span class="hors-liste">
+              <mat-icon aria-hidden="true">warning</mat-icon> hors de la liste des jurés autorisés
+              actifs
+            </span>
+          }
+        </span>
+        @if (ajustable(p) && remplacable(m)) {
+          <button
+            mat-button
+            type="button"
+            class="remplacer"
+            [attr.data-membre]="s.id + '-' + m.role"
+            [disabled]="deplacement() !== null"
+            [disabledInteractive]="true"
+            (click)="ouvrirRemplacement(f, s, m.role)"
+            [attr.aria-label]="
+              'Remplacer ' +
+              m.nom +
+              ', ' +
+              roles[m.role].toLowerCase() +
+              ' de « ' +
+              s.projet.sujet +
+              ' »'
+            "
+          >
+            <mat-icon>manage_accounts</mat-icon>
+            Remplacer
+          </button>
+        }
+      </li>
+    }
+  </ul>
+</ng-template>

@@ -1,6 +1,6 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -31,18 +31,22 @@ import { DeplacerDialog, DonneesDeplacerDialog, NouvellePlace } from './deplacer
 import { hhmm } from './disponibilites';
 import { DepotSoutenance, GrillePlanning } from './grille-planning';
 import { DonneesJuresDialog, JuresDialog } from './jures-dialog';
+import { DonneesRemplacerJureDialog, RemplacerJureDialog } from './remplacer-jure-dialog';
 import { JuresFiliere } from './jures.api';
 import { CAUSES, Conseil, conseils, trier } from './non-placees';
 import {
   A_RECHARGER,
   Algorithme,
   ALGORITHMES,
+  ChoixJure,
+  MembreVue,
   NonPlaceeVue,
   PlanningApi,
   PlanningFiliere,
   Plannings,
   PlanningVue,
   Qualite,
+  RoleRemplacable,
   ROLES_JURY,
   SoutenanceVue,
 } from './planning.api';
@@ -76,8 +80,58 @@ export function ecartPenalites(
   };
 }
 
+/**
+ * Texte du signal « à régénérer » (US-75, US-76), selon le nombre de membres du jury sortis de la
+ * liste des jurés autorisés actifs (encadrants exclus) ; null s'il n'y a rien à signaler.
+ */
+export function signalRegenerer(p: PlanningVue): string | null {
+  if (p.horsListe === 1) {
+    return (
+      "1 membre du jury n'est plus dans la liste des jurés autorisés actifs : remplacez-le ou " +
+      'générez à nouveau.'
+    );
+  }
+  if (p.horsListe > 1) {
+    return (
+      `${p.horsListe} membres du jury ne sont plus dans la liste des jurés autorisés actifs : ` +
+      'remplacez-les ou générez à nouveau.'
+    );
+  }
+  if (p.aRegenerer) {
+    return (
+      "La liste a changé depuis la génération ; aucun membre du brouillon n'en est sorti. Générer " +
+      'à nouveau pourrait tenir compte des nouveaux jurés.'
+    );
+  }
+  return null;
+}
+
+/**
+ * « 3 ajustements faits à la main (2 déplacements, 1 changement de jury) » : le détail n'est donné
+ * que s'il y a les deux sortes (US-76).
+ */
+export function resumeAjustements(p: PlanningVue): string {
+  const n = p.ajustements;
+  const d = p.deplacements;
+  const j = n - d;
+  const deplacements = `${d} déplacement${d > 1 ? 's' : ''}`;
+  const jurys = `${j} changement${j > 1 ? 's' : ''} de jury`;
+  if (j === 0) {
+    return `${deplacements} fait${d > 1 ? 's' : ''} à la main`;
+  }
+  if (d === 0) {
+    return `${jurys} fait${j > 1 ? 's' : ''} à la main`;
+  }
+  return `${n} ajustements faits à la main (${deplacements}, ${jurys})`;
+}
+
 /** Largeur à partir de laquelle la grille de glisser-déposer s'affiche (US-44). */
 export const LARGEUR_GRILLE = '(min-width: 960px)';
+/**
+ * Largeur sous laquelle les soutenances s'affichent en cartes et non en tableau (US-76) : le jury et
+ * ses boutons « Remplacer » restent visibles à 360 px sans défilement horizontal.
+ */
+export const LARGEUR_ETROITE = '(max-width: 599.98px)';
 
 /**
  * « Planning des soutenances » (US-41) : le responsable de filière, ou l'administrateur, génère le
@@ -101,11 +155,16 @@ export const LARGEUR_GRILLE = '(min-width: 960px)';
  * 960 px) ou par le bouton « Déplacer » de la liste (partout, au clavier). Le jury est conservé et le
  * serveur refuse ce qui viole une contrainte dure (H-23, à confirmer) ; un planning changé ailleurs
  * entre-temps est relu.
+ *
+ * US-76 : le bouton « Remplacer » de chaque membre du jury, sauf l'encadrant qui siège d'office,
+ * ouvre la liste des jurés proposés par le serveur ; un autre membre du même jury échange son rôle
+ * (H-24, à confirmer). Les membres sortis de la liste des jurés autorisés actifs sont signalés.
  */
 @Component({
   selector: 'app-planning',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     FormsModule,
     MatButtonModule,
     MatIconModule,
@@ -145,18 +204,24 @@ export class Planning implements OnInit {
   protected readonly causes = CAUSES;
   protected readonly trier = trier;
   protected readonly limite = LIMITE_SECONDES;
+  protected readonly signalRegenerer = signalRegenerer;
+  protected readonly resumeAjustements = resumeAjustements;
   protected readonly algorithme = signal<Algorithme>('TIMEFOLD');
   /** Algorithme du calcul lancé depuis cette page. */
   protected readonly algorithmeEnCours = signal<Algorithme>('TIMEFOLD');
   /** Secondes écoulées depuis le lancement du calcul. */
   protected readonly ecoule = signal(0);
-  /** Filière dont un déplacement est en cours d'envoi (US-44). */
+  /** Filière dont un ajustement (déplacement, changement de jury) est en cours d'envoi. */
   protected readonly deplacement = signal<number | null>(null);
   /** L'écran est assez large pour la grille de glisser-déposer (US-44). */
+  private readonly ecrans = inject(BreakpointObserver);
   protected readonly large = toSignal(
-    inject(BreakpointObserver)
-      .observe(LARGEUR_GRILLE)
-      .pipe(map((r) => r.matches)),
+    this.ecrans.observe(LARGEUR_GRILLE).pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
+  /** Écran étroit : une carte par soutenance (US-76). */
+  protected readonly etroit = toSignal(
+    this.ecrans.observe(LARGEUR_ETROITE).pipe(map((r) => r.matches)),
     { initialValue: false },
   );
 
@@ -262,8 +327,8 @@ export class Planning implements OnInit {
       a === 0
         ? ''
         : a === 1
-          ? ' Le déplacement fait à la main sera perdu.'
-          : ` Les ${a} déplacements faits à la main seront perdus.`;
+          ? " L'ajustement fait à la main sera perdu."
+          : ` Les ${a} ajustements faits à la main seront perdus.`;
     this.confirmation
       .demander({
         titre: 'Générer à nouveau',
@@ -376,40 +441,113 @@ export class Planning implements OnInit {
         this.annonceur.announce(texte + (ecart ? ` ${ecart.lu}` : ''));
         this.remplacer(maj);
         if (clavier) {
-          this.focaliser(f.filiereId, s.id);
+          this.focaliser(f.filiereId, `button[data-soutenance="${s.id}"]`);
         }
       },
-      error: (e: unknown) => {
+      error: (e: unknown) =>
+        this.refuser(
+          f,
+          e,
+          'Déplacement refusé',
+          clavier ? `button[data-soutenance="${s.id}"]` : null,
+        ),
+    });
+  }
+
+  /** Le jury d'une soutenance, typé pour le gabarit commun au tableau et aux cartes. */
+  protected membres(s: SoutenanceVue): MembreVue[] {
+    return s.jury;
+  }
+
+  /** Les membres qui se remplacent : tous sauf l'encadrant, qui siège d'office (US-76). */
+  protected remplacable(m: MembreVue): m is MembreVue & { role: RoleRemplacable } {
+    return m.role !== 'ENCADRANT';
+  }
+
+  /** Ouvre le dialogue « Remplacer » pour ce rôle du jury (US-76). */
+  protected ouvrirRemplacement(f: PlanningFiliere, s: SoutenanceVue, role: RoleRemplacable): void {
+    if (this.deplacement() !== null) {
+      return;
+    }
+    const data: DonneesRemplacerJureDialog = {
+      planningId: f.planning!.id,
+      code: f.code,
+      soutenance: s,
+      role,
+    };
+    this.dialogue
+      .open(RemplacerJureDialog, { data, maxWidth: '640px', width: '95vw' })
+      .afterClosed()
+      .subscribe((choisi: ChoixJure | undefined) => {
+        if (choisi) {
+          this.remplacerMembre(f, s, role, choisi);
+        }
+      });
+  }
+
+  /** Remplacement ou échange demandé par le dialogue ; le focus revient sur « Remplacer ». */
+  private remplacerMembre(
+    f: PlanningFiliere,
+    s: SoutenanceVue,
+    role: RoleRemplacable,
+    choisi: ChoixJure,
+  ): void {
+    const p = f.planning!;
+    const bouton = `button[data-membre="${s.id}-${role}"]`;
+    const actuel = s.jury.find((m) => m.role === role)?.nom ?? '';
+    const libelle = ROLES_JURY[role].toLowerCase();
+    this.deplacement.set(f.filiereId);
+    this.refus.update(({ [f.filiereId]: _, ...autres }) => autres);
+    this.api.changerMembre(p.id, s.id, role, choisi.utilisateurId, p.version).subscribe({
+      next: (maj) => {
         this.deplacement.set(null);
-        const message = messageErreurApi(e);
-        if (message.endsWith(A_RECHARGER)) {
-          this.notification.open(message, 'Fermer', { duration: 8000 });
-          this.annonceur.announce(message, 'assertive');
-          this.lister(clavier ? () => this.focaliser(f.filiereId, s.id) : undefined);
-          return;
-        }
-        const texte = message.startsWith('Déplacement refusé')
-          ? message
-          : `Déplacement refusé. ${message}`;
-        this.refus.update((r) => ({ ...r, [f.filiereId]: texte }));
-        if (clavier) {
-          this.focaliser(f.filiereId, s.id);
-        }
+        const texte = choisi.echange
+          ? `Jury de « ${s.projet.sujet} » : ${choisi.nom} devient ${libelle} et ${actuel} ` +
+            `${ROLES_JURY[choisi.echange].toLowerCase()}.`
+          : `Jury de « ${s.projet.sujet} » : ${choisi.nom} remplace ${actuel} comme ${libelle}.`;
+        const ecart = ecartPenalites(p.qualite, maj.planning?.qualite ?? null);
+        this.notification.open(texte + (ecart ? ` ${ecart.affiche}` : ''), 'Fermer', {
+          duration: 6000,
+        });
+        this.annonceur.announce(texte + (ecart ? ` ${ecart.lu}` : ''));
+        this.remplacer(maj);
+        this.focaliser(f.filiereId, bouton);
       },
+      error: (e: unknown) =>
+        this.refuser(f, e, choisi.echange ? 'Échange refusé' : 'Remplacement refusé', bouton),
     });
   }
 
   /**
-   * Après le rendu, met le focus sur le bouton « Déplacer » de la soutenance, même si sa ligne a
-   * changé de place ; sur le titre de la filière si elle n'est plus dans le planning.
+   * Refus d'un ajustement : un planning changé ailleurs est relu ; sinon la raison s'affiche dans
+   * la filière, précédée de « Déplacement refusé », « Remplacement refusé »… si le serveur ne l'a
+   * pas déjà dit. focus : le bouton à refocaliser (ajustement demandé au clavier), sinon null.
    */
-  private focaliser(filiereId: number, soutenanceId: number): void {
+  private refuser(f: PlanningFiliere, e: unknown, prefixe: string, focus: string | null): void {
+    this.deplacement.set(null);
+    const message = messageErreurApi(e);
+    if (message.endsWith(A_RECHARGER)) {
+      this.notification.open(message, 'Fermer', { duration: 8000 });
+      this.annonceur.announce(message, 'assertive');
+      this.lister(focus ? () => this.focaliser(f.filiereId, focus) : undefined);
+      return;
+    }
+    const texte = message.startsWith(prefixe) ? message : `${prefixe}. ${message}`;
+    this.refus.update((r) => ({ ...r, [f.filiereId]: texte }));
+    if (focus) {
+      this.focaliser(f.filiereId, focus);
+    }
+  }
+
+  /**
+   * Après le rendu, met le focus sur le bouton qui a lancé l'ajustement, même si sa ligne a changé
+   * de place ; sur le titre de la filière s'il n'est plus là.
+   */
+  private focaliser(filiereId: number, selecteur: string): void {
     afterNextRender(
       () => {
         const racine = this.hote.nativeElement;
-        const bouton = racine.querySelector<HTMLElement>(
-          `button[data-soutenance="${soutenanceId}"]`,
-        );
+        const bouton = racine.querySelector<HTMLElement>(selecteur);
         if (bouton) {
           bouton.focus();
           return;

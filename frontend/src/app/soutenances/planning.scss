@@ -91,12 +91,44 @@
   padding: 0;
   list-style: none;
 
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 4px;
+  }
+
+  li + li {
+    margin-top: 2px;
+  }
+
   .role {
     display: inline-block;
     min-width: 88px;
     font-size: 13px;
     color: var(--pfe-texte-secondaire);
   }
+}
+
+// US-76 : un membre hors liste et un jury modifié se lisent en texte avec une icône (BNF-07).
+.hors-liste {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--pfe-attention);
+
+  mat-icon {
+    flex: none;
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+// « Remplacer » passe sous le nom quand la colonne est étroite (360 px).
+.remplacer {
+  margin-left: auto;
 }
 
 .algorithmes {
@@ -138,6 +170,7 @@
 
 // US-44 : une soutenance déplacée à la main se lit en texte avec une icône.
 .deplacee,
+.jury-modifie,
 .ajustements {
   display: flex;
   align-items: center;
@@ -155,4 +188,29 @@
 .deplacer {
   display: flex;
   margin-top: 6px;
+}
+
+// US-76 : sous 600 px, une carte par soutenance au lieu du tableau.
+.cartes {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carte {
+  padding: 12px 16px;
+  border-top: 1px solid var(--pfe-neutre-fond);
+
+  .quand {
+    margin: 0;
+    white-space: normal;
+  }
+
+  .carte-projet {
+    margin: 8px 0;
+  }
+
+  .jury li {
+    padding: 2px 0;
+  }
 }

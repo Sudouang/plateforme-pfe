@@ -1,0 +1,50 @@
+.intro {
+  margin: 0 0 4px;
+}
+
+.etat {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0 4px;
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.jures {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.statut {
+  color: var(--pfe-texte-secondaire);
+}
+
+// Un refus et la remarque d'un échange se lisent en texte, avec une icône (BNF-07).
+.raison,
+.echange {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 4px 40px;
+  font-size: 13px;
+
+  mat-icon {
+    flex: none;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.raison {
+  color: var(--pfe-danger);
+}
+
+.echange {
+  color: var(--pfe-texte-secondaire);
+}

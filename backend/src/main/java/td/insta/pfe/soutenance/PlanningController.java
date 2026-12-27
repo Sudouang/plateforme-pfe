@@ -11,7 +11,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
+import td.insta.pfe.soutenance.PlanningDtos.ChoixJury;
 import td.insta.pfe.soutenance.PlanningDtos.DemandeDeplacement;
+import td.insta.pfe.soutenance.PlanningDtos.DemandeMembre;
 import td.insta.pfe.soutenance.PlanningDtos.DemandePlanning;
 import td.insta.pfe.soutenance.PlanningDtos.Places;
 import td.insta.pfe.soutenance.PlanningDtos.PlanningFiliere;
@@ -24,10 +26,13 @@ public class PlanningController {
 
     private final PlanningService service;
     private final DeplacementService deplacements;
+    private final RemplacementJureService remplacements;
 
-    public PlanningController(PlanningService service, DeplacementService deplacements) {
+    public PlanningController(PlanningService service, DeplacementService deplacements,
+            RemplacementJureService remplacements) {
         this.service = service;
         this.deplacements = deplacements;
+        this.remplacements = remplacements;
     }
 
     @GetMapping
@@ -52,5 +57,24 @@ public class PlanningController {
     public PlanningFiliere deplacer(@PathVariable Long planningId, @PathVariable Long soutenanceId,
             @Valid @RequestBody DemandeDeplacement demande, @AuthenticationPrincipal Jwt jwt) {
         return deplacements.deplacer(Long.valueOf(jwt.getSubject()), planningId, soutenanceId, demande);
+    }
+
+    /**
+     * US-76 : personnes proposées pour un rôle du jury (PRESIDENT, RAPPORTEUR ou EXAMINATEUR), avec la
+     * raison des refus. L'encadrant est refusé (400).
+     */
+    @GetMapping("/{planningId}/soutenances/{soutenanceId}/jury/{role}/choix")
+    public ChoixJury choixJury(@PathVariable Long planningId, @PathVariable Long soutenanceId,
+            @PathVariable String role, @AuthenticationPrincipal Jwt jwt) {
+        return remplacements.choix(Long.valueOf(jwt.getSubject()), planningId, soutenanceId,
+                RemplacementJureService.role(role));
+    }
+
+    /** US-76 : remplace le membre qui tient ce rôle, ou échange deux rôles si la personne siège déjà. */
+    @PutMapping("/{planningId}/soutenances/{soutenanceId}/jury/{role}")
+    public PlanningFiliere changerMembre(@PathVariable Long planningId, @PathVariable Long soutenanceId,
+            @PathVariable String role, @Valid @RequestBody DemandeMembre demande, @AuthenticationPrincipal Jwt jwt) {
+        return remplacements.changer(Long.valueOf(jwt.getSubject()), planningId, soutenanceId,
+                RemplacementJureService.role(role), demande);
     }
 }
