@@ -1,6 +1,7 @@
 package td.insta.pfe.soutenance;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -111,7 +112,8 @@ public class Planning {
      * soutenances non placées restent non planifiées.
      */
     void publier(Utilisateur auteur) {
-        this.publieLe = Instant.now();
+        // À la microseconde, comme en base : l'envoi des convocations recopie cette date (US-78).
+        this.publieLe = Instant.now().truncatedTo(ChronoUnit.MICROS);
         this.publiePar = auteur;
         soutenances.forEach(Soutenance::planifier);
     }

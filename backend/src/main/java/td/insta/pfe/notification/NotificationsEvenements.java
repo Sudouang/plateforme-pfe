@@ -17,6 +17,7 @@ import td.insta.pfe.livrable.StatutRelecture;
 import td.insta.pfe.rappel.CourrielsRappels;
 import td.insta.pfe.rappel.EcheanceProche;
 import td.insta.pfe.reunion.ReunionDtos.ReunionConsignee;
+import td.insta.pfe.soutenance.EvenementsConvocations.ConvocationNotifiee;
 import td.insta.pfe.sujet.SujetService.SujetDecide;
 import td.insta.pfe.voeu.VoeuxService.VoeuxModifies;
 
@@ -34,6 +35,8 @@ public class NotificationsEvenements {
     static final String VOEUX = "/voeux";
     static final String JALONS = "/jalons";
     static final String REUNIONS = "/reunions";
+    /** US-78 : pas encore de page des soutenances pour tous ; l'US-48 la donnera. */
+    static final String ACCUEIL = "/";
 
     private final NotificationService service;
 
@@ -167,5 +170,11 @@ public class NotificationsEvenements {
                 "Votre projet « " + e.projet() + " » n'a encore déposé aucun livrable pour ce jalon, attendu "
                         + CourrielsRappels.dans(e.jours()) + ".",
                 JALONS);
+    }
+
+    /** US-78 : une seule notification par personne et par envoi, même après une reprise. */
+    @EventListener
+    public void convocation(ConvocationNotifiee c) {
+        service.notifier(c.email(), c.titre(), c.message(), ACCUEIL);
     }
 }

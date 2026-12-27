@@ -1,5 +1,6 @@
 package td.insta.pfe.courriel;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -55,5 +56,12 @@ class CourrielServiceTest {
         doThrow(new MailSendException("serveur absent")).when(expediteur).send(any(SimpleMailMessage.class));
         service.envoyer("ali@insta.example", "Sujet validé", "Texte");
         verify(utilisateurs, never()).findByEmail(any());
+    }
+
+    @Test
+    void tenterDitSiLeServeurAAccepteLeMessage() {
+        assertThat(service.tenter("ali@insta.example", "Convocation", "Texte")).isTrue();
+        doThrow(new MailSendException("serveur absent")).when(expediteur).send(any(SimpleMailMessage.class));
+        assertThat(service.tenter("ali@insta.example", "Convocation", "Texte")).isFalse();
     }
 }
