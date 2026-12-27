@@ -22,10 +22,10 @@ class DeplacementServiceTest {
                 "C-04 : la salle 3 accueille deux soutenances à la fois.", "C-05 : X n'est pas disponible (projet 1).");
 
         // Une violation déjà là ne bloque pas ; la même, en double, est nouvelle.
-        assertThat(DeplacementService.nouvelles(avant, apres))
+        assertThat(AjustementsPlanning.nouvelles(avant, apres))
                 .containsExactly("C-04 : la salle 3 accueille deux soutenances à la fois.");
-        assertThat(DeplacementService.nouvelles(apres, avant)).isEmpty();
-        assertThat(DeplacementService.nouvelles(List.of(), List.of())).isEmpty();
+        assertThat(AjustementsPlanning.nouvelles(apres, avant)).isEmpty();
+        assertThat(AjustementsPlanning.nouvelles(List.of(), List.of())).isEmpty();
     }
 
     @Test

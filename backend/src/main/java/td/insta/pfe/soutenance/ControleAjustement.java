@@ -9,7 +9,8 @@ import td.insta.pfe.soutenance.ProblemePlanning.Personne;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
- * Peut-on mettre une soutenance à une autre place, jury conservé (US-44, H-23) ? Les règles sont
+ * Peut-on mettre une soutenance à une autre place, jury conservé (US-44, H-23), ou faire entrer une
+ * personne dans son jury (US-76, H-24) ? Les règles sont
  * celles des contraintes dures C-03 à C-05 et de la liste des jurés autorisés, appliquées avec les
  * données du moment : disponibilités, jurés autorisés actifs, salles actives et soutenances des
  * autres filières. Le même contrôle sert à l'état des cases de la grille et au déplacement lui-même :
@@ -49,24 +50,46 @@ final class ControleAjustement {
         for (MembreJury membre : membres(soutenance)) {
             Utilisateur u = membre.getUtilisateur();
             String qui = PlanningDtos.nom(u) + " (" + libelle(membre.getRole()) + ")";
-            if (membre.getRole() != RoleJury.ENCADRANT && !jures.contains(u.getId())) {
-                return qui + " n'est plus dans les jurés autorisés de " + planning.getFiliere().getCode() + ".";
-            }
-            if (!probleme.disponible(u.getId(), plage)) {
-                return qui + " n'est pas disponible à cette heure.";
-            }
-            for (Soutenance autre : planning.getSoutenances()) {
-                if (autre != soutenance && chevauche(autre, plage) && siege(autre, u)) {
-                    return qui + " siège déjà à cette heure dans la soutenance « " + titre(autre) + " ».";
-                }
-            }
-            for (Soutenance autre : autresFilieres) {
-                if (chevauche(autre, plage) && siege(autre, u)) {
-                    return qui + " siège déjà " + filiere(autre, "dans une autre filière") + " à cette heure.";
-                }
+            String raison = raisonPersonne(soutenance, u, membre.getRole(), plage, qui);
+            if (raison != null) {
+                return raison;
             }
         }
         return null;
+    }
+
+    /**
+     * Ce qui empêche cette personne d'entrer dans le jury de la soutenance, avec ce rôle, à sa place
+     * actuelle (US-76) ; {@code null} si rien. Seule la personne qui entre est contrôlée : un
+     * problème déjà présent chez un autre membre ne la concerne pas.
+     */
+    String raisonEntrant(Soutenance soutenance, Utilisateur u, RoleJury role) {
+        return raisonPersonne(soutenance, u, role, soutenance.getCreneau().plage(), PlanningDtos.nom(u));
+    }
+
+    private String raisonPersonne(Soutenance soutenance, Utilisateur u, RoleJury role, Plage plage, String qui) {
+        if (role != RoleJury.ENCADRANT && !jures.contains(u.getId())) {
+            return qui + " n'est plus dans les jurés autorisés de " + planning.getFiliere().getCode() + ".";
+        }
+        if (!probleme.disponible(u.getId(), plage)) {
+            return qui + " n'est pas disponible à cette heure.";
+        }
+        for (Soutenance autre : planning.getSoutenances()) {
+            if (autre != soutenance && chevauche(autre, plage) && siege(autre, u)) {
+                return qui + " siège déjà à cette heure dans la soutenance « " + titre(autre) + " ».";
+            }
+        }
+        for (Soutenance autre : autresFilieres) {
+            if (chevauche(autre, plage) && siege(autre, u)) {
+                return qui + " siège déjà " + filiere(autre, "dans une autre filière") + " à cette heure.";
+            }
+        }
+        return null;
+    }
+
+    /** La personne fait-elle partie de la liste des jurés autorisés actifs de la filière ? */
+    boolean autorise(Utilisateur u) {
+        return jures.contains(u.getId());
     }
 
     /** Ce qui empêche d'utiliser cette salle à ce créneau ; {@code null} si rien. */

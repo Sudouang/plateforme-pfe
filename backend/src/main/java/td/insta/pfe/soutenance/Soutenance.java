@@ -72,6 +72,11 @@ public class Soutenance {
         membres.add(new MembreJury(this, utilisateur, role));
     }
 
+    /** Retire un membre ; l'échange de deux rôles le recrée ensuite (US-76). */
+    void retirerMembre(MembreJury membre) {
+        membres.remove(membre);
+    }
+
     public Long getId() {
         return id;
     }

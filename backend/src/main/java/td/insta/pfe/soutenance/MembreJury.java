@@ -44,6 +44,11 @@ public class MembreJury {
         this.role = role;
     }
 
+    /** Une autre personne prend ce rôle (US-76). */
+    void remplacer(Utilisateur utilisateur) {
+        this.utilisateur = utilisateur;
+    }
+
     public Utilisateur getUtilisateur() {
         return utilisateur;
     }
