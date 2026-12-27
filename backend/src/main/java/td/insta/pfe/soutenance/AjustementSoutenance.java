@@ -29,6 +29,7 @@ public class AjustementSoutenance {
     /** Ce qui a été changé à la main. La base prévoit aussi le placement de l'US-77. */
     public enum Type {
         DEPLACEMENT,
+        PLACEMENT,
         REMPLACEMENT_JURE,
         ECHANGE_ROLES
     }
@@ -109,6 +110,14 @@ public class AjustementSoutenance {
         a.ancienneSalle = avant.getSalle();
         a.nouveauCreneau = creneau;
         a.nouvelleSalle = salle;
+        return a;
+    }
+
+    /** Une soutenance non placée est placée à la main (US-77) : sa place ; son jury est dans membre_jury. */
+    static AjustementSoutenance placement(Planning planning, Soutenance placee, Utilisateur auteur) {
+        AjustementSoutenance a = new AjustementSoutenance(planning, placee, Type.PLACEMENT, auteur);
+        a.nouveauCreneau = placee.getCreneau();
+        a.nouvelleSalle = placee.getSalle();
         return a;
     }
 

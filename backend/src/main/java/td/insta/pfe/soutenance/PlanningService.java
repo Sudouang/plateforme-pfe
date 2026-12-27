@@ -352,9 +352,11 @@ public class PlanningService {
         Set<Long> deplacees = projets(ajustements, AjustementSoutenance.Type.DEPLACEMENT);
         Set<Long> juryModifie = projets(ajustements, AjustementSoutenance.Type.REMPLACEMENT_JURE,
                 AjustementSoutenance.Type.ECHANGE_ROLES);
+        Set<Long> placees = projets(ajustements, AjustementSoutenance.Type.PLACEMENT);
         List<SoutenanceVue> liste = p.getSoutenances().stream()
                 .map(s -> SoutenanceVue.de(s, deplacees.contains(s.getProjet().getId()),
-                        juryModifie.contains(s.getProjet().getId()), actifs))
+                        juryModifie.contains(s.getProjet().getId()), placees.contains(s.getProjet().getId()),
+                        actifs))
                 .sorted(Comparator.comparing(SoutenanceVue::date).thenComparing(SoutenanceVue::heureDebut)
                         .thenComparing(SoutenanceVue::salle))
                 .toList();
@@ -367,10 +369,12 @@ public class PlanningService {
                         ajustements.getLast().getDate());
         int nombreDeplacements = (int) ajustements.stream()
                 .filter(a -> a.getType() == AjustementSoutenance.Type.DEPLACEMENT).count();
+        int nombrePlacements = (int) ajustements.stream()
+                .filter(a -> a.getType() == AjustementSoutenance.Type.PLACEMENT).count();
         return new PlanningVue(p.getAlgorithme(), PlanningDtos.nom(p.getAuteur()), p.getDateGeneration(),
                 p.getDureeMs(), qualite, aRegenerer, liste, p.getNonPlacees().stream()
                         .map(n -> NonPlaceeVue.de(n, utilisateurId)).toList(),
-                p.getId(), p.getVersion(), ajustements.size(), nombreDeplacements, dernier,
+                p.getId(), p.getVersion(), ajustements.size(), nombreDeplacements, nombrePlacements, dernier,
                 creneauxFiliere.stream().map(CreneauVue::de).toList(),
                 sallesDe(p).stream().map(sa -> new SalleVue(sa.getId(), sa.getNom())).toList(), horsListe);
     }
