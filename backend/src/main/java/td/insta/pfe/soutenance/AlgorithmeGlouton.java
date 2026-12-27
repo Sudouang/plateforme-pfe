@@ -2,7 +2,6 @@ package td.insta.pfe.soutenance;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -28,8 +27,9 @@ import td.insta.pfe.soutenance.ResultatPlanning.Placement;
  *
  * <p>Pour chacune, on prend le premier créneau où l'encadrant est disponible et libre (C-05, C-03),
  * la première salle libre (C-04), puis les jurés disponibles et libres de plus faible charge (C-02) :
- * charge = jurys déjà attribués + projets encadrés qui restent à placer, puis ordre alphabétique.
- * Les heures sont comparées avec {@link Plage#chevauche}, sur toutes les filières.
+ * charge = jurys déjà attribués + tous les projets encadrés dans la filière, placés ou non, car
+ * l'encadrant siège aussi dans le jury de chacun ; puis ordre alphabétique. Cette règle est dans
+ * {@link CompositionJury}, que le placement à la main (US-77) suit aussi. Les heures sont comparées avec {@link Plage#chevauche}, sur toutes les filières.
  */
 @Component
 public class AlgorithmeGlouton implements StrategiePlanification {
@@ -74,7 +74,7 @@ public class AlgorithmeGlouton implements StrategiePlanification {
             this.salles = probleme.salles().stream()
                     .sorted(Comparator.comparing(SallePlanning::nom).thenComparingLong(SallePlanning::id)).toList();
             this.occupations = new ArrayList<>(probleme.occupations());
-            probleme.projets().forEach(p -> charge.merge(p.encadrant().id(), 1, Integer::sum));
+            charge.putAll(composition.chargeInitiale(probleme.projets()));
         }
 
         /** Nombre de créneaux où l'encadrant interne est disponible et libre ; tous pour un externe. */
@@ -100,12 +100,8 @@ public class AlgorithmeGlouton implements StrategiePlanification {
                 if (salle.isEmpty()) {
                     continue;
                 }
-                List<Personne> candidats = probleme.jures().stream()
-                        .filter(j -> j.id() != encadrant && probleme.disponible(j.id(), plage)
-                                && !occupee(j.id(), plage))
-                        .sorted(Comparator.comparingInt((Personne j) -> charge.getOrDefault(j.id(), 0))
-                                .thenComparing(Personne::nom).thenComparingLong(Personne::id))
-                        .toList();
+                List<Personne> candidats = composition.candidats(probleme.jures(), encadrant,
+                        j -> probleme.disponible(j.id(), plage) && !occupee(j.id(), plage), charge);
                 if (candidats.size() < libres.size()) {
                     continue;
                 }
@@ -116,15 +112,9 @@ public class AlgorithmeGlouton implements StrategiePlanification {
 
         private Placement retenir(ProjetAPlacer projet, List<Place> places, List<Personne> candidats,
                 CreneauPlanning creneau, SallePlanning salle) {
-            Map<RoleJury, Personne> jury = new EnumMap<>(RoleJury.class);
-            int suivant = 0;
-            for (Place place : places) {
-                Personne membre = place.libre() ? candidats.get(suivant++) : place.dOffice();
-                jury.put(place.role(), membre);
-                if (place.libre()) {
-                    charge.merge(membre.id(), 1, Integer::sum);
-                }
-            }
+            Map<RoleJury, Personne> jury = composition.composer(places, candidats);
+            places.stream().filter(Place::libre)
+                    .forEach(place -> charge.merge(jury.get(place.role()).id(), 1, Integer::sum));
             Set<Long> personnes = new HashSet<>();
             jury.values().forEach(p -> personnes.add(p.id()));
             occupations.add(new Occupation(creneau.plage(), salle.id(), personnes));
