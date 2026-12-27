@@ -31,6 +31,7 @@ import { DeplacerDialog, DonneesDeplacerDialog, NouvellePlace } from './deplacer
 import { hhmm } from './disponibilites';
 import { DepotSoutenance, GrillePlanning } from './grille-planning';
 import { DonneesJuresDialog, JuresDialog } from './jures-dialog';
+import { DonneesPlacerDialog, PlacerDialog } from './placer-dialog';
 import { DonneesRemplacerJureDialog, RemplacerJureDialog } from './remplacer-jure-dialog';
 import { JuresFiliere } from './jures.api';
 import { CAUSES, Conseil, conseils, trier } from './non-placees';
@@ -39,6 +40,7 @@ import {
   Algorithme,
   ALGORITHMES,
   ChoixJure,
+  DemandePlacement,
   MembreVue,
   NonPlaceeVue,
   PlanningApi,
@@ -63,9 +65,17 @@ export const ATTENTE_MS = 2000;
 export function ecartPenalites(
   avant: Qualite | null,
   apres: Qualite | null,
+  soutenanceEnPlus = false,
 ): { affiche: string; lu: string } | null {
   if (!avant || !apres) {
     return null;
+  }
+  if (soutenanceEnPlus) {
+    // Les deux plannings n'ont pas le même nombre de soutenances : « mieux » n'aurait pas de sens (US-77).
+    return {
+      affiche: `Pénalités : total ${avant.total} → ${apres.total} (une soutenance de plus).`,
+      lu: `Pénalités : total passé de ${avant.total} à ${apres.total}, avec une soutenance de plus.`,
+    };
   }
   if (avant.total === apres.total) {
     return {
@@ -108,21 +118,22 @@ export function signalRegenerer(p: PlanningVue): string | null {
 
 /**
  * « 3 ajustements faits à la main (2 déplacements, 1 changement de jury) » : le détail n'est donné
- * que s'il y a les deux sortes (US-76).
+ * que s'il y a plusieurs sortes (US-76, US-77).
  */
 export function resumeAjustements(p: PlanningVue): string {
   const n = p.ajustements;
   const d = p.deplacements;
-  const j = n - d;
-  const deplacements = `${d} déplacement${d > 1 ? 's' : ''}`;
-  const jurys = `${j} changement${j > 1 ? 's' : ''} de jury`;
-  if (j === 0) {
-    return `${deplacements} fait${d > 1 ? 's' : ''} à la main`;
+  const pl = p.placements;
+  const j = n - d - pl;
+  const sortes = [
+    { n: d, texte: `${d} déplacement${d > 1 ? 's' : ''}` },
+    { n: pl, texte: `${pl} placement${pl > 1 ? 's' : ''}` },
+    { n: j, texte: `${j} changement${j > 1 ? 's' : ''} de jury` },
+  ].filter((x) => x.n > 0);
+  if (sortes.length === 1) {
+    return `${sortes[0].texte} fait${sortes[0].n > 1 ? 's' : ''} à la main`;
   }
-  if (d === 0) {
-    return `${jurys} fait${j > 1 ? 's' : ''} à la main`;
-  }
-  return `${n} ajustements faits à la main (${deplacements}, ${jurys})`;
+  return `${n} ajustements faits à la main (${sortes.map((x) => x.texte).join(', ')})`;
 }
 
 /** Largeur à partir de laquelle la grille de glisser-déposer s'affiche (US-44). */
@@ -451,6 +462,55 @@ export class Planning implements OnInit {
           'Déplacement refusé',
           clavier ? `button[data-soutenance="${s.id}"]` : null,
         ),
+    });
+  }
+
+  /** Ouvre le dialogue « Placer une soutenance » pour cette soutenance non placée (US-77). */
+  protected ouvrirPlacement(f: PlanningFiliere, n: NonPlaceeVue): void {
+    if (this.deplacement() !== null) {
+      return;
+    }
+    const data: DonneesPlacerDialog = { planningId: f.planning!.id, code: f.code, nonPlacee: n };
+    this.dialogue
+      .open(PlacerDialog, { data, maxWidth: '680px', width: '95vw' })
+      .afterClosed()
+      .subscribe((demande: DemandePlacement | undefined) => {
+        if (demande) {
+          this.placer(f, n, demande);
+        }
+      });
+  }
+
+  /**
+   * Placement demandé par le dialogue. Après un succès, le focus va sur « Déplacer » de la
+   * soutenance placée ; après un refus, il revient sur « Placer à la main ».
+   */
+  private placer(f: PlanningFiliere, n: NonPlaceeVue, demande: DemandePlacement): void {
+    const p = f.planning!;
+    const bouton = `button[data-placer="${n.projetId}"]`;
+    this.deplacement.set(f.filiereId);
+    this.refus.update(({ [f.filiereId]: _, ...autres }) => autres);
+    this.api.placer(p.id, n.projetId, demande, p.version).subscribe({
+      next: (maj) => {
+        this.deplacement.set(null);
+        const placee = maj.planning?.soutenances.find(
+          (x) =>
+            x.creneauId === demande.creneauId &&
+            x.salleId === demande.salleId &&
+            x.projet.sujet === n.projet.sujet,
+        );
+        const texte = placee
+          ? `« ${n.projet.sujet} » placée au ${this.quand(placee)}, ${placee.salle}.`
+          : `« ${n.projet.sujet} » placée.`;
+        const ecart = ecartPenalites(p.qualite, maj.planning?.qualite ?? null, true);
+        this.notification.open(texte + (ecart ? ` ${ecart.affiche}` : ''), 'Fermer', {
+          duration: 6000,
+        });
+        this.annonceur.announce(texte + (ecart ? ` ${ecart.lu}` : ''));
+        this.remplacer(maj);
+        this.focaliser(f.filiereId, placee ? `button[data-soutenance="${placee.id}"]` : bouton);
+      },
+      error: (e: unknown) => this.refuser(f, e, 'Placement refusé', bouton),
     });
   }
 

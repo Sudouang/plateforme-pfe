@@ -5,9 +5,11 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import jakarta.validation.constraints.NotNull;
+import td.insta.pfe.projet.EtatProjet;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.utilisateur.Role;
 import td.insta.pfe.utilisateur.Utilisateur;
@@ -44,13 +46,15 @@ public final class PlanningDtos {
      * @param salleId la salle, pour la grille de déplacement (US-44)
      * @param deplacee déplacée à la main depuis la génération (US-44)
      * @param juryModifie jury changé à la main depuis la génération : remplacement ou échange (US-76)
+     * @param placeeALaMain non placée par la génération, placée à la main depuis (US-77)
      */
     public record SoutenanceVue(Long id, LocalDate date, LocalTime heureDebut, LocalTime heureFin, String salle,
             StatutSoutenance statut, ProjetVue projet, List<MembreVue> jury, Long creneauId, Long salleId,
-            boolean deplacee, boolean juryModifie) {
+            boolean deplacee, boolean juryModifie, boolean placeeALaMain) {
 
         /** @param jures jurés autorisés actifs de la filière, en ce moment */
-        static SoutenanceVue de(Soutenance s, boolean deplacee, boolean juryModifie, Set<Long> jures) {
+        static SoutenanceVue de(Soutenance s, boolean deplacee, boolean juryModifie, boolean placeeALaMain,
+                Set<Long> jures) {
             Creneau c = s.getCreneau();
             return new SoutenanceVue(s.getId(), c.getDate(), c.getHeureDebut(), c.getHeureFin(), s.getSalle().getNom(),
                     s.getStatut(), ProjetVue.de(s.getProjet()), s.getMembres().stream()
@@ -59,7 +63,7 @@ public final class PlanningDtos {
                                     m.getRole() != RoleJury.ENCADRANT
                                             && !jures.contains(m.getUtilisateur().getId())))
                             .toList(),
-                    c.getId(), s.getSalle().getId(), deplacee, juryModifie);
+                    c.getId(), s.getSalle().getId(), deplacee, juryModifie, placeeALaMain);
         }
     }
 
@@ -133,6 +137,41 @@ public final class PlanningDtos {
     public record DemandeMembre(@NotNull Long utilisateurId, long version) {
     }
 
+    /**
+     * Les places d'une soutenance non placée (US-77) : chaque créneau de la période et chaque salle
+     * active, possible ou avec la raison du refus, pour la version donnée du planning.
+     */
+    public record PlacesProjet(long version, Long projetId, List<PlaceCreneau> creneaux) {
+    }
+
+    /**
+     * Un membre du jury proposé pour une soutenance non placée (US-77).
+     *
+     * @param dOffice l'encadrant interne, qui siège d'office et ne se change pas
+     */
+    public record MembrePropose(RoleJury role, Long utilisateurId, String nom, boolean dOffice) {
+    }
+
+    /**
+     * Le jury proposé pour une place, selon la règle du glouton (US-77, H-25), et les jurés autorisés
+     * actifs de la filière qui peuvent le modifier : possibles d'abord, dans l'ordre de la règle, puis
+     * refusés avec leur raison.
+     */
+    public record PropositionJury(long version, Long projetId, Long creneauId, Long salleId,
+            List<MembrePropose> membres, List<ChoixJure> jures) {
+    }
+
+    /**
+     * Placement à la main d'une soutenance non placée (US-77).
+     *
+     * @param jury pour chaque place libre (PRESIDENT, RAPPORTEUR, et EXAMINATEUR si l'encadrant est
+     *        externe), l'identifiant de la personne choisie ; l'encadrant interne siège d'office
+     * @param version version du planning affiché : refusé si le planning a changé depuis
+     */
+    public record DemandePlacement(@NotNull Long creneauId, @NotNull Long salleId, @NotNull Map<String, Long> jury,
+            long version) {
+    }
+
     /** Nombre de créneaux de la période arrêtés par un blocage (US-43). */
     public record CreneauxBloques(Blocage blocage, int creneaux) {
     }
@@ -147,9 +186,11 @@ public final class PlanningDtos {
      * @param repartition créneaux de la période par blocage, du plus fréquent au moins fréquent ; leur
      *        somme est le nombre de créneaux de la période
      * @param vousEtesEncadrant l'appelant encadre ce projet : il peut saisir lui-même ses disponibilités
+     * @param projetId le projet, pour le placer à la main (US-77)
+     * @param abandonne projet abandonné depuis la génération : il ne se place pas (H-25)
      */
     public record NonPlaceeVue(ProjetVue projet, String motif, CauseNonPlacement cause, Blocage blocagePrincipal,
-            List<CreneauxBloques> repartition, boolean vousEtesEncadrant) {
+            List<CreneauxBloques> repartition, boolean vousEtesEncadrant, Long projetId, boolean abandonne) {
 
         static NonPlaceeVue de(SoutenanceNonPlacee n, Long utilisateurId) {
             Repartition r = n.getRepartition();
@@ -160,7 +201,8 @@ public final class PlanningDtos {
                             .map(b -> new CreneauxBloques(b, r.nombre(b))).toList();
             return new NonPlaceeVue(ProjetVue.de(n.getProjet()), n.getMotif(), n.getCause(),
                     r == null ? null : r.principal(), repartition,
-                    n.getProjet().getEncadrant().getId().equals(utilisateurId));
+                    n.getProjet().getEncadrant().getId().equals(utilisateurId), n.getProjet().getId(),
+                    n.getProjet().getEtat() == EtatProjet.ABANDONNE);
         }
     }
 
@@ -177,7 +219,9 @@ public final class PlanningDtos {
      * @param id identifiant du planning, pour le déplacer (US-44)
      * @param version version à renvoyer avec un déplacement (US-44)
      * @param ajustements nombre d'ajustements manuels depuis la génération (US-44, US-76)
-     * @param deplacements parmi eux, les déplacements ; les autres changent le jury (US-76)
+     * @param deplacements parmi eux, les déplacements (US-44)
+     * @param placements parmi eux, les soutenances non placées placées à la main (US-77) ; les autres
+     *        changent le jury (US-76)
      * @param dernierAjustement le plus récent, ou {@code null} s'il n'y en a pas
      * @param creneaux créneaux de la période, lignes de la grille de déplacement
      * @param salles salles actives et salles encore utilisées, colonnes de la grille
@@ -186,8 +230,8 @@ public final class PlanningDtos {
      */
     public record PlanningVue(Algorithme algorithme, String decideur, Instant dateGeneration, long dureeMs,
             Qualite qualite, boolean aRegenerer, List<SoutenanceVue> soutenances, List<NonPlaceeVue> nonPlacees,
-            Long id, long version, int ajustements, int deplacements, AjustementVue dernierAjustement,
-            List<CreneauVue> creneaux, List<SalleVue> salles, int horsListe) {
+            Long id, long version, int ajustements, int deplacements, int placements,
+            AjustementVue dernierAjustement, List<CreneauVue> creneaux, List<SalleVue> salles, int horsListe) {
     }
 
     /**

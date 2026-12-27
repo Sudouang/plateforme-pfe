@@ -15,8 +15,21 @@ import { Confirmation } from '../commun/confirmation';
 import { Session } from '../core/auth/auth.service';
 import { GrillePlanning } from './grille-planning';
 import { JuresFiliere } from './jures.api';
-import { LARGEUR_ETROITE, Planning, resumeAjustements, signalRegenerer } from './planning';
-import { ChoixJure, NonPlaceeVue, PlanningFiliere, Plannings, PlanningVue } from './planning.api';
+import {
+  ecartPenalites,
+  LARGEUR_ETROITE,
+  Planning,
+  resumeAjustements,
+  signalRegenerer,
+} from './planning';
+import {
+  ChoixJure,
+  DemandePlacement,
+  NonPlaceeVue,
+  PlanningFiliere,
+  Plannings,
+  PlanningVue,
+} from './planning.api';
 
 registerLocaleData(localeFr);
 
@@ -62,6 +75,7 @@ const rtAvec: PlanningFiliere = {
         salleId: 11,
         deplacee: false,
         juryModifie: false,
+        placeeALaMain: false,
       },
     ],
     nonPlacees: [
@@ -80,12 +94,15 @@ const rtAvec: PlanningFiliere = {
         blocagePrincipal: 'ENCADRANT_INDISPONIBLE',
         repartition: [{ blocage: 'ENCADRANT_INDISPONIBLE', creneaux: 40 }],
         vousEtesEncadrant: false,
+        projetId: 7,
+        abandonne: false,
       },
     ],
     id: 50,
     version: 3,
     ajustements: 0,
     deplacements: 0,
+    placements: 0,
     dernierAjustement: null,
     creneaux: [
       { id: 101, date: '2027-06-14', heureDebut: '08:00:00', heureFin: '08:45:00' },
@@ -569,6 +586,7 @@ describe('Planning', () => {
         version: 4,
         ajustements: 1,
         deplacements: 1,
+        placements: 0,
         dernierAjustement: { auteur: 'Brahim Oumar', date: '2026-12-26T21:05:00Z' },
         soutenances: [
           {
@@ -893,6 +911,7 @@ describe('Planning', () => {
           {
             ...soutenance,
             juryModifie: true,
+            placeeALaMain: false,
             jury: [
               { role: 'PRESIDENT', nom: 'Zara Issa', horsListe: false },
               { role: 'RAPPORTEUR', nom: 'Moussa Abakar', horsListe: false },
@@ -1112,6 +1131,173 @@ describe('Planning', () => {
     });
   });
 
+  describe('placement d’une soutenance non placée (US-77)', () => {
+    const nonPlacee = rtAvec.planning!.nonPlacees[0];
+    const placerSupervision = 'Placer à la main la soutenance « Supervision réseau »';
+    const demande: DemandePlacement = {
+      creneauId: 102,
+      salleId: 12,
+      jury: { PRESIDENT: 3, RAPPORTEUR: 2 },
+    };
+    const qualite = (total: number) => ({
+      equilibre: 0,
+      trous: 0,
+      specialite: 0,
+      salles: 0,
+      total,
+    });
+    const avant: PlanningFiliere = {
+      ...rtAvec,
+      planning: { ...rtAvec.planning!, qualite: qualite(5) },
+    };
+    const place: PlanningFiliere = {
+      ...rtAvec,
+      planning: {
+        ...rtAvec.planning!,
+        version: 4,
+        qualite: qualite(7),
+        ajustements: 1,
+        placements: 1,
+        dernierAjustement: { auteur: 'Brahim Oumar', date: '2026-12-27T21:05:00Z' },
+        nonPlacees: [],
+        soutenances: [
+          ...rtAvec.planning!.soutenances,
+          {
+            ...rtAvec.planning!.soutenances[0],
+            id: 8,
+            heureDebut: '08:45:00',
+            heureFin: '09:30:00',
+            salle: 'Salle B',
+            creneauId: 102,
+            salleId: 12,
+            placeeALaMain: true,
+            projet: nonPlacee.projet,
+          },
+        ],
+      },
+    };
+
+    const choisir = (rendu: DemandePlacement | undefined) =>
+      vi
+        .spyOn(TestBed.inject(MatDialog), 'open')
+        .mockReturnValue({ afterClosed: () => of(rendu) } as never);
+
+    async function rafraichir(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    const focalise = () => document.activeElement as HTMLElement;
+
+    it('propose « Placer à la main », sauf pour un projet abandonné ou un planning publié', async () => {
+      const { el } = await creer(vue(rtAvec));
+      expect(bouton(el, placerSupervision).getAttribute('data-placer')).toBe('7');
+      TestBed.resetTestingModule();
+
+      const abandonne: PlanningFiliere = {
+        ...rtAvec,
+        planning: { ...rtAvec.planning!, nonPlacees: [{ ...nonPlacee, abandonne: true }] },
+      };
+      const { el: el2 } = await creer(vue(abandonne));
+      expect(el2.querySelector('button.placer')).toBeNull();
+      expect(el2.querySelector('.abandonne span')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        'Projet abandonné depuis la génération : sa soutenance ne se place pas.',
+      );
+      TestBed.resetTestingModule();
+
+      const publie: PlanningFiliere = {
+        ...rtAvec,
+        planning: {
+          ...rtAvec.planning!,
+          soutenances: rtAvec.planning!.soutenances.map((x) => ({
+            ...x,
+            statut: 'PLANIFIEE' as const,
+          })),
+        },
+      };
+      const { el: el3 } = await creer(vue(publie));
+      expect(el3.querySelector('button.placer')).toBeNull();
+    });
+
+    it('place par le dialogue, avec la version affichée, et rend le focus à la soutenance placée', async () => {
+      const { fixture, el } = await creer(vue(avant));
+      const ouvrir = choisir(demande);
+      const notification = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      const declencheur = bouton(el, placerSupervision);
+      declencheur.focus();
+      declencheur.click();
+
+      expect(ouvrir.mock.calls[0][1]!.data).toEqual({ planningId: 50, code: 'RT', nonPlacee });
+      const req = http.expectOne({
+        method: 'POST',
+        url: '/api/plannings/50/non-placees/7/placement',
+      });
+      expect(req.request.body).toEqual({ ...demande, version: 3 });
+      req.flush(place);
+      await rafraichir(fixture);
+
+      const texte = '« Supervision réseau » placée au lundi 14 juin à 08:45, Salle B.';
+      expect(notification.mock.calls[0][0]).toBe(
+        `${texte} Pénalités : total 5 → 7 (une soutenance de plus).`,
+      );
+      expect(annonce).toHaveBeenCalledWith(
+        `${texte} Pénalités : total passé de 5 à 7, avec une soutenance de plus.`,
+      );
+      expect(el.querySelector('.placee')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        'edit Placée à la main',
+      );
+      expect(el.querySelector('.ajustements')!.textContent).toContain(
+        '1 placement fait à la main depuis la génération',
+      );
+      expect(el.querySelector('.non-placees')).toBeNull();
+      expect(focalise().getAttribute('data-soutenance')).toBe('8');
+    });
+
+    it('n’envoie rien si le dialogue est annulé', async () => {
+      const { el } = await creer(vue(rtAvec));
+      choisir(undefined);
+      bouton(el, placerSupervision).click();
+      expect(http.match({ method: 'POST' })).toEqual([]);
+    });
+
+    it('affiche la raison d’un refus en tête du planning et rend le focus à « Placer à la main »', async () => {
+      const { fixture, el } = await creer(vue(rtAvec));
+      choisir(demande);
+      bouton(el, placerSupervision).click();
+      (document.body as HTMLElement).focus();
+      http
+        .expectOne({ method: 'POST' })
+        .flush(
+          { detail: "Zara Issa n'est pas disponible à cette heure." },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await rafraichir(fixture);
+      expect(el.querySelector('section.bloc [role=alert]')!.textContent).toContain(
+        "Placement refusé. Zara Issa n'est pas disponible à cette heure.",
+      );
+      expect(focalise().getAttribute('data-placer')).toBe('7');
+    });
+
+    it('relit le planning quand la soutenance vient d’être placée par quelqu’un d’autre', async () => {
+      const { fixture } = await creer(vue(rtAvec));
+      choisir(demande);
+      bouton(fixture.nativeElement, placerSupervision).click();
+      http.expectOne({ method: 'POST' }).flush(
+        {
+          detail:
+            '« Supervision réseau » vient d’être placée par Brahim Oumar à 21 h 05 : la page va se ' +
+            'recharger.',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+      http.expectOne('/api/plannings').flush(vue(place));
+      await rafraichir(fixture);
+      // Le bouton n'existe plus : le focus va au titre de la filière.
+      expect(focalise().id).toBe('titre-2');
+    });
+  });
+
   describe('textes des ajustements (US-76)', () => {
     const p = (champs: Partial<PlanningVue>): PlanningVue =>
       ({ ...rtAvec.planning!, ...champs }) as PlanningVue;
@@ -1142,6 +1328,21 @@ describe('Planning', () => {
       expect(resumeAjustements(p({ ajustements: 3, deplacements: 1 }))).toBe(
         '3 ajustements faits à la main (1 déplacement, 2 changements de jury)',
       );
+      expect(resumeAjustements(p({ ajustements: 1, deplacements: 0, placements: 1 }))).toBe(
+        '1 placement fait à la main',
+      );
+      expect(resumeAjustements(p({ ajustements: 4, deplacements: 1, placements: 2 }))).toBe(
+        '4 ajustements faits à la main (1 déplacement, 2 placements, 1 changement de jury)',
+      );
+    });
+
+    it('ne dit ni « mieux » ni « moins bien » quand une soutenance a été placée (US-77)', () => {
+      const q = (total: number) => ({ equilibre: 0, trous: 0, specialite: 0, salles: 0, total });
+      expect(ecartPenalites(q(5), q(7), true)).toEqual({
+        affiche: 'Pénalités : total 5 → 7 (une soutenance de plus).',
+        lu: 'Pénalités : total passé de 5 à 7, avec une soutenance de plus.',
+      });
+      expect(ecartPenalites(q(5), q(4), true)!.affiche).not.toContain('mieux');
     });
   });
 });

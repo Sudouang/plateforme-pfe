@@ -31,6 +31,7 @@ const data: DonneesDeplacerDialog = {
     salleId: 11,
     deplacee: false,
     juryModifie: false,
+    placeeALaMain: false,
   },
 };
 

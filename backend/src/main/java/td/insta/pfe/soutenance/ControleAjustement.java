@@ -67,6 +67,21 @@ final class ControleAjustement {
         return raisonPersonne(soutenance, u, role, soutenance.getCreneau().plage(), PlanningDtos.nom(u));
     }
 
+    /**
+     * Ce qui empêche cette personne de prendre ce rôle à cette heure dans le jury d'une soutenance
+     * encore non placée (US-77) ; {@code null} si rien.
+     */
+    String raisonEntrant(Utilisateur u, RoleJury role, Plage plage) {
+        return raisonPersonne(null, u, role, plage, PlanningDtos.nom(u));
+    }
+
+    /** Ce qui empêche l'encadrant interne d'un projet non placé de siéger à cette heure (US-77). */
+    String raisonEncadrant(Utilisateur encadrant, Plage plage) {
+        return raisonPersonne(null, encadrant, RoleJury.ENCADRANT, plage,
+                PlanningDtos.nom(encadrant) + " (encadrant)");
+    }
+
+    /** @param soutenance la soutenance concernée, ignorée dans le planning ; {@code null} si elle n'est pas placée */
     private String raisonPersonne(Soutenance soutenance, Utilisateur u, RoleJury role, Plage plage, String qui) {
         if (role != RoleJury.ENCADRANT && !jures.contains(u.getId())) {
             return qui + " n'est plus dans les jurés autorisés de " + planning.getFiliere().getCode() + ".";
@@ -92,7 +107,11 @@ final class ControleAjustement {
         return jures.contains(u.getId());
     }
 
-    /** Ce qui empêche d'utiliser cette salle à ce créneau ; {@code null} si rien. */
+    /**
+     * Ce qui empêche d'utiliser cette salle à ce créneau ; {@code null} si rien.
+     *
+     * @param soutenance la soutenance à mettre dans la salle ; {@code null} si elle n'est pas placée
+     */
     String raisonSalle(Soutenance soutenance, Creneau creneau, Salle salle) {
         if (!sallesActives.contains(salle.getId())) {
             return "Cette salle n'est plus active.";

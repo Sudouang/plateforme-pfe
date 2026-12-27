@@ -203,6 +203,9 @@
                 Il date d'avant les déplacements faits à la main et n'est pas recalculé : une place
                 libérée depuis n'y apparaît pas.
               }
+              @if (ajustable(p)) {
+                « Placer à la main » cherche une place avec les données du moment.
+              }
               Après de nouvelles disponibilités, de nouveaux jurés autorisés ou une nouvelle salle,
               générez à nouveau le brouillon pour en tenir compte.
             </p>
@@ -220,6 +223,31 @@
                     </p>
                   }
                   <p class="constat">{{ n.motif }}</p>
+                  @if (n.abandonne) {
+                    <p class="abandonne">
+                      <mat-icon aria-hidden="true">block</mat-icon>
+                      <span
+                        >Projet abandonné depuis la génération : sa soutenance ne se place
+                        pas.</span
+                      >
+                    </p>
+                  } @else if (ajustable(p)) {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      class="placer"
+                      [attr.data-placer]="n.projetId"
+                      [disabled]="deplacement() !== null"
+                      [disabledInteractive]="true"
+                      (click)="ouvrirPlacement(f, n)"
+                      [attr.aria-label]="
+                        'Placer à la main la soutenance « ' + n.projet.sujet + ' »'
+                      "
+                    >
+                      <mat-icon>event_available</mat-icon>
+                      Placer à la main
+                    </button>
+                  }
                   @let liste = conseils(n, f);
                   @if (liste.length > 0) {
                     <p class="que-faire"><strong>Que faire :</strong></p>
@@ -336,6 +364,11 @@
 
 <!-- Contenu commun au tableau et aux cartes (sous 600 px) : une seule version est affichée. -->
 <ng-template #deplacerTpl let-s let-f="f" let-p="p">
+  @if (s.placeeALaMain) {
+    <span class="secondaire placee">
+      <mat-icon aria-hidden="true">edit</mat-icon> Placée à la main
+    </span>
+  }
   @if (s.deplacee) {
     <span class="secondaire deplacee">
       <mat-icon aria-hidden="true">edit</mat-icon> Déplacée à la main

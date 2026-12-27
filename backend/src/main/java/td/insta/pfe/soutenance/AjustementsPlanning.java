@@ -1,5 +1,6 @@
 package td.insta.pfe.soutenance;
 
+import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -187,8 +188,13 @@ class AjustementsPlanning {
             return "";
         }
         AjustementSoutenance a = ajustements.getLast();
-        return " (dernier ajustement par " + PlanningDtos.nom(a.getAuteur()) + " à " + HEURE.format(a.getDate())
+        return " (dernier ajustement par " + PlanningDtos.nom(a.getAuteur()) + " à " + heure(a.getDate())
                 + ")";
+    }
+
+    /** « 16 h 21 », à l'heure de N'Djamena. */
+    static String heure(Instant date) {
+        return HEURE.format(date);
     }
 
     /** Le planning enregistré, sous la forme que lit le vérificateur des contraintes dures. */
