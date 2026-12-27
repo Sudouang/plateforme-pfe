@@ -166,6 +166,19 @@
 }
 
 // Le brouillon à régénérer se lit en texte avec une icône, pas seulement en couleur (BNF-07).
+// US-45 : la mention du planning publié reçoit le focus après la publication.
+.publie {
+  padding: 8px 12px;
+  border-left: 4px solid var(--pfe-succes);
+  background: var(--pfe-succes-fond);
+  color: var(--pfe-succes);
+
+  &:focus-visible {
+    outline: 2px solid var(--pfe-marque);
+    outline-offset: 2px;
+  }
+}
+
 .a-regenerer {
   padding: 8px 12px;
   border-left: 4px solid var(--pfe-attention);

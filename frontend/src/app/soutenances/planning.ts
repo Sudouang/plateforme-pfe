@@ -32,6 +32,7 @@ import { hhmm } from './disponibilites';
 import { DepotSoutenance, GrillePlanning } from './grille-planning';
 import { DonneesJuresDialog, JuresDialog } from './jures-dialog';
 import { DonneesPlacerDialog, PlacerDialog } from './placer-dialog';
+import { DonneesPublierDialog, PublierDialog, ResultatPublierDialog } from './publier-dialog';
 import { DonneesRemplacerJureDialog, RemplacerJureDialog } from './remplacer-jure-dialog';
 import { JuresFiliere } from './jures.api';
 import { CAUSES, Conseil, conseils, trier } from './non-placees';
@@ -170,6 +171,10 @@ export const LARGEUR_ETROITE = '(max-width: 599.98px)';
  * US-76 : le bouton « Remplacer » de chaque membre du jury, sauf l'encadrant qui siège d'office,
  * ouvre la liste des jurés proposés par le serveur ; un autre membre du même jury échange son rôle
  * (H-24, à confirmer). Les membres sortis de la liste des jurés autorisés actifs sont signalés.
+ *
+ * US-45 : le bouton « Publier » ouvre la vérification du brouillon avec les données du moment ; la
+ * publication rend le planning définitif (H-26, à confirmer). Un planning publié ne propose plus ni
+ * génération ni ajustement, et la page dit qui l'a publié et quand.
  */
 @Component({
   selector: 'app-planning',
@@ -398,6 +403,7 @@ export class Planning implements OnInit {
    */
   protected ajustable(p: PlanningVue): boolean {
     return (
+      p.publication === null &&
       p.soutenances.every((s) => s.statut === 'BROUILLON') &&
       this.enCours() === null &&
       !this.calculAilleurs()
@@ -511,6 +517,51 @@ export class Planning implements OnInit {
         this.focaliser(f.filiereId, placee ? `button[data-soutenance="${placee.id}"]` : bouton);
       },
       error: (e: unknown) => this.refuser(f, e, 'Placement refusé', bouton),
+    });
+  }
+
+  /** Ouvre la vérification avant publication (US-45). */
+  protected ouvrirPublication(f: PlanningFiliere): void {
+    if (this.deplacement() !== null) {
+      return;
+    }
+    const data: DonneesPublierDialog = { planningId: f.planning!.id, code: f.code };
+    this.dialogue
+      .open(PublierDialog, { data, maxWidth: '680px', width: '95vw' })
+      .afterClosed()
+      .subscribe((r: ResultatPublierDialog | undefined) => {
+        if (r?.action === 'aller') {
+          // Le bouton « Déplacer » de la soutenance mène à ses autres boutons, « Remplacer » compris.
+          this.focaliser(f.filiereId, `button[data-soutenance="${r.soutenanceId}"]`);
+        } else if (r?.action === 'publier') {
+          this.publier(f, r.version, r.nonPlaceesConfirmees);
+        }
+      });
+  }
+
+  /**
+   * Publication confirmée dans le dialogue. Après un succès, le focus va sur la mention de la
+   * publication ; après un refus, il revient sur « Publier ».
+   */
+  private publier(f: PlanningFiliere, version: number, nonPlaceesConfirmees: number[]): void {
+    const p = f.planning!;
+    this.deplacement.set(f.filiereId);
+    this.refus.update(({ [f.filiereId]: _, ...autres }) => autres);
+    this.api.publier(p.id, version, nonPlaceesConfirmees).subscribe({
+      next: (maj) => {
+        this.deplacement.set(null);
+        const n = maj.planning?.soutenances.length ?? 0;
+        const m = maj.planning?.nonPlacees.length ?? 0;
+        const texte =
+          `Planning de ${maj.code} publié : ${n} soutenance${n > 1 ? 's' : ''} planifiée${n > 1 ? 's' : ''}` +
+          (m > 0 ? `, ${m} non planifiée${m > 1 ? 's' : ''}.` : '.');
+        this.notification.open(texte, 'Fermer', { duration: 6000 });
+        this.annonceur.announce(texte);
+        this.remplacer(maj);
+        this.focaliser(f.filiereId, `#publication-${f.filiereId}`);
+      },
+      error: (e: unknown) =>
+        this.refuser(f, e, 'Publication refusée', `button[data-publier="${f.filiereId}"]`),
     });
   }
 

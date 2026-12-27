@@ -215,6 +215,48 @@ export interface PlanningVue {
   salles: SalleVue[];
   /** Membres du jury hors de la liste des jurés autorisés actifs, encadrants exclus (US-76). */
   horsListe: number;
+  /** Auteur et date de la publication ; null pour un brouillon (US-45). */
+  publication: PublicationVue | null;
+}
+
+/** Qui a publié le planning, et quand (US-45). */
+export interface PublicationVue {
+  auteur: string;
+  date: string;
+}
+
+/**
+ * Ce qui empêche de publier (US-45) : la soutenance, la raison avec les données du moment, et ce que
+ * l'utilisateur peut faire. soutenanceId, date, heureDebut et salle sont null pour un projet qui
+ * n'est pas dans le planning ; projet est null pour une contrainte qui ne vise aucun projet.
+ */
+export interface BlocagePublication {
+  soutenanceId: number | null;
+  projet: string | null;
+  date: string | null;
+  heureDebut: string | null;
+  salle: string | null;
+  raison: string;
+  remede: string;
+}
+
+/** Une soutenance non placée, que la publication laissera non planifiée (US-45). */
+export interface NonPlaceeAPublier {
+  projetId: number;
+  sujet: string;
+  abandonne: boolean;
+}
+
+/** La vérification avant publication, avec les données du moment (US-45, H-26). */
+export interface ControlesPublication {
+  version: number;
+  /** Soutenances placées, qui seront planifiées. */
+  soutenances: number;
+  /** Vide si la publication est possible. */
+  blocages: BlocagePublication[];
+  /** À lire, sans empêcher la publication. */
+  avertissements: string[];
+  nonPlacees: NonPlaceeAPublier[];
 }
 
 export interface PlanningFiliere {
@@ -279,8 +321,9 @@ export interface DemandePlacement {
 }
 
 /**
- * Planning des soutenances par filière (US-41, US-42), et son ajustement à la main : déplacement
- * (US-44), changement de jury (US-76) et placement d'une soutenance non placée (US-77).
+ * Planning des soutenances par filière (US-41, US-42), son ajustement à la main : déplacement
+ * (US-44), changement de jury (US-76) et placement d'une soutenance non placée (US-77), puis sa
+ * publication (US-45).
  */
 @Injectable({ providedIn: 'root' })
 export class PlanningApi {
@@ -368,6 +411,26 @@ export class PlanningApi {
       `/api/plannings/${planningId}/non-placees/${projetId}/jury`,
       { params: { creneauId, salleId } },
     );
+  }
+
+  /** Ce qui empêcherait de publier maintenant, les avertissements et les non placées (US-45). */
+  controlesPublication(planningId: number): Observable<ControlesPublication> {
+    return this.http.get<ControlesPublication>(`/api/plannings/${planningId}/publication`);
+  }
+
+  /**
+   * Publie le planning (US-45). Le serveur refait tous les contrôles et exige que les soutenances
+   * non placées confirmées soient exactement celles du planning.
+   */
+  publier(
+    planningId: number,
+    version: number,
+    nonPlaceesConfirmees: number[],
+  ): Observable<PlanningFiliere> {
+    return this.http.post<PlanningFiliere>(`/api/plannings/${planningId}/publication`, {
+      version,
+      nonPlaceesConfirmees,
+    });
   }
 
   /** Place la soutenance avec ce jury ; le serveur refuse ce qui viole une contrainte dure. */

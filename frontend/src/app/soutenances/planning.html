@@ -70,24 +70,42 @@
           <mat-icon>group</mat-icon>
           Jurés autorisés
         </button>
-        <button
-          mat-flat-button
-          type="button"
-          (click)="generer(f)"
-          [disabled]="manque(f) !== null || enCours() !== null || calculAilleurs()"
-          [attr.aria-label]="
-            (f.planning ? 'Générer à nouveau le planning' : 'Générer le planning') + ' de ' + f.code
-          "
-        >
-          <mat-icon>play_arrow</mat-icon>
-          {{
-            enCours() === f.filiereId
-              ? 'Calcul en cours…'
-              : f.planning
-                ? 'Générer à nouveau'
-                : 'Générer le planning'
-          }}
-        </button>
+        @if (f.planning && !f.planning.publication) {
+          <button
+            mat-stroked-button
+            type="button"
+            [attr.data-publier]="f.filiereId"
+            (click)="ouvrirPublication(f)"
+            [disabled]="enCours() !== null || calculAilleurs() || deplacement() !== null"
+            [disabledInteractive]="true"
+            [attr.aria-label]="'Publier le planning de ' + f.code"
+          >
+            <mat-icon>lock</mat-icon>
+            Publier
+          </button>
+        }
+        @if (!f.planning?.publication) {
+          <button
+            mat-flat-button
+            type="button"
+            (click)="generer(f)"
+            [disabled]="manque(f) !== null || enCours() !== null || calculAilleurs()"
+            [attr.aria-label]="
+              (f.planning ? 'Générer à nouveau le planning' : 'Générer le planning') +
+              ' de ' +
+              f.code
+            "
+          >
+            <mat-icon>play_arrow</mat-icon>
+            {{
+              enCours() === f.filiereId
+                ? 'Calcul en cours…'
+                : f.planning
+                  ? 'Générer à nouveau'
+                  : 'Générer le planning'
+            }}
+          </button>
+        }
       </app-en-tete-carte>
 
       <p class="meta">
@@ -157,18 +175,27 @@
       }
 
       @if (f.planning; as p) {
-        @if (signalRegenerer(p); as signal) {
+        @if (p.publication; as pub) {
+          <p class="info publie" [id]="'publication-' + f.filiereId" tabindex="-1">
+            <mat-icon aria-hidden="true">lock</mat-icon>
+            <span>
+              <strong>Planning publié</strong> le {{ pub.date | date: "d MMMM y 'à' HH:mm" }} par
+              {{ pub.auteur }} : il est définitif et ne se modifie plus.
+            </span>
+          </p>
+        }
+        @if (!p.publication && signalRegenerer(p); as signal) {
           <p class="info a-regenerer">
             <mat-icon aria-hidden="true">warning</mat-icon>
             <span>{{ signal }}</span>
           </p>
         }
         <p class="meta">
-          <strong>Brouillon</strong> · {{ p.soutenances.length }} soutenance{{
+          <strong>{{ p.publication ? 'Publié' : 'Brouillon' }}</strong> ·
+          {{ p.soutenances.length }} soutenance{{ p.soutenances.length > 1 ? 's' : '' }} placée{{
             p.soutenances.length > 1 ? 's' : ''
           }}
-          placée{{ p.soutenances.length > 1 ? 's' : '' }} sur
-          {{ p.soutenances.length + p.nonPlacees.length }} · algorithme
+          sur {{ p.soutenances.length + p.nonPlacees.length }} · algorithme
           {{ algorithmes[p.algorithme] }}, généré en {{ duree(p.dureeMs) }} · par {{ p.decideur }},
           le {{ p.dateGeneration | date: "d MMMM y 'à' HH:mm" }}
         </p>
@@ -198,16 +225,18 @@
               placée{{ p.nonPlacees.length > 1 ? 's' : '' }}
             </h3>
             <p class="rappel">
-              Constat établi lors de la génération.
-              @if (p.deplacements > 0) {
-                Il date d'avant les déplacements faits à la main et n'est pas recalculé : une place
-                libérée depuis n'y apparaît pas.
+              @if (p.publication) {
+                Ce planning est publié : ces soutenances ne sont pas planifiées.
+              } @else {
+                Constat établi lors de la génération, avec les données de ce moment-là.
+                @if (p.deplacements > 0) {
+                  Il date d'avant les déplacements faits à la main et n'est pas recalculé : une
+                  place libérée depuis n'y apparaît pas.
+                }
+                « Placer à la main » cherche une place avec les données d'aujourd'hui, nouvelles
+                disponibilités, jurés et salles compris ; générer à nouveau recalcule tout le
+                brouillon, mais efface les ajustements faits à la main.
               }
-              @if (ajustable(p)) {
-                « Placer à la main » cherche une place avec les données du moment.
-              }
-              Après de nouvelles disponibilités, de nouveaux jurés autorisés ou une nouvelle salle,
-              générez à nouveau le brouillon pour en tenir compte.
             </p>
             <ul class="liste-non-placees">
               @for (n of trier(p.nonPlacees); track $index) {
@@ -248,7 +277,7 @@
                       Placer à la main
                     </button>
                   }
-                  @let liste = conseils(n, f);
+                  @let liste = p.publication ? [] : conseils(n, f);
                   @if (liste.length > 0) {
                     <p class="que-faire"><strong>Que faire :</strong></p>
                     <ul class="conseils">
