@@ -18,6 +18,8 @@ function nonPlacee(
     blocagePrincipal: repartition.find((r) => r.blocage !== 'LIBRE')?.blocage ?? null,
     repartition,
     vousEtesEncadrant,
+    projetId: 1,
+    abandonne: false,
   };
 }
 

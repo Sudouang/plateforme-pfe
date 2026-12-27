@@ -48,10 +48,20 @@
     border-top: 1px solid var(--pfe-attention);
   }
 
-  .cause {
+  .cause,
+  .abandonne {
     display: flex;
     gap: 6px;
     align-items: center;
+  }
+
+  // US-77 : même règle de contraste que les conseils, sur le fond du bloc.
+  .placer {
+    margin-top: 4px;
+  }
+
+  .placer:not(:disabled) {
+    color: var(--pfe-attention);
   }
 
   .conseils a {
@@ -168,7 +178,8 @@
   color: var(--pfe-danger);
 }
 
-// US-44 : une soutenance déplacée à la main se lit en texte avec une icône.
+// US-44, US-77 : une soutenance déplacée ou placée à la main se lit en texte avec une icône.
+.placee,
 .deplacee,
 .jury-modifie,
 .ajustements {

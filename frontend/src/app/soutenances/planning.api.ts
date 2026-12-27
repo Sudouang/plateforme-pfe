@@ -50,6 +50,8 @@ export interface SoutenanceVue {
   deplacee: boolean;
   /** Un membre du jury a été remplacé, ou deux ont échangé leurs rôles, à la main (US-76). */
   juryModifie: boolean;
+  /** Non placée par la génération, placée à la main depuis (US-77). */
+  placeeALaMain: boolean;
 }
 
 /** Une ligne de la grille : un créneau de la période (US-44). */
@@ -168,6 +170,10 @@ export interface NonPlaceeVue {
   repartition: CreneauxBloques[];
   /** L'utilisateur connecté encadre ce projet : il peut saisir lui-même ses disponibilités. */
   vousEtesEncadrant: boolean;
+  /** Le projet, pour placer sa soutenance à la main (US-77). */
+  projetId: number;
+  /** Projet abandonné depuis la génération : sa soutenance ne se place pas (H-25). */
+  abandonne: boolean;
 }
 
 /**
@@ -197,11 +203,12 @@ export interface PlanningVue {
   id: number;
   version: number;
   /**
-   * Ajustements faits à la main depuis la génération, et le plus récent (US-44, US-76) ; parmi eux,
-   * les déplacements, le reste étant des changements de jury.
+   * Ajustements faits à la main depuis la génération, et le plus récent (US-44, US-76, US-77) ;
+   * parmi eux, les déplacements et les placements, le reste étant des changements de jury.
    */
   ajustements: number;
   deplacements: number;
+  placements: number;
   dernierAjustement: AjustementVue | null;
   /** Créneaux de la période et salles : lignes et colonnes de la grille (US-44). */
   creneaux: CreneauVue[];
@@ -236,9 +243,44 @@ export interface Plannings {
   filiereEnCalcul: string | null;
 }
 
+/** Les places d'une soutenance non placée, pour la version donnée du planning (US-77). */
+export interface PlacesProjet {
+  version: number;
+  projetId: number;
+  creneaux: PlaceCreneau[];
+}
+
+/** Un membre du jury proposé ; l'encadrant interne siège d'office et ne se change pas (US-77). */
+export interface MembrePropose {
+  role: RoleJury;
+  utilisateurId: number;
+  nom: string;
+  dOffice: boolean;
+}
+
+/**
+ * Le jury proposé pour une place, selon la règle du glouton, et les jurés autorisés actifs qui
+ * peuvent le modifier : possibles d'abord, puis refusés avec leur raison (US-77, H-25).
+ */
+export interface PropositionJury {
+  version: number;
+  projetId: number;
+  creneauId: number;
+  salleId: number;
+  membres: MembrePropose[];
+  jures: ChoixJure[];
+}
+
+/** Ce que renvoie le dialogue de placement : la place et une personne par place libre du jury. */
+export interface DemandePlacement {
+  creneauId: number;
+  salleId: number;
+  jury: Partial<Record<RoleRemplacable, number>>;
+}
+
 /**
  * Planning des soutenances par filière (US-41, US-42), et son ajustement à la main : déplacement
- * (US-44) et changement de jury (US-76).
+ * (US-44), changement de jury (US-76) et placement d'une soutenance non placée (US-77).
  */
 @Injectable({ providedIn: 'root' })
 export class PlanningApi {
@@ -305,6 +347,39 @@ export class PlanningApi {
     return this.http.put<PlanningFiliere>(
       `/api/plannings/${planningId}/soutenances/${soutenanceId}/jury/${role}`,
       { utilisateurId, version },
+    );
+  }
+
+  /** Places de la période pour cette soutenance non placée, avec la raison des refus (US-77). */
+  placesNonPlacee(planningId: number, projetId: number): Observable<PlacesProjet> {
+    return this.http.get<PlacesProjet>(
+      `/api/plannings/${planningId}/non-placees/${projetId}/places`,
+    );
+  }
+
+  /** Jury proposé pour cette place, selon la règle du glouton, et les jurés possibles (US-77). */
+  propositionJury(
+    planningId: number,
+    projetId: number,
+    creneauId: number,
+    salleId: number,
+  ): Observable<PropositionJury> {
+    return this.http.get<PropositionJury>(
+      `/api/plannings/${planningId}/non-placees/${projetId}/jury`,
+      { params: { creneauId, salleId } },
+    );
+  }
+
+  /** Place la soutenance avec ce jury ; le serveur refuse ce qui viole une contrainte dure. */
+  placer(
+    planningId: number,
+    projetId: number,
+    demande: DemandePlacement,
+    version: number,
+  ): Observable<PlanningFiliere> {
+    return this.http.post<PlanningFiliere>(
+      `/api/plannings/${planningId}/non-placees/${projetId}/placement`,
+      { ...demande, version },
     );
   }
 }

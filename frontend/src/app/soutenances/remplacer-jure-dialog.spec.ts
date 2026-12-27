@@ -32,6 +32,7 @@ const data: DonneesRemplacerJureDialog = {
     salleId: 11,
     deplacee: false,
     juryModifie: false,
+    placeeALaMain: false,
   },
 };
 

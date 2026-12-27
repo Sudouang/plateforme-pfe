@@ -1,0 +1,163 @@
+<h2 mat-dialog-title>Placer une soutenance – {{ data.code }}</h2>
+<form (ngSubmit)="valider()" novalidate>
+  <mat-dialog-content class="champs">
+    <p class="intro">
+      <strong>{{ data.nonPlacee.projet.sujet }}</strong> ({{
+        data.nonPlacee.projet.etudiants.join(', ')
+      }}) · encadrant {{ data.nonPlacee.projet.encadrant }}
+      @if (data.nonPlacee.projet.encadrantExterne) {
+        (externe : un examinateur de l'INSTA prend la troisième place)
+      }
+    </p>
+    <p class="note">
+      Choisissez une place, puis vérifiez le jury proposé : président et rapporteur parmi les jurés
+      autorisés actifs, l'encadrant de l'INSTA siégeant d'office. Règle provisoire, à confirmer par
+      l'établissement.
+    </p>
+
+    @if (erreur(); as message) {
+      <p class="erreur" role="alert">{{ message }}</p>
+    }
+
+    @if (creneaux(); as liste) {
+      <h3 class="etape">1. Place</h3>
+      <p class="etat" role="status">
+        <mat-icon aria-hidden="true">{{ possibles() > 0 ? 'event_available' : 'info' }}</mat-icon>
+        <span>
+          @if (possibles() > 0) {
+            {{ possibles() }} place{{ possibles() > 1 ? 's' : '' }} possible{{
+              possibles() > 1 ? 's' : ''
+            }}.
+          } @else {
+            Aucune place possible. Affichez les places refusées pour voir pourquoi.
+          }
+        </span>
+      </p>
+      <mat-checkbox [ngModel]="refusees()" (ngModelChange)="refusees.set($event)" name="refusees">
+        Afficher aussi les places refusées et leur raison
+      </mat-checkbox>
+
+      <mat-radio-group
+        class="places"
+        name="place"
+        aria-label="Place de la soutenance"
+        [ngModel]="place()"
+        (ngModelChange)="choisirPlace($event)"
+      >
+        @for (c of visibles(); track c.creneauId) {
+          <fieldset class="creneau">
+            <legend>
+              {{ c.date | date: 'EEEE d MMMM' }}, {{ hhmm(c.heureDebut) }} – {{ hhmm(c.heureFin) }}
+            </legend>
+            @for (s of c.salles; track s.salleId) {
+              <div class="case" [class.refusee]="!s.possible">
+                <mat-radio-button [value]="cle(c.creneauId, s.salleId)" [disabled]="!s.possible">
+                  {{ s.nom }}
+                </mat-radio-button>
+                @if (s.raison; as raison) {
+                  <p class="raison">
+                    <mat-icon aria-hidden="true">block</mat-icon>
+                    <span>Refusée : {{ raison }}</span>
+                  </p>
+                }
+              </div>
+            }
+          </fieldset>
+        }
+      </mat-radio-group>
+
+      @if (place()) {
+        <h3 class="etape">2. Jury</h3>
+        <p class="annonce" role="status" aria-live="polite">{{ annonce() }}</p>
+        @if (erreurJury(); as message) {
+          <p class="erreur" role="alert">{{ message }}</p>
+        } @else if (proposition()) {
+          <ul class="jury">
+            @if (dOffice(); as e) {
+              <li>
+                <span class="role">Encadrant</span>&ngsp;<span class="membre"
+                  >{{ e.nom }} <span class="statut">(siège d'office)</span></span
+                >
+              </li>
+            }
+            @for (m of jury(); track m.role) {
+              <li>
+                <span class="role">{{ roles[m.role] }}</span>&ngsp;<span class="membre">{{
+                  m.nom
+                }}</span>
+                <button
+                  mat-button
+                  type="button"
+                  class="changer"
+                  [attr.data-role]="m.role"
+                  [attr.aria-expanded]="ouvert() === m.role"
+                  [attr.aria-controls]="'jures-' + m.role"
+                  [attr.aria-label]="'Changer ' + roles[m.role].toLowerCase() + ' (' + m.nom + ')'"
+                  (click)="basculer(m.role)"
+                >
+                  <mat-icon>manage_accounts</mat-icon>
+                  Changer
+                </button>
+                @if (ouvert() === m.role) {
+                  <div class="liste-jures" [id]="'jures-' + m.role">
+                    <mat-radio-group
+                      [name]="'membre-' + m.role"
+                      [attr.aria-label]="roles[m.role] + ' de la soutenance'"
+                      [ngModel]="titulaire(m.role)"
+                      (ngModelChange)="choisirMembre(m.role, $event)"
+                    >
+                      @for (j of possiblesJury(); track j.utilisateurId) {
+                        <mat-radio-button [value]="j.utilisateurId">
+                          {{ j.nom }}
+                          <span class="statut">
+                            · {{ j.jurys === 0 ? 'aucun' : j.jurys }} jury{{
+                              j.jurys > 1 ? 's' : ''
+                            }}
+                            dans ce planning
+                            @if (roleDe(j); as r) {
+                              @if (r !== m.role) {
+                                · {{ roles[r].toLowerCase() }} proposé : les deux rôles
+                                s'échangeront
+                              }
+                            }
+                          </span>
+                        </mat-radio-button>
+                      }
+                    </mat-radio-group>
+                    @if (refusesJury().length > 0) {
+                      <mat-checkbox
+                        [ngModel]="juresRefuses()"
+                        (ngModelChange)="juresRefuses.set($event)"
+                        [name]="'refuses-' + m.role"
+                      >
+                        Afficher aussi les jurés refusés et leur raison
+                      </mat-checkbox>
+                      @if (juresRefuses()) {
+                        <ul class="refuses">
+                          @for (j of refusesJury(); track j.utilisateurId) {
+                            <li class="raison">
+                              <mat-icon aria-hidden="true">block</mat-icon>
+                              <span>{{ j.nom }} : {{ j.raison }}</span>
+                            </li>
+                          }
+                        </ul>
+                      }
+                    }
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <app-chargement />
+        }
+      }
+    } @else if (!erreur()) {
+      <app-chargement />
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="!proposition()">Placer</button>
+  </mat-dialog-actions>
+</form>
