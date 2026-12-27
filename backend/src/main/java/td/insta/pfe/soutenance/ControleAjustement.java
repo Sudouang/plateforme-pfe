@@ -18,7 +18,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * <p>Une autre filière n'est nommée que si elle fait partie du périmètre de l'appelant, comme pour
  * le calcul en cours (US-42).
  */
-final class ControleDeplacement {
+final class ControleAjustement {
 
     private final ProblemePlanning probleme;
     private final Planning planning;
@@ -33,7 +33,7 @@ final class ControleDeplacement {
      * @param perimetre filières sur lesquelles l'appelant peut agir
      * @param sallesActives salles actives en ce moment
      */
-    ControleDeplacement(ProblemePlanning probleme, Planning planning, List<Soutenance> autresFilieres,
+    ControleAjustement(ProblemePlanning probleme, Planning planning, List<Soutenance> autresFilieres,
             Set<Long> perimetre, Set<Long> sallesActives) {
         this.probleme = probleme;
         this.planning = planning;

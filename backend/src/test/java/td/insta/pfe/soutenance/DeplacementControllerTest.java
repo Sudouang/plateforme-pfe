@@ -550,7 +550,7 @@ class DeplacementControllerTest {
     private String libelleRole(long soutenance, Utilisateur u) {
         String r = jdbc.queryForObject("select role from membre_jury where soutenance_id = ? and utilisateur_id = ?",
                 String.class, soutenance, u.getId());
-        return ControleDeplacement.libelle(RoleJury.valueOf(r));
+        return ControleAjustement.libelle(RoleJury.valueOf(r));
     }
 
     private Utilisateur enseignant(String nom, String prenom) {

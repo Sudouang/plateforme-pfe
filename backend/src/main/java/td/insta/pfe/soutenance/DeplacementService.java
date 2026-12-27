@@ -90,7 +90,7 @@ public class DeplacementService {
 
     /** Le planning lu avec les données du moment, et le contrôle qui en découle. */
     private record Contexte(Planning planning, Filiere filiere, AnneeUniversitaire annee, List<Creneau> creneaux,
-            List<Salle> salles, ProblemePlanning probleme, ControleDeplacement controle) {
+            List<Salle> salles, ProblemePlanning probleme, ControleAjustement controle) {
     }
 
     /** État de chaque case de la grille pour cette soutenance : possible, ou la raison du refus. */
@@ -191,7 +191,7 @@ public class DeplacementService {
         ProblemePlanning probleme = planningService.probleme(filiere, annee, projets, creneaux, salles, jures);
         Set<Long> siennes = perimetre.de(utilisateurId).stream().map(Filiere::getId).collect(Collectors.toSet());
         Set<Long> actives = planningService.sallesActives().stream().map(Salle::getId).collect(Collectors.toSet());
-        ControleDeplacement controle = new ControleDeplacement(probleme, planning,
+        ControleAjustement controle = new ControleAjustement(probleme, planning,
                 soutenances.desAutresFilieres(annee.getId(), filiere.getId()), siennes, actives);
         return new Contexte(planning, filiere, annee, creneaux, salles, probleme, controle);
     }
