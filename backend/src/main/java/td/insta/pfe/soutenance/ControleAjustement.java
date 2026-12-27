@@ -102,6 +102,39 @@ final class ControleAjustement {
         return null;
     }
 
+    /**
+     * Ce qui empêche ce membre de siéger dans le jury de sa soutenance, à sa place actuelle, avec les
+     * données du moment (US-45) ; {@code null} si rien.
+     */
+    String raisonMembre(Soutenance soutenance, MembreJury membre) {
+        Utilisateur u = membre.getUtilisateur();
+        return raisonPersonne(soutenance, u, membre.getRole(), soutenance.getCreneau().plage(),
+                PlanningDtos.nom(u) + " (" + libelle(membre.getRole()) + ")");
+    }
+
+    /**
+     * Ce qui empêche la soutenance de garder sa salle, avec les données du moment (US-45) ;
+     * {@code null} si rien. Le texte ne dit pas quoi faire : la publication le dit à part.
+     */
+    String raisonSallePubliee(Soutenance soutenance) {
+        Salle salle = soutenance.getSalle();
+        if (!sallesActives.contains(salle.getId())) {
+            return salle.getNom() + " a été désactivée.";
+        }
+        Plage plage = soutenance.getCreneau().plage();
+        Soutenance occupant = occupant(planning.getSoutenances(), soutenance, plage, salle);
+        if (occupant != null) {
+            return salle.getNom() + " accueille aussi la soutenance « " + titre(occupant) + " » à cette heure.";
+        }
+        Soutenance ailleurs = occupant(autresFilieres, soutenance, plage, salle);
+        return ailleurs == null ? null
+                : salle.getNom() + " est prise " + filiere(ailleurs, "par une autre filière") + " à cette heure.";
+    }
+
+    boolean salleActive(Salle salle) {
+        return sallesActives.contains(salle.getId());
+    }
+
     /** La personne fait-elle partie de la liste des jurés autorisés actifs de la filière ? */
     boolean autorise(Utilisateur u) {
         return jures.contains(u.getId());
@@ -117,17 +150,18 @@ final class ControleAjustement {
             return "Cette salle n'est plus active.";
         }
         Plage plage = creneau.plage();
-        for (Soutenance autre : planning.getSoutenances()) {
-            if (autre != soutenance && chevauche(autre, plage) && autre.getSalle().getId().equals(salle.getId())) {
-                return "Salle occupée par la soutenance « " + titre(autre) + " » : déplacez-la d'abord.";
-            }
+        Soutenance occupant = occupant(planning.getSoutenances(), soutenance, plage, salle);
+        if (occupant != null) {
+            return "Salle occupée par la soutenance « " + titre(occupant) + " » : déplacez-la d'abord.";
         }
-        for (Soutenance autre : autresFilieres) {
-            if (chevauche(autre, plage) && autre.getSalle().getId().equals(salle.getId())) {
-                return "Salle prise " + filiere(autre, "par une autre filière") + " à cette heure.";
-            }
-        }
-        return null;
+        Soutenance ailleurs = occupant(autresFilieres, soutenance, plage, salle);
+        return ailleurs == null ? null : "Salle prise " + filiere(ailleurs, "par une autre filière") + " à cette heure.";
+    }
+
+    /** La soutenance de la liste, autre que celle donnée, qui occupe cette salle à cette heure ; {@code null} sinon. */
+    private static Soutenance occupant(List<Soutenance> liste, Soutenance soutenance, Plage plage, Salle salle) {
+        return liste.stream().filter(autre -> autre != soutenance && chevauche(autre, plage)
+                && autre.getSalle().getId().equals(salle.getId())).findFirst().orElse(null);
     }
 
     /** La raison du refus, jury d'abord ; {@code null} si la place est possible. */

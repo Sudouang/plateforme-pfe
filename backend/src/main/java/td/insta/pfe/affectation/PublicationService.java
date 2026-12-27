@@ -29,6 +29,9 @@ import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
+import td.insta.pfe.soutenance.SoutenanceRepository;
+import td.insta.pfe.soutenance.StatutSoutenance;
+import td.insta.pfe.soutenance.VerrouPublication;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.PerimetreFilieres;
 import td.insta.pfe.sujet.Sujet;
@@ -61,13 +64,18 @@ public class PublicationService {
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
     private final ApplicationEventPublisher evenements;
+    private final SoutenanceRepository soutenances;
+    private final VerrouPublication verrouPublication;
 
     public PublicationService(AffectationService affectation, CampagneAffectationRepository campagnes,
             AffectationRepository affectations, ProjetRepository projets, ListeVoeuxRepository listes,
             SujetRepository sujets, BinomeInterditRepository interdits, GroupeRepository groupes,
             ProfilEtudiantRepository profils, PerimetreFilieres perimetre,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
-            ApplicationEventPublisher evenements) {
+            ApplicationEventPublisher evenements, SoutenanceRepository soutenances,
+            VerrouPublication verrouPublication) {
+        this.soutenances = soutenances;
+        this.verrouPublication = verrouPublication;
         this.affectation = affectation;
         this.campagnes = campagnes;
         this.affectations = affectations;
@@ -139,6 +147,9 @@ public class PublicationService {
         if (Objects.equals(ancien == null ? null : ancien.getId(), demande.sujetId())) {
             return;
         }
+        if (campagne.estPubliee()) {
+            refuserSiSoutenancePubliee(a.getGroupe(), filiere);
+        }
         Sujet nouveau = demande.sujetId() == null ? null
                 : verifier(filiere, annee, a.getGroupe(), a.getId(), ancien, demande);
         Long groupeId = a.getGroupe().getId();
@@ -149,6 +160,21 @@ public class PublicationService {
         affectations.flush();
         if (campagne.estPubliee()) {
             appliquer(a.getGroupe(), filiere, ancien, nouveau);
+        }
+    }
+
+    /**
+     * US-45 : le sujet d'un groupe dont la soutenance est publiée ne se change pas et ne se retire
+     * pas, car l'encadrant du sujet siège dans le jury (H-26). Tant que le planning est un brouillon,
+     * rien ne change : la publication signalera l'encadrant changé.
+     */
+    private void refuserSiSoutenancePubliee(Groupe groupe, Filiere filiere) {
+        verrouPublication.garderPendantLaTransaction();
+        Projet projet = projets.findByGroupeId(groupe.getId()).orElse(null);
+        if (projet != null && soutenances.existsByProjetIdAndStatut(projet.getId(), StatutSoutenance.PLANIFIEE)) {
+            throw AffectationService.conflit("La soutenance de ce groupe est publiée dans le planning de "
+                    + filiere.getCode() + " : son sujet ne peut plus être changé ni retiré, car l'encadrant du "
+                    + "sujet siège dans son jury.");
         }
     }
 
