@@ -152,13 +152,15 @@ describe('PublierDialog', () => {
     });
   });
 
-  it('publie aussitôt un planning sans soutenance non placée, et ne parle pas de convocations envoyées', async () => {
+  it('publie aussitôt un planning sans soutenance non placée, et annonce le bouton des convocations', async () => {
     const { el } = await creer(controles({ soutenances: 1 }));
 
     expect(texte(el.querySelector('.etat span')!)).toBe(
       "Aucune contrainte obligatoire n'est violée. 1 soutenance sera planifiée.",
     );
-    expect(texte(el)).toContain("Aucune convocation n'est envoyée pour l'instant.");
+    expect(texte(el)).toContain(
+      'Les convocations ne partent pas toutes seules : le bouton « Envoyer les convocations » apparaîtra sous le planning publié.',
+    );
     expect(boutons(el)).toEqual(['Annuler', 'lock Publier']);
     el.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     expect(fermer).toHaveBeenCalledWith({

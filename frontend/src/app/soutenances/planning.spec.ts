@@ -1329,6 +1329,20 @@ describe('Planning', () => {
 
     const focalise = () => document.activeElement as HTMLElement;
 
+    /** Sous un planning publié, l'état des convocations (US-78) : pas encore envoyées. */
+    async function convocationsNonEnvoyees(fixture: {
+      whenStable(): Promise<unknown>;
+      detectChanges(): void;
+    }) {
+      http.expectOne('/api/plannings/50/convocations').flush({
+        planningId: 50,
+        version: 4,
+        apercu: { jures: 3, etudiants: 2, externes: 0, avis: 2, nonConvoques: [] },
+        envoi: null,
+      });
+      await rafraichir(fixture);
+    }
+
     it('propose « Publier » sur un brouillon et dit ce que fait « Placer à la main »', async () => {
       const { el } = await creer(vue(rtAvec));
       expect(bouton(el, publierRt).getAttribute('data-publier')).toBe('2');
@@ -1341,7 +1355,13 @@ describe('Planning', () => {
     });
 
     it('publié, le planning dit qui l’a publié et ne propose plus ni génération ni ajustement', async () => {
-      const { el } = await creer(vue(publie));
+      const { fixture, el } = await creer(vue(publie));
+      await convocationsNonEnvoyees(fixture);
+      // US-78 : les convocations ne partent que sur demande.
+      expect(texte(el.querySelector('[data-convocations="50"]')!)).toContain(
+        'Convocations non envoyées.',
+      );
+      expect(el.querySelector('button[data-convoquer="50"]')).not.toBeNull();
       expect(texte(el.querySelector('.publie span')!)).toMatch(
         /^Planning publié le 27 décembre 2026 à \d\d:05 par Brahim Oumar : il est définitif et ne se modifie plus\.$/,
       );
@@ -1370,6 +1390,7 @@ describe('Planning', () => {
       expect(req.request.body).toEqual({ version: 3, nonPlaceesConfirmees: [7] });
       req.flush(publie);
       await rafraichir(fixture);
+      await convocationsNonEnvoyees(fixture);
 
       const message = 'Planning de RT publié : 1 soutenance planifiée, 1 non planifiée.';
       expect(notification.mock.calls[0][0]).toBe(message);
