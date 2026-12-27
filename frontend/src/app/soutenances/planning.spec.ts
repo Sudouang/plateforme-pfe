@@ -15,7 +15,7 @@ import { Confirmation } from '../commun/confirmation';
 import { Session } from '../core/auth/auth.service';
 import { GrillePlanning } from './grille-planning';
 import { JuresFiliere } from './jures.api';
-import { Planning, resumeAjustements, signalRegenerer } from './planning';
+import { LARGEUR_ETROITE, Planning, resumeAjustements, signalRegenerer } from './planning';
 import { ChoixJure, NonPlaceeVue, PlanningFiliere, Plannings, PlanningVue } from './planning.api';
 
 registerLocaleData(localeFr);
@@ -122,9 +122,10 @@ describe('Planning', () => {
 
   /**
    * Sans attendre la stabilité : utilisable avec de faux minuteurs. large : écran d'au moins 960 px,
-   * où la grille de glisser-déposer s'affiche (US-44).
+   * où la grille de glisser-déposer s'affiche (US-44). etroit : écran de moins de 600 px, où les
+   * soutenances s'affichent en cartes (US-76).
    */
-  function creerTout(v: Plannings, large = false) {
+  function creerTout(v: Plannings, large = false, etroit = false) {
     TestBed.configureTestingModule({
       imports: [Planning],
       providers: [
@@ -134,7 +135,10 @@ describe('Planning', () => {
         { provide: LOCALE_ID, useValue: 'fr' },
         {
           provide: BreakpointObserver,
-          useValue: { observe: () => of({ matches: large, breakpoints: {} }) },
+          useValue: {
+            observe: (requete: string) =>
+              of({ matches: requete === LARGEUR_ETROITE ? etroit : large, breakpoints: {} }),
+          },
         },
       ],
     });
@@ -146,8 +150,8 @@ describe('Planning', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  async function creer(v: Plannings, large = false) {
-    const cree = creerTout(v, large);
+  async function creer(v: Plannings, large = false, etroit = false) {
+    const cree = creerTout(v, large, etroit);
     await cree.fixture.whenStable();
     cree.fixture.detectChanges();
     return cree;
@@ -1026,14 +1030,12 @@ describe('Planning', () => {
       vi.restoreAllMocks();
       choisir({ ...zara, echange: 'RAPPORTEUR' });
       bouton(el, remplacerHawa).click();
-      http
-        .expectOne({ method: 'PUT' })
-        .flush(
-          {
-            detail: 'Échange refusé : C-02 : le jury ne compte pas 3 membres distincts (projet 4).',
-          },
-          { status: 409, statusText: 'Conflict' },
-        );
+      http.expectOne({ method: 'PUT' }).flush(
+        {
+          detail: 'Échange refusé : C-02 : le jury ne compte pas 3 membres distincts (projet 4).',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
       await rafraichir(fixture);
       expect(el.querySelector('section.bloc [role=alert]')!.textContent!.trim()).toMatch(
         /^Échange refusé : C-02/,
@@ -1081,6 +1083,23 @@ describe('Planning', () => {
         "1 membre du jury n'est plus dans la liste des jurés autorisés actifs : remplacez-le ou " +
           'générez à nouveau.',
       );
+    });
+
+    it('sous 600 px, montre une carte par soutenance avec son jury et ses boutons', async () => {
+      const { fixture, el } = await creer(vue(rtAvec), false, true);
+      expect(el.querySelector('table')).toBeNull();
+      const carte = el.querySelector('ul.cartes > li')!;
+      expect(carte.textContent).toContain('Portail client');
+      expect(carte.textContent).toContain('Salle A');
+      expect(carte.querySelectorAll('button.remplacer')).toHaveLength(3);
+      expect(carte.querySelector('button.deplacer')).not.toBeNull();
+
+      choisir(zara);
+      bouton(el, remplacerHawa).click();
+      http.expectOne({ method: 'PUT' }).flush(modifie);
+      await rafraichir(fixture);
+      expect(el.querySelector('ul.cartes')!.textContent).toContain('Jury modifié à la main');
+      expect(focalise().getAttribute('data-membre')).toBe('7-PRESIDENT');
     });
 
     it('ne propose aucun remplacement pour un planning publié', async () => {

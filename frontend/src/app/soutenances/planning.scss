@@ -189,3 +189,28 @@
   display: flex;
   margin-top: 6px;
 }
+
+// US-76 : sous 600 px, une carte par soutenance au lieu du tableau.
+.cartes {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carte {
+  padding: 12px 16px;
+  border-top: 1px solid var(--pfe-neutre-fond);
+
+  .quand {
+    margin: 0;
+    white-space: normal;
+  }
+
+  .carte-projet {
+    margin: 8px 0;
+  }
+
+  .jury li {
+    padding: 2px 0;
+  }
+}

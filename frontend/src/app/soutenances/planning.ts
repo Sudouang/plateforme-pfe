@@ -1,6 +1,6 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -127,6 +127,11 @@ export function resumeAjustements(p: PlanningVue): string {
 
 /** Largeur à partir de laquelle la grille de glisser-déposer s'affiche (US-44). */
 export const LARGEUR_GRILLE = '(min-width: 960px)';
+/**
+ * Largeur sous laquelle les soutenances s'affichent en cartes et non en tableau (US-76) : le jury et
+ * ses boutons « Remplacer » restent visibles à 360 px sans défilement horizontal.
+ */
+export const LARGEUR_ETROITE = '(max-width: 599.98px)';
 
 /**
  * « Planning des soutenances » (US-41) : le responsable de filière, ou l'administrateur, génère le
@@ -159,6 +164,7 @@ export const LARGEUR_GRILLE = '(min-width: 960px)';
   selector: 'app-planning',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     FormsModule,
     MatButtonModule,
     MatIconModule,
@@ -208,10 +214,14 @@ export class Planning implements OnInit {
   /** Filière dont un ajustement (déplacement, changement de jury) est en cours d'envoi. */
   protected readonly deplacement = signal<number | null>(null);
   /** L'écran est assez large pour la grille de glisser-déposer (US-44). */
+  private readonly ecrans = inject(BreakpointObserver);
   protected readonly large = toSignal(
-    inject(BreakpointObserver)
-      .observe(LARGEUR_GRILLE)
-      .pipe(map((r) => r.matches)),
+    this.ecrans.observe(LARGEUR_GRILLE).pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
+  /** Écran étroit : une carte par soutenance (US-76). */
+  protected readonly etroit = toSignal(
+    this.ecrans.observe(LARGEUR_ETROITE).pipe(map((r) => r.matches)),
     { initialValue: false },
   );
 
@@ -442,6 +452,11 @@ export class Planning implements OnInit {
           clavier ? `button[data-soutenance="${s.id}"]` : null,
         ),
     });
+  }
+
+  /** Le jury d'une soutenance, typé pour le gabarit commun au tableau et aux cartes. */
+  protected membres(s: SoutenanceVue): MembreVue[] {
+    return s.jury;
   }
 
   /** Les membres qui se remplacent : tous sauf l'encadrant, qui siège d'office (US-76). */
