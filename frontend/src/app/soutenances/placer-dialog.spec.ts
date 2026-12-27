@@ -292,7 +292,7 @@ describe('PlacerDialog', () => {
     const annonce = el.querySelector('.annonce')!;
     expect(annonce.getAttribute('role')).toBe('status');
     expect(texte(annonce)).toBe(
-      'Nouvelle place : un nouveau jury est proposé et remplace vos choix de jury. président ' +
+      'Nouvelle place : un nouveau jury est proposé et remplace vos choix de jury. Président ' +
         'Kaltouma Djibrine, rapporteur Yaya Djibrine.',
     );
     expect(el.querySelector('.liste-jures')).toBeNull();

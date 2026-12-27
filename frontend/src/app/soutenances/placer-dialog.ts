@@ -147,9 +147,10 @@ export class PlacerDialog implements OnInit {
             .map((m) => `${this.roles[m.role].toLowerCase()} ${m.nom}`)
             .join(', ');
           this.annonce.set(
-            (remplaces
-              ? 'Nouvelle place : un nouveau jury est proposé et remplace vos choix de jury. '
-              : 'Jury proposé : ') + `${composition}.`,
+            remplaces
+              ? 'Nouvelle place : un nouveau jury est proposé et remplace vos choix de jury. ' +
+                  `${composition.charAt(0).toUpperCase()}${composition.slice(1)}.`
+              : `Jury proposé : ${composition}.`,
           );
         },
         error: (e: unknown) => {
