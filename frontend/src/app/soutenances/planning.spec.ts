@@ -15,6 +15,7 @@ import { Confirmation } from '../commun/confirmation';
 import { Session } from '../core/auth/auth.service';
 import { GrillePlanning } from './grille-planning';
 import { JuresFiliere } from './jures.api';
+import { ResultatPublierDialog } from './publier-dialog';
 import {
   ecartPenalites,
   LARGEUR_ETROITE,
@@ -113,6 +114,7 @@ const rtAvec: PlanningFiliere = {
       { id: 12, nom: 'Salle B' },
     ],
     horsListe: 0,
+    publication: null,
   },
 };
 
@@ -458,7 +460,9 @@ describe('Planning', () => {
     expect(bloc.querySelector('a[href="/soutenances/disponibilites"]')).toBeNull();
     // Le rappel « générer à nouveau » n'est dit qu'une fois, pas sur chaque ligne.
     expect(bloc.querySelectorAll('.rappel')).toHaveLength(1);
-    expect(bloc.querySelector('.rappel')!.textContent).toContain('générez à nouveau le brouillon');
+    expect(bloc.querySelector('.rappel')!.textContent).toContain(
+      'efface les ajustements faits à la main',
+    );
   });
 
   it('ne donne le lien des salles qu’à l’administrateur', async () => {
@@ -1295,6 +1299,114 @@ describe('Planning', () => {
       await rafraichir(fixture);
       // Le bouton n'existe plus : le focus va au titre de la filière.
       expect(focalise().id).toBe('titre-2');
+    });
+  });
+
+  describe('publication du planning (US-45)', () => {
+    const publierRt = 'Publier le planning de RT';
+    const publie: PlanningFiliere = {
+      ...rtAvec,
+      planning: {
+        ...rtAvec.planning!,
+        version: 4,
+        publication: { auteur: 'Brahim Oumar', date: '2026-12-27T21:05:00Z' },
+        soutenances: rtAvec.planning!.soutenances.map((x) => ({
+          ...x,
+          statut: 'PLANIFIEE' as const,
+        })),
+      },
+    };
+    const texte = (e: Element) => e.textContent!.replace(/\s+/g, ' ').trim();
+    const choisir = (rendu: ResultatPublierDialog | undefined) =>
+      vi
+        .spyOn(TestBed.inject(MatDialog), 'open')
+        .mockReturnValue({ afterClosed: () => of(rendu) } as never);
+
+    async function rafraichir(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    const focalise = () => document.activeElement as HTMLElement;
+
+    it('propose « Publier » sur un brouillon et dit ce que fait « Placer à la main »', async () => {
+      const { el } = await creer(vue(rtAvec));
+      expect(bouton(el, publierRt).getAttribute('data-publier')).toBe('2');
+      expect(texte(el.querySelector('.rappel')!)).toBe(
+        'Constat établi lors de la génération, avec les données de ce moment-là. « Placer à la ' +
+          "main » cherche une place avec les données d'aujourd'hui, nouvelles disponibilités, " +
+          'jurés et salles compris ; générer à nouveau recalcule tout le brouillon, mais efface les ' +
+          'ajustements faits à la main.',
+      );
+    });
+
+    it('publié, le planning dit qui l’a publié et ne propose plus ni génération ni ajustement', async () => {
+      const { el } = await creer(vue(publie));
+      expect(texte(el.querySelector('.publie span')!)).toMatch(
+        /^Planning publié le 27 décembre 2026 à \d\d:05 par Brahim Oumar : il est définitif et ne se modifie plus\.$/,
+      );
+      expect(el.querySelector('.publie mat-icon')!.textContent).toBe('lock');
+      expect(el.querySelector('button[data-publier]')).toBeNull();
+      expect(
+        el.querySelector('button[aria-label="Générer à nouveau le planning de RT"]'),
+      ).toBeNull();
+      expect(el.querySelector('button.deplacer, button.remplacer, button.placer')).toBeNull();
+      expect(texte(el.querySelector('p.meta strong')!)).toBe('Publié');
+      expect(texte(el.querySelector('.rappel')!)).toBe(
+        'Ce planning est publié : ces soutenances ne sont pas planifiées.',
+      );
+      expect(el.querySelector('.conseils')).toBeNull();
+    });
+
+    it('publie après le dialogue, avec la version vérifiée, et met le focus sur la mention', async () => {
+      const { fixture, el } = await creer(vue(rtAvec));
+      const ouvrir = choisir({ action: 'publier', version: 3, nonPlaceesConfirmees: [7] });
+      const notification = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      bouton(el, publierRt).click();
+
+      expect(ouvrir.mock.calls[0][1]!.data).toEqual({ planningId: 50, code: 'RT' });
+      const req = http.expectOne({ method: 'POST', url: '/api/plannings/50/publication' });
+      expect(req.request.body).toEqual({ version: 3, nonPlaceesConfirmees: [7] });
+      req.flush(publie);
+      await rafraichir(fixture);
+
+      const message = 'Planning de RT publié : 1 soutenance planifiée, 1 non planifiée.';
+      expect(notification.mock.calls[0][0]).toBe(message);
+      expect(annonce).toHaveBeenCalledWith(message);
+      expect(focalise().id).toBe('publication-2');
+    });
+
+    it('affiche un refus sans doubler le préfixe et rend le focus à « Publier »', async () => {
+      const { fixture, el } = await creer(vue(rtAvec));
+      choisir({ action: 'publier', version: 3, nonPlaceesConfirmees: [7] });
+      bouton(el, publierRt).click();
+      (document.body as HTMLElement).focus();
+      const refus =
+        'Publication refusée : un problème reste à corriger. « Annuaire LDAP » : Salle B a été ' +
+        'désactivée.';
+      http
+        .expectOne({ method: 'POST' })
+        .flush({ detail: refus }, { status: 409, statusText: 'Conflict' });
+      await rafraichir(fixture);
+      expect(texte(el.querySelector('section.bloc [role=alert]')!)).toBe(refus);
+      expect(focalise().getAttribute('data-publier')).toBe('2');
+    });
+
+    it('mène à la soutenance d’un blocage, sans rien envoyer', async () => {
+      const { fixture, el } = await creer(vue(rtAvec));
+      choisir({ action: 'aller', soutenanceId: 7 });
+      bouton(el, publierRt).click();
+      await rafraichir(fixture);
+      expect(http.match({ method: 'POST' })).toEqual([]);
+      expect(focalise().getAttribute('data-soutenance')).toBe('7');
+    });
+
+    it('n’envoie rien si le dialogue est fermé', async () => {
+      const { el } = await creer(vue(rtAvec));
+      choisir(undefined);
+      bouton(el, publierRt).click();
+      expect(http.match({ method: 'POST' })).toEqual([]);
     });
   });
 

@@ -1,0 +1,81 @@
+.etat {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 12px 0 8px;
+  font-weight: 500;
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.bloque,
+.pret {
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.bloque {
+  background: var(--pfe-danger-fond);
+  color: var(--pfe-danger);
+}
+
+.pret {
+  background: var(--pfe-succes-fond);
+  color: var(--pfe-succes);
+}
+
+.blocages,
+.avertissements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blocages > li {
+  padding: 8px 0;
+  border-top: 1px solid var(--pfe-neutre-fond);
+
+  p {
+    margin: 0 0 4px;
+  }
+}
+
+.raison,
+.avertissements li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.avertissements li {
+  margin: 4px 0;
+  color: var(--pfe-texte-secondaire);
+}
+
+.non-placees {
+  margin: 12px 0 0;
+  padding: 4px 12px 8px;
+  border: 1px solid var(--pfe-neutre-fond);
+  border-radius: 8px;
+
+  legend {
+    padding: 0 4px;
+    font-weight: 500;
+  }
+
+  ul {
+    margin: 4px 0 8px;
+    padding-left: 20px;
+  }
+}
+
+.aide {
+  margin: 0;
+  color: var(--pfe-texte-secondaire);
+}

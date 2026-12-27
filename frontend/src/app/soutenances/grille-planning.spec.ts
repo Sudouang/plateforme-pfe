@@ -55,6 +55,7 @@ const planning: PlanningVue = {
     { id: 12, nom: 'Salle B' },
   ],
   horsListe: 0,
+  publication: null,
 };
 
 const places: Places = {

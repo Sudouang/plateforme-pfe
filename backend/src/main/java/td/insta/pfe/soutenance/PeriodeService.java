@@ -60,10 +60,12 @@ public class PeriodeService {
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
     private final PlanningRepository plannings;
+    private final VerrouPublication verrou;
 
     public PeriodeService(PeriodeSoutenanceRepository periodes, CreneauRepository creneaux,
             PerimetreFilieres perimetre, AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
-            PlanningRepository plannings) {
+            PlanningRepository plannings, VerrouPublication verrou) {
+        this.verrou = verrou;
         this.periodes = periodes;
         this.creneaux = creneaux;
         this.perimetre = perimetre;
@@ -91,7 +93,13 @@ public class PeriodeService {
         Utilisateur auteur = utilisateurs.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
 
+        verrou.garderPendantLaTransaction();
         PeriodeSoutenance periode = periodes.findByFiliereIdAndAnneeId(filiereId, annee.getId()).orElse(null);
+        if (periode != null && plannings.findByFiliereIdAndAnneeId(filiereId, annee.getId())
+                .filter(Planning::estPublie).isPresent()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Le planning de " + filiere.getCode()
+                    + " est publié : la période de ses soutenances ne se modifie plus.");
+        }
         if (periode == null) {
             periode = periodes.save(new PeriodeSoutenance(filiere, annee, reglages, auteur));
         } else {

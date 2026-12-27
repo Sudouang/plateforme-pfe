@@ -37,6 +37,7 @@ import td.insta.pfe.soutenance.PlanningDtos.PlanningFiliere;
 import td.insta.pfe.soutenance.PlanningDtos.PlanningVue;
 import td.insta.pfe.soutenance.PlanningDtos.Plannings;
 import td.insta.pfe.soutenance.PlanningDtos.ProjetVue;
+import td.insta.pfe.soutenance.PlanningDtos.PublicationVue;
 import td.insta.pfe.soutenance.PlanningDtos.Qualite;
 import td.insta.pfe.soutenance.PlanningDtos.SalleVue;
 import td.insta.pfe.soutenance.PlanningDtos.SoutenanceVue;
@@ -197,11 +198,12 @@ public class PlanningService {
         List<Utilisateur> jures = juresAutorises.juresActifs(filiere.getId(), annee.getId())
                 .orElseThrow(() -> conflit("Enregistrez d'abord la liste des jurés autorisés de " + filiere.getCode()
                         + " (bouton « Jurés autorisés ») : la génération en a besoin."));
-        if (!demande.remplacer()) {
-            Optional<Planning> existant = plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId());
-            if (existant.isPresent()) {
-                throw dejaUnPlanning(filiere, existant.get());
-            }
+        Optional<Planning> existant = plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId());
+        if (existant.filter(Planning::estPublie).isPresent()) {
+            throw conflit("Le planning de " + filiere.getCode() + " est publié : il ne se génère plus à nouveau.");
+        }
+        if (!demande.remplacer() && existant.isPresent()) {
+            throw dejaUnPlanning(filiere, existant.get());
         }
         return new Preparation(filiere.getId(), annee.getId(),
                 probleme(filiere, annee, aPlacer, creneauxFiliere, sallesActives, jures), ids(creneauxFiliere,
@@ -376,7 +378,8 @@ public class PlanningService {
                         .map(n -> NonPlaceeVue.de(n, utilisateurId)).toList(),
                 p.getId(), p.getVersion(), ajustements.size(), nombreDeplacements, nombrePlacements, dernier,
                 creneauxFiliere.stream().map(CreneauVue::de).toList(),
-                sallesDe(p).stream().map(sa -> new SalleVue(sa.getId(), sa.getNom())).toList(), horsListe);
+                sallesDe(p).stream().map(sa -> new SalleVue(sa.getId(), sa.getNom())).toList(), horsListe,
+                p.estPublie() ? new PublicationVue(PlanningDtos.nom(p.getPubliePar()), p.getPublieLe()) : null);
     }
 
     private static Set<Long> projets(List<AjustementSoutenance> ajustements, AjustementSoutenance.Type... types) {
@@ -400,7 +403,7 @@ public class PlanningService {
     }
 
     /** Projets de la filière pour l'année, sauf les projets abandonnés. */
-    private List<Projet> projetsDe(Filiere filiere, AnneeUniversitaire annee) {
+    List<Projet> projetsDe(Filiere filiere, AnneeUniversitaire annee) {
         return projets.deLaFiliere(filiere.getId(), annee.getId()).stream()
                 .filter(p -> p.getEtat() != EtatProjet.ABANDONNE).sorted(Comparator.comparing(Projet::getId))
                 .toList();

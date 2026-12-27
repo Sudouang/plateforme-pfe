@@ -68,6 +68,11 @@ public class Soutenance {
         this.salle = salle;
     }
 
+    /** Le planning est publié : la soutenance est planifiée (US-45). */
+    void planifier() {
+        this.statut = StatutSoutenance.PLANIFIEE;
+    }
+
     void ajouterMembre(Utilisateur utilisateur, RoleJury role) {
         membres.add(new MembreJury(this, utilisateur, role));
     }

@@ -1,6 +1,7 @@
 package td.insta.pfe.soutenance;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,9 +26,13 @@ import td.insta.pfe.soutenance.SalleDtos.SalleVue;
 public class SalleService {
 
     private final SalleRepository salles;
+    private final SoutenanceRepository soutenances;
+    private final VerrouPublication verrou;
 
-    public SalleService(SalleRepository salles) {
+    public SalleService(SalleRepository salles, SoutenanceRepository soutenances, VerrouPublication verrou) {
         this.salles = salles;
+        this.soutenances = soutenances;
+        this.verrou = verrou;
     }
 
     @Transactional(readOnly = true)
@@ -53,8 +58,21 @@ public class SalleService {
         return SalleVue.de(s);
     }
 
+    /** US-45 : une salle qui accueille une soutenance publiée de l'année active ne se désactive pas. */
     public SalleVue changerActivation(Long id, boolean actif) {
         Salle s = salle(id);
+        if (!actif && s.isActif()) {
+            verrou.garderPendantLaTransaction();
+            List<Soutenance> publiees = soutenances.publieesDansLaSalle(id);
+            if (!publiees.isEmpty()) {
+                String filieres = publiees.stream().map(so -> so.getPlanning().getFiliere().getCode()).distinct()
+                        .sorted().collect(Collectors.joining(", "));
+                int n = publiees.size();
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "La salle « " + s.getNom() + " » accueille "
+                        + (n == 1 ? "une soutenance publiée" : n + " soutenances publiées") + " (" + filieres
+                        + ") : elle ne peut pas être désactivée.");
+            }
+        }
         s.changerActivation(actif);
         return SalleVue.de(s);
     }

@@ -2,6 +2,7 @@ package td.insta.pfe.soutenance;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -36,13 +37,20 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
 @Transactional
 public class DisponibiliteService {
 
+    private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("H 'h' mm");
+
     private final DisponibiliteRepository disponibilites;
     private final CreneauRepository creneaux;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
+    private final SoutenanceRepository soutenances;
+    private final VerrouPublication verrou;
 
     public DisponibiliteService(DisponibiliteRepository disponibilites, CreneauRepository creneaux,
-            AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs) {
+            AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs, SoutenanceRepository soutenances,
+            VerrouPublication verrou) {
+        this.soutenances = soutenances;
+        this.verrou = verrou;
         this.disponibilites = disponibilites;
         this.creneaux = creneaux;
         this.annees = annees;
@@ -73,6 +81,8 @@ public class DisponibiliteService {
             cochees.computeIfAbsent(c.date(), d -> new ArrayList<>()).add(c.debut());
         }
 
+        verrou.garderPendantLaTransaction();
+        refuserSiSoutenancePubliee(utilisateurId, annee, grille, cochees);
         if (!grille.isEmpty()) {
             disponibilites.supprimerLesJours(utilisateurId, annee.getId(), grille.keySet());
         }
@@ -80,6 +90,26 @@ public class DisponibiliteService {
                 .forEach(plage -> disponibilites.save(new Disponibilite(utilisateur, annee, plage))));
         disponibilites.flush();
         return vue(utilisateur, annee);
+    }
+
+    /**
+     * US-45 : une disponibilité qui couvre une soutenance publiée où la personne siège ne se retire
+     * pas. Seuls les jours de la grille sont remplacés ; les autres cases restent modifiables.
+     */
+    private void refuserSiSoutenancePubliee(Long utilisateurId, AnneeUniversitaire annee,
+            SortedMap<LocalDate, List<LocalTime>> grille, Map<LocalDate, List<LocalTime>> cochees) {
+        for (Soutenance s : soutenances.publieesOuSiege(utilisateurId, annee.getId())) {
+            Plage plage = s.getCreneau().plage();
+            boolean couverte = !grille.containsKey(plage.date()) || Grille.fusionner(plage.date(),
+                    cochees.getOrDefault(plage.date(), List.of())).stream().anyMatch(p -> p.contient(plage));
+            if (!couverte) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Vous siégez au jury de la soutenance « "
+                        + s.getProjet().getSujet().getTitre() + " », le " + Formats.date(plage.date()) + " à "
+                        + plage.debut().format(HEURE) + " (" + s.getSalle().getNom() + "), et son planning est publié : "
+                        + "gardez cette disponibilité cochée, ou contactez le responsable de la filière "
+                        + s.getPlanning().getFiliere().getCode() + ". Vos autres cases restent modifiables.");
+            }
+        }
     }
 
     private MesDisponibilites vue(Utilisateur utilisateur, AnneeUniversitaire annee) {

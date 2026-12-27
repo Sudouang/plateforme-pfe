@@ -129,7 +129,8 @@ class AjustementsPlanning {
             throw conflit("Le planning de " + code + " a changé depuis votre affichage" + dernier(planning)
                     + RECHARGE);
         }
-        if (planning.getSoutenances().stream().anyMatch(s -> s.getStatut() != StatutSoutenance.BROUILLON)) {
+        if (planning.estPublie()
+                || planning.getSoutenances().stream().anyMatch(s -> s.getStatut() != StatutSoutenance.BROUILLON)) {
             throw conflit("Le planning de " + code + " est publié : seul un brouillon s'ajuste.");
         }
     }

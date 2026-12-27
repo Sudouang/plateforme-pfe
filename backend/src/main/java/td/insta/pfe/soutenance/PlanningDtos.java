@@ -172,6 +172,53 @@ public final class PlanningDtos {
             long version) {
     }
 
+    /**
+     * Publication du planning (US-45, H-26).
+     *
+     * @param version version du planning affiché : refusé si le planning a changé depuis
+     * @param nonPlaceesConfirmees les projets des soutenances non placées que l'utilisateur a vus et
+     *        accepte de laisser non planifiées ; la publication est refusée s'ils ne sont pas
+     *        exactement ceux du planning
+     */
+    public record DemandePublication(long version, @NotNull List<Long> nonPlaceesConfirmees) {
+    }
+
+    /**
+     * Ce qui empêche de publier (US-45) : la soutenance concernée, ce qui ne va pas avec les données
+     * du moment, et ce que l'utilisateur peut faire.
+     *
+     * @param soutenanceId la soutenance, pour mener à ses boutons ; {@code null} pour un projet qui
+     *        n'est pas dans le planning ou une contrainte qui ne vise pas une soutenance
+     * @param projet le titre du sujet ; {@code null} pour une contrainte qui ne vise pas un projet
+     * @param date date de la soutenance ; {@code null} si elle n'est pas placée
+     * @param heureDebut heure de la soutenance ; {@code null} si elle n'est pas placée
+     * @param salle salle de la soutenance ; {@code null} si elle n'est pas placée
+     */
+    public record BlocagePublication(Long soutenanceId, String projet, LocalDate date, LocalTime heureDebut,
+            String salle, String raison, String remede) {
+    }
+
+    /** Une soutenance non placée, à confirmer avant de publier (US-45). */
+    public record NonPlaceeAPublier(Long projetId, String sujet, boolean abandonne) {
+    }
+
+    /**
+     * La vérification avant publication (US-45), avec les données du moment, pour la version donnée
+     * du planning.
+     *
+     * @param soutenances soutenances placées, qui seront planifiées
+     * @param blocages ce qui empêche de publier ; vide si la publication est possible
+     * @param avertissements ce qui mérite d'être lu mais n'empêche rien
+     * @param nonPlacees soutenances non placées, que la publication laissera non planifiées
+     */
+    public record ControlesPublication(long version, int soutenances, List<BlocagePublication> blocages,
+            List<String> avertissements, List<NonPlaceeAPublier> nonPlacees) {
+    }
+
+    /** Qui a publié le planning, et quand (US-45). */
+    public record PublicationVue(String auteur, Instant date) {
+    }
+
     /** Nombre de créneaux de la période arrêtés par un blocage (US-43). */
     public record CreneauxBloques(Blocage blocage, int creneaux) {
     }
@@ -227,11 +274,13 @@ public final class PlanningDtos {
      * @param salles salles actives et salles encore utilisées, colonnes de la grille
      * @param horsListe membres du jury, encadrants exclus, qui ne sont pas dans la liste des jurés
      *        autorisés actifs, comptes désactivés compris (US-76)
+     * @param publication auteur et date de la publication ; {@code null} pour un brouillon (US-45)
      */
     public record PlanningVue(Algorithme algorithme, String decideur, Instant dateGeneration, long dureeMs,
             Qualite qualite, boolean aRegenerer, List<SoutenanceVue> soutenances, List<NonPlaceeVue> nonPlacees,
             Long id, long version, int ajustements, int deplacements, int placements,
-            AjustementVue dernierAjustement, List<CreneauVue> creneaux, List<SalleVue> salles, int horsListe) {
+            AjustementVue dernierAjustement, List<CreneauVue> creneaux, List<SalleVue> salles, int horsListe,
+            PublicationVue publication) {
     }
 
     /**

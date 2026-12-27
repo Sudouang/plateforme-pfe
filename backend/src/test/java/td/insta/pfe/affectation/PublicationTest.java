@@ -16,6 +16,8 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import jakarta.persistence.EntityManager;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +59,7 @@ import td.insta.pfe.structure.Departement;
 import td.insta.pfe.structure.DepartementRepository;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.FiliereRepository;
+import td.insta.pfe.soutenance.PlanningsEssai;
 import td.insta.pfe.structure.Niveau;
 import td.insta.pfe.sujet.Sujet;
 import td.insta.pfe.sujet.SujetRepository;
@@ -128,6 +131,9 @@ class PublicationTest {
 
     @Autowired
     private ApplicationEvents evenements;
+
+    @Autowired
+    private EntityManager em;
 
     private Utilisateur responsable;
     private Utilisateur admin;
@@ -326,7 +332,59 @@ class PublicationTest {
                 .andExpect(jsonPath("$.publication.publieePar").value("Admin Insta"));
     }
 
+    /**
+     * US-45 : tant que le planning des soutenances est un brouillon, le sujet d'un groupe se change
+     * comme avant ; la publication signalera l'encadrant changé.
+     */
+    @Test
+    void unPlanningBrouillonNeChangeRienAuxAjustements() throws Exception {
+        Utilisateur fatime = etudiant("Haroun", "Fatimé", "GL-002", gl);
+        Long biblio = sujet(hawa, "Bibliothèque numérique", 1, gl);
+        Long covoit = sujet(moussa, "Plateforme de covoiturage", 1, gl);
+        ouvrir(gl);
+        voeux(fatime, biblio);
+        moyenne(fatime, "14");
+        clore(gl);
+        lancer(gl).andExpect(status().isOk());
+        publier(gl, responsable).andExpect(status().isOk());
+        PlanningsEssai.uneSoutenance(em, gl, annee, projetDe(fatime), responsable, false);
+
+        ajuster(fatime, covoit, false).andExpect(status().isOk());
+        assertThat(projetDe(fatime).getEncadrant().getId()).isEqualTo(moussa.getId());
+    }
+
+    /**
+     * US-45 : la soutenance du groupe est publiée ; son sujet ne se change plus et ne se retire plus,
+     * car l'encadrant du sujet siège dans le jury (H-26).
+     */
+    @Test
+    void uneSoutenancePublieeFigeLeSujetDuGroupe() throws Exception {
+        Utilisateur fatime = etudiant("Haroun", "Fatimé", "GL-002", gl);
+        Long biblio = sujet(hawa, "Bibliothèque numérique", 1, gl);
+        Long covoit = sujet(moussa, "Plateforme de covoiturage", 1, gl);
+        ouvrir(gl);
+        voeux(fatime, biblio);
+        moyenne(fatime, "14");
+        clore(gl);
+        lancer(gl).andExpect(status().isOk());
+        publier(gl, responsable).andExpect(status().isOk());
+        PlanningsEssai.uneSoutenance(em, gl, annee, projetDe(fatime), responsable, true);
+        String refus = "La soutenance de ce groupe est publiée dans le planning de GL : son sujet ne peut plus être "
+                + "changé ni retiré, car l'encadrant du sujet siège dans son jury.";
+
+        ajuster(fatime, covoit, false).andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value(refus));
+        ajuster(fatime, null, false).andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value(refus));
+        em.clear();
+        assertThat(projetDe(fatime).getSujet().getId()).isEqualTo(biblio);
+    }
+
     // ---------- Outils ----------
+
+    private Projet projetDe(Utilisateur etudiant) {
+        return projets.findByGroupeId(groupes.deLEtudiant(etudiant.getId(), annee.getId()).orElseThrow().getId())
+                .orElseThrow();
+    }
+
 
     private ResultActions ajuster(Utilisateur membre, Long sujetId, boolean forcer) throws Exception {
         Long groupe = groupes.deLEtudiant(membre.getId(), annee.getId()).orElseThrow().getId();

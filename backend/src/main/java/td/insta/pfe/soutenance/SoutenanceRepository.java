@@ -12,4 +12,18 @@ public interface SoutenanceRepository extends JpaRepository<Soutenance, Long> {
     @Query("select s from Soutenance s join fetch s.creneau join fetch s.salle"
             + " where s.planning.annee.id = :anneeId and s.planning.filiere.id <> :filiereId")
     List<Soutenance> desAutresFilieres(@Param("anneeId") Long anneeId, @Param("filiereId") Long filiereId);
+
+    /** US-45 : les soutenances publiées de l'année où cette personne siège. */
+    @Query("select distinct s from Soutenance s join s.membres m join fetch s.creneau join fetch s.salle"
+            + " where m.utilisateur.id = :utilisateurId and s.planning.annee.id = :anneeId"
+            + " and s.statut = td.insta.pfe.soutenance.StatutSoutenance.PLANIFIEE")
+    List<Soutenance> publieesOuSiege(@Param("utilisateurId") Long utilisateurId, @Param("anneeId") Long anneeId);
+
+    /** US-45 : les soutenances publiées de l'année active dans cette salle. */
+    @Query("select s from Soutenance s where s.salle.id = :salleId and s.planning.annee.active = true"
+            + " and s.statut = td.insta.pfe.soutenance.StatutSoutenance.PLANIFIEE")
+    List<Soutenance> publieesDansLaSalle(@Param("salleId") Long salleId);
+
+    /** US-45 : la soutenance de ce projet est-elle publiée ? */
+    boolean existsByProjetIdAndStatut(Long projetId, StatutSoutenance statut);
 }

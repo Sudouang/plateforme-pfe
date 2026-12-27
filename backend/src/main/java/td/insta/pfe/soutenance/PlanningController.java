@@ -13,10 +13,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 import td.insta.pfe.soutenance.PlanningDtos.ChoixJury;
+import td.insta.pfe.soutenance.PlanningDtos.ControlesPublication;
 import td.insta.pfe.soutenance.PlanningDtos.DemandeDeplacement;
 import td.insta.pfe.soutenance.PlanningDtos.DemandeMembre;
 import td.insta.pfe.soutenance.PlanningDtos.DemandePlacement;
 import td.insta.pfe.soutenance.PlanningDtos.DemandePlanning;
+import td.insta.pfe.soutenance.PlanningDtos.DemandePublication;
 import td.insta.pfe.soutenance.PlanningDtos.Places;
 import td.insta.pfe.soutenance.PlanningDtos.PlacesProjet;
 import td.insta.pfe.soutenance.PlanningDtos.PlanningFiliere;
@@ -32,13 +34,16 @@ public class PlanningController {
     private final DeplacementService deplacements;
     private final RemplacementJureService remplacements;
     private final PlacementService placements;
+    private final PublicationPlanningService publication;
 
     public PlanningController(PlanningService service, DeplacementService deplacements,
-            RemplacementJureService remplacements, PlacementService placements) {
+            RemplacementJureService remplacements, PlacementService placements,
+            PublicationPlanningService publication) {
         this.service = service;
         this.deplacements = deplacements;
         this.remplacements = remplacements;
         this.placements = placements;
+        this.publication = publication;
     }
 
     @GetMapping
@@ -103,5 +108,18 @@ public class PlanningController {
     public PlanningFiliere placer(@PathVariable Long planningId, @PathVariable Long projetId,
             @Valid @RequestBody DemandePlacement demande, @AuthenticationPrincipal Jwt jwt) {
         return placements.placer(Long.valueOf(jwt.getSubject()), planningId, projetId, demande);
+    }
+
+    /** US-45 : ce qui empêcherait de publier maintenant, les avertissements et les soutenances non placées. */
+    @GetMapping("/{planningId}/publication")
+    public ControlesPublication controlesPublication(@PathVariable Long planningId, @AuthenticationPrincipal Jwt jwt) {
+        return publication.controles(Long.valueOf(jwt.getSubject()), planningId);
+    }
+
+    /** US-45 : publie le planning ; refusé si une contrainte dure est violée ou si les non placées ne sont pas confirmées. */
+    @PostMapping("/{planningId}/publication")
+    public PlanningFiliere publier(@PathVariable Long planningId, @Valid @RequestBody DemandePublication demande,
+            @AuthenticationPrincipal Jwt jwt) {
+        return publication.publier(Long.valueOf(jwt.getSubject()), planningId, demande);
     }
 }

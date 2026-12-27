@@ -82,6 +82,14 @@ public class Planning {
     @OrderBy("id")
     private List<AjustementSoutenance> ajustements = new ArrayList<>();
 
+    /** Date de la publication (US-45) ; {@code null} tant que le planning est un brouillon. */
+    @Column(name = "publie_le")
+    private Instant publieLe;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "publie_par_id")
+    private Utilisateur publiePar;
+
     /** Incrémentée à chaque ajustement manuel : un écran resté sur une version dépassée est refusé (US-44). */
     @Version
     private long version;
@@ -96,6 +104,28 @@ public class Planning {
         this.algorithme = algorithme;
         this.dureeMs = dureeMs;
         this.auteur = auteur;
+    }
+
+    /**
+     * Rend le planning définitif (US-45) : chaque soutenance placée passe à l'état PLANIFIEE ; les
+     * soutenances non placées restent non planifiées.
+     */
+    void publier(Utilisateur auteur) {
+        this.publieLe = Instant.now();
+        this.publiePar = auteur;
+        soutenances.forEach(Soutenance::planifier);
+    }
+
+    public boolean estPublie() {
+        return publieLe != null;
+    }
+
+    public Instant getPublieLe() {
+        return publieLe;
+    }
+
+    public Utilisateur getPubliePar() {
+        return publiePar;
     }
 
     /** Contraintes souples C-07 à C-10 et leur total pondéré (US-42). */

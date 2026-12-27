@@ -1,0 +1,144 @@
+<h2 mat-dialog-title>Publier le planning – {{ data.code }}</h2>
+<form (ngSubmit)="publier()" novalidate>
+  <mat-dialog-content class="champs">
+    <p class="note">
+      Une fois publié, le planning est définitif : il ne peut plus être généré à nouveau ni ajusté,
+      et sa période ne se modifie plus. Aucune convocation n'est envoyée pour l'instant. Règle
+      provisoire, à confirmer par l'établissement.
+    </p>
+
+    @if (erreur(); as message) {
+      <p class="erreur" role="alert">{{ message }}</p>
+    }
+
+    @if (controles(); as c) {
+      @if (c.blocages.length > 0) {
+        <p class="etat bloque" role="status">
+          <mat-icon aria-hidden="true">block</mat-icon>
+          <span>
+            Publication impossible :
+            {{
+              c.blocages.length === 1
+                ? 'un problème reste à corriger'
+                : c.blocages.length + ' problèmes restent à corriger'
+            }}
+            avec les données d'aujourd'hui.
+          </span>
+        </p>
+        <ul class="blocages">
+          @for (b of c.blocages; track $index) {
+            <li>
+              <p class="quoi">
+                @if (b.projet) {
+                  <strong>« {{ b.projet }} »</strong>
+                }
+                @if (b.date && b.heureDebut) {
+                  · {{ b.date | date: 'EEEE d MMMM' }}, {{ hhmm(b.heureDebut) }} · {{ b.salle }}
+                }
+              </p>
+              <p class="raison">
+                <mat-icon aria-hidden="true">error</mat-icon>
+                <span>{{ b.raison }}</span>
+              </p>
+              <p class="remede"><strong>Que faire :</strong> {{ b.remede }}</p>
+              @if (b.soutenanceId !== null) {
+                <button
+                  mat-button
+                  type="button"
+                  (click)="aller(b.soutenanceId)"
+                  [attr.aria-label]="'Aller à la soutenance « ' + b.projet + ' » pour la corriger'"
+                >
+                  <mat-icon>chevron_right</mat-icon>
+                  Aller à la soutenance
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (c.soutenances === 0) {
+        <p class="etat bloque" role="status">
+          <mat-icon aria-hidden="true">block</mat-icon>
+          <span>Aucune soutenance n'est placée : il n'y a rien à publier.</span>
+        </p>
+      } @else {
+        <p class="etat pret" role="status">
+          <mat-icon aria-hidden="true">check_circle</mat-icon>
+          <span>
+            Aucune contrainte obligatoire n'est violée.
+            {{ c.soutenances }} soutenance{{ c.soutenances > 1 ? 's' : '' }} ser{{
+              c.soutenances > 1 ? 'ont' : 'a'
+            }}
+            planifiée{{ c.soutenances > 1 ? 's' : '' }}.
+          </span>
+        </p>
+      }
+
+      @if (c.avertissements.length > 0) {
+        <ul class="avertissements" aria-label="Avertissements">
+          @for (a of c.avertissements; track $index) {
+            <li>
+              <mat-icon aria-hidden="true">info</mat-icon>
+              <span>{{ a }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (c.nonPlacees.length > 0 && !bloque()) {
+        <fieldset class="non-placees">
+          <legend>
+            {{ c.nonPlacees.length }} soutenance{{ c.nonPlacees.length > 1 ? 's' : '' }} non
+            placée{{ c.nonPlacees.length > 1 ? 's' : '' }}
+          </legend>
+          <ul>
+            @for (n of c.nonPlacees; track n.projetId) {
+              <li>
+                « {{ n.sujet }} »
+                @if (n.abandonne) {
+                  (projet abandonné)
+                }
+              </li>
+            }
+          </ul>
+          <mat-checkbox
+            name="confirme"
+            [ngModel]="confirme()"
+            (ngModelChange)="confirme.set($event)"
+            aria-describedby="aide-confirmation"
+          >
+            Publier sans {{ c.nonPlacees.length > 1 ? 'elles' : 'elle' }}
+          </mat-checkbox>
+          <p id="aide-confirmation" class="aide">
+            {{
+              c.nonPlacees.length > 1
+                ? 'Elles resteront non planifiées.'
+                : 'Elle restera non planifiée.'
+            }}
+            Cochez la case pour pouvoir publier.
+          </p>
+        </fieldset>
+      }
+    } @else if (!erreur()) {
+      <app-chargement />
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>
+      {{ bloque() ? 'Fermer' : 'Annuler' }}
+    </button>
+    @if (controles(); as c) {
+      @if (!bloque()) {
+        <button
+          mat-flat-button
+          type="submit"
+          [disabled]="!publiable(c)"
+          [disabledInteractive]="true"
+          [attr.aria-describedby]="c.nonPlacees.length > 0 ? 'aide-confirmation' : null"
+        >
+          <mat-icon>lock</mat-icon>
+          Publier
+        </button>
+      }
+    }
+  </mat-dialog-actions>
+</form>
