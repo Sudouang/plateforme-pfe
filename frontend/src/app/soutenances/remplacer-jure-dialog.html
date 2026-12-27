@@ -1,0 +1,89 @@
+<h2 mat-dialog-title>Remplacer {{ leRole }} – {{ data.code }}</h2>
+<form (ngSubmit)="valider()" novalidate>
+  <mat-dialog-content class="champs">
+    <p class="intro">
+      <strong>{{ data.soutenance.projet.sujet }}</strong>, le
+      {{ data.soutenance.date | date: 'EEEE d MMMM' }} à {{ hhmm(data.soutenance.heureDebut) }},
+      {{ data.soutenance.salle }}.
+      @if (actuel()) {
+        {{ roles[data.role] }} actuel : {{ actuel() }}.
+      }
+    </p>
+    <p class="note">
+      Seuls les jurés autorisés actifs de la filière, disponibles et libres à cette heure, peuvent
+      entrer. Un autre membre de ce jury échange son rôle avec le membre actuel ; l'encadrant siège
+      d'office. Règle provisoire, à confirmer par l'établissement.
+    </p>
+
+    @if (erreur(); as message) {
+      <p class="erreur" role="alert">{{ message }}</p>
+    }
+
+    @if (jures(); as liste) {
+      <p class="etat" role="status">
+        <mat-icon aria-hidden="true">{{ possibles() > 0 ? 'person' : 'info' }}</mat-icon>
+        <span>
+          @if (possibles() > 0) {
+            {{ possibles() }} personne{{ possibles() > 1 ? 's' : '' }} possible{{
+              possibles() > 1 ? 's' : ''
+            }}
+            pour ce rôle. Le nombre de jurys compte seulement ceux de ce planning.
+          } @else {
+            Aucune autre personne possible pour ce rôle. Affichez les jurés refusés pour voir
+            pourquoi.
+          }
+        </span>
+      </p>
+      <mat-checkbox [ngModel]="refuses()" (ngModelChange)="refuses.set($event)" name="refuses">
+        Afficher aussi les jurés refusés et leur raison
+      </mat-checkbox>
+
+      <mat-radio-group
+        class="jures"
+        name="choix"
+        [attr.aria-label]="nouveau"
+        [ngModel]="choix()"
+        (ngModelChange)="choix.set($event)"
+      >
+        @for (j of visibles(); track j.utilisateurId) {
+          <div class="jure" [class.refuse]="!j.possible && !j.actuel">
+            <mat-radio-button [value]="j.utilisateurId" [disabled]="!j.possible || j.actuel">
+              {{ j.nom }}
+              <span class="statut">
+                @if (j.actuel) {
+                  ({{ libelle }} actuel)
+                } @else if (j.echange; as role) {
+                  ({{ roles[role].toLowerCase() }} de ce jury)
+                }
+                · {{ charge(j) }}
+              </span>
+            </mat-radio-button>
+            @if (j.echange && j.possible) {
+              <p class="echange">
+                <mat-icon aria-hidden="true">group</mat-icon>
+                <span>
+                  Échangera son rôle avec {{ actuel() }}, qui deviendra
+                  {{ roles[j.echange].toLowerCase() }}.
+                  @if (j.raison; as remarque) {
+                    {{ remarque }}
+                  }
+                </span>
+              </p>
+            } @else if (j.raison; as raison) {
+              <p class="raison">
+                <mat-icon aria-hidden="true">block</mat-icon>
+                <span>Refusé : {{ raison }}</span>
+              </p>
+            }
+          </div>
+        }
+      </mat-radio-group>
+    } @else if (!erreur()) {
+      <app-chargement />
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    <button mat-flat-button type="submit" [disabled]="!choix()">Remplacer</button>
+  </mat-dialog-actions>
+</form>

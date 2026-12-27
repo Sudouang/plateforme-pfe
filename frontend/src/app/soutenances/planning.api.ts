@@ -27,6 +27,11 @@ export interface ProjetVue {
 export interface MembreVue {
   role: RoleJury;
   nom: string;
+  /**
+   * Juré qui n'est plus dans la liste des jurés autorisés actifs (retiré, compte désactivé) ;
+   * toujours faux pour l'encadrant, qui siège d'office (US-76).
+   */
+  horsListe: boolean;
 }
 
 export interface SoutenanceVue {
@@ -43,6 +48,8 @@ export interface SoutenanceVue {
   salleId: number;
   /** Déplacée à la main depuis la génération (US-44). */
   deplacee: boolean;
+  /** Un membre du jury a été remplacé, ou deux ont échangé leurs rôles, à la main (US-76). */
+  juryModifie: boolean;
 }
 
 /** Une ligne de la grille : un créneau de la période (US-44). */
@@ -59,7 +66,7 @@ export interface SalleVue {
   nom: string;
 }
 
-/** Le dernier déplacement manuel (US-44). */
+/** Le dernier ajustement manuel : déplacement (US-44) ou changement de jury (US-76). */
 export interface AjustementVue {
   auteur: string;
   date: string;
@@ -88,6 +95,37 @@ export interface Places {
   version: number;
   soutenanceId: number;
   creneaux: PlaceCreneau[];
+}
+
+/** Rôles qui se remplacent : l'encadrant interne siège d'office (US-76, H-24). */
+export type RoleRemplacable = Exclude<RoleJury, 'ENCADRANT'>;
+
+/** Une personne proposée pour un rôle du jury, calculée par le serveur (US-76). */
+export interface ChoixJure {
+  utilisateurId: number;
+  nom: string;
+  /** Jurys où la personne siège dans ce planning (cette filière), tous rôles confondus. */
+  jurys: number;
+  /** Le membre qui tient le rôle : le reprendre ne fait rien. */
+  actuel: boolean;
+  possible: boolean;
+  /** Membre de ce jury : il échangera son rôle (celui-ci) avec le membre actuel. */
+  echange: RoleJury | null;
+  /**
+   * Pourquoi la personne est refusée ; pour un échange possible, le problème qu'il ne corrige pas.
+   * null si rien.
+   */
+  raison: string | null;
+}
+
+export interface ChoixJury {
+  version: number;
+  soutenanceId: number;
+  role: RoleRemplacable;
+  /** Nom du membre actuel. */
+  actuel: string;
+  /** Le membre actuel, les échanges, les possibles (les moins chargés d'abord), puis les refusés. */
+  jures: ChoixJure[];
 }
 
 /** Fin des messages du serveur qui demandent de relire le planning (version dépassée, planning disparu). */
@@ -158,12 +196,18 @@ export interface PlanningVue {
   /** Identifiant et version, à renvoyer avec un déplacement (US-44). */
   id: number;
   version: number;
-  /** Déplacements faits à la main depuis la génération, et le plus récent (US-44). */
+  /**
+   * Ajustements faits à la main depuis la génération, et le plus récent (US-44, US-76) ; parmi eux,
+   * les déplacements, le reste étant des changements de jury.
+   */
   ajustements: number;
+  deplacements: number;
   dernierAjustement: AjustementVue | null;
   /** Créneaux de la période et salles : lignes et colonnes de la grille (US-44). */
   creneaux: CreneauVue[];
   salles: SalleVue[];
+  /** Membres du jury hors de la liste des jurés autorisés actifs, encadrants exclus (US-76). */
+  horsListe: number;
 }
 
 export interface PlanningFiliere {
@@ -192,7 +236,10 @@ export interface Plannings {
   filiereEnCalcul: string | null;
 }
 
-/** Planning des soutenances par filière (US-41, US-42), et son ajustement à la main (US-44). */
+/**
+ * Planning des soutenances par filière (US-41, US-42), et son ajustement à la main : déplacement
+ * (US-44) et changement de jury (US-76).
+ */
 @Injectable({ providedIn: 'root' })
 export class PlanningApi {
   private readonly http = inject(HttpClient);
@@ -230,6 +277,34 @@ export class PlanningApi {
     return this.http.put<PlanningFiliere>(
       `/api/plannings/${planningId}/soutenances/${soutenanceId}/place`,
       { creneauId, salleId, version },
+    );
+  }
+
+  /** Personnes proposées pour ce rôle du jury, avec la raison des refus (US-76). */
+  choixJury(
+    planningId: number,
+    soutenanceId: number,
+    role: RoleRemplacable,
+  ): Observable<ChoixJury> {
+    return this.http.get<ChoixJury>(
+      `/api/plannings/${planningId}/soutenances/${soutenanceId}/jury/${role}/choix`,
+    );
+  }
+
+  /**
+   * Met cette personne au rôle donné ; si elle siège déjà dans ce jury, les deux membres échangent
+   * leurs rôles. Le serveur refuse ce qui viole une contrainte dure.
+   */
+  changerMembre(
+    planningId: number,
+    soutenanceId: number,
+    role: RoleRemplacable,
+    utilisateurId: number,
+    version: number,
+  ): Observable<PlanningFiliere> {
+    return this.http.put<PlanningFiliere>(
+      `/api/plannings/${planningId}/soutenances/${soutenanceId}/jury/${role}`,
+      { utilisateurId, version },
     );
   }
 }

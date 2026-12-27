@@ -15,8 +15,8 @@ import { Confirmation } from '../commun/confirmation';
 import { Session } from '../core/auth/auth.service';
 import { GrillePlanning } from './grille-planning';
 import { JuresFiliere } from './jures.api';
-import { Planning } from './planning';
-import { NonPlaceeVue, PlanningFiliere, Plannings } from './planning.api';
+import { Planning, resumeAjustements, signalRegenerer } from './planning';
+import { ChoixJure, NonPlaceeVue, PlanningFiliere, Plannings, PlanningVue } from './planning.api';
 
 registerLocaleData(localeFr);
 
@@ -54,13 +54,14 @@ const rtAvec: PlanningFiliere = {
           encadrantExterne: true,
         },
         jury: [
-          { role: 'PRESIDENT', nom: 'Hawa Ahmat' },
-          { role: 'RAPPORTEUR', nom: 'Moussa Abakar' },
-          { role: 'EXAMINATEUR', nom: 'Idriss Saleh' },
+          { role: 'PRESIDENT', nom: 'Hawa Ahmat', horsListe: false },
+          { role: 'RAPPORTEUR', nom: 'Moussa Abakar', horsListe: false },
+          { role: 'EXAMINATEUR', nom: 'Idriss Saleh', horsListe: false },
         ],
         creneauId: 101,
         salleId: 11,
         deplacee: false,
+        juryModifie: false,
       },
     ],
     nonPlacees: [
@@ -84,6 +85,7 @@ const rtAvec: PlanningFiliere = {
     id: 50,
     version: 3,
     ajustements: 0,
+    deplacements: 0,
     dernierAjustement: null,
     creneaux: [
       { id: 101, date: '2027-06-14', heureDebut: '08:00:00', heureFin: '08:45:00' },
@@ -93,6 +95,7 @@ const rtAvec: PlanningFiliere = {
       { id: 11, nom: 'Salle A' },
       { id: 12, nom: 'Salle B' },
     ],
+    horsListe: 0,
   },
 };
 
@@ -391,7 +394,7 @@ describe('Planning', () => {
     );
     const bandeau = el.querySelector('.a-regenerer')!;
     expect(bandeau.textContent).toContain(
-      'La liste des jurés autorisés a changé depuis la génération',
+      "La liste a changé depuis la génération ; aucun membre du brouillon n'en est sorti.",
     );
     expect(bandeau.querySelector('mat-icon')!.textContent).toBe('warning');
 
@@ -561,6 +564,7 @@ describe('Planning', () => {
         ...rtAvec.planning!,
         version: 4,
         ajustements: 1,
+        deplacements: 1,
         dernierAjustement: { auteur: 'Brahim Oumar', date: '2026-12-26T21:05:00Z' },
         soutenances: [
           {
@@ -663,7 +667,7 @@ describe('Planning', () => {
       choisir({ creneauId: 102, salleId: 12 });
       bouton(fixture.nativeElement, 'Déplacer la soutenance « Portail client »').click();
       const message =
-        'Le planning de RT a changé depuis votre affichage (dernier déplacement par Brahim Oumar ' +
+        'Le planning de RT a changé depuis votre affichage (dernier ajustement par Brahim Oumar ' +
         'à 21 h 05) : la page va se recharger.';
       http
         .expectOne({ method: 'PUT' })
@@ -675,20 +679,23 @@ describe('Planning', () => {
       expect((fixture.nativeElement as HTMLElement).querySelector('[role=alert]')).toBeNull();
     });
 
-    it('avertit que générer à nouveau efface les déplacements', async () => {
+    it('avertit que générer à nouveau efface les ajustements', async () => {
       const { el } = await creer(vue(deplacee));
       const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
       bouton(el, 'Générer à nouveau le planning de RT').click();
       expect(confirmation.mock.calls[0][0].message).toContain(
-        'Le déplacement fait à la main sera perdu. Continuer ?',
+        "L'ajustement fait à la main sera perdu. Continuer ?",
       );
 
-      const deux = { ...deplacee, planning: { ...deplacee.planning!, ajustements: 2 } };
+      const deux = {
+        ...deplacee,
+        planning: { ...deplacee.planning!, ajustements: 2, deplacements: 1 },
+      };
       TestBed.resetTestingModule();
       const autre = await creer(vue(deux));
       bouton(autre.el, 'Générer à nouveau le planning de RT').click();
       expect(confirmation.mock.calls[1][0].message).toContain(
-        'Les 2 déplacements faits à la main seront perdus.',
+        'Les 2 ajustements faits à la main seront perdus.',
       );
     });
 
@@ -857,6 +864,265 @@ describe('Planning', () => {
 
         expect(focalise().getAttribute('data-soutenance')).toBeNull();
       });
+    });
+  });
+
+  describe('changement d’un membre du jury (US-76)', () => {
+    const soutenance = rtAvec.planning!.soutenances[0];
+    const zara: ChoixJure = {
+      utilisateurId: 3,
+      nom: 'Zara Issa',
+      jurys: 0,
+      actuel: false,
+      possible: true,
+      echange: null,
+      raison: null,
+    };
+    const modifie: PlanningFiliere = {
+      ...rtAvec,
+      planning: {
+        ...rtAvec.planning!,
+        version: 4,
+        ajustements: 1,
+        dernierAjustement: { auteur: 'Brahim Oumar', date: '2026-12-26T21:05:00Z' },
+        soutenances: [
+          {
+            ...soutenance,
+            juryModifie: true,
+            jury: [
+              { role: 'PRESIDENT', nom: 'Zara Issa', horsListe: false },
+              { role: 'RAPPORTEUR', nom: 'Moussa Abakar', horsListe: false },
+              { role: 'EXAMINATEUR', nom: 'Idriss Saleh', horsListe: false },
+            ],
+          },
+        ],
+      },
+    };
+    const remplacerHawa = 'Remplacer Hawa Ahmat, président de « Portail client »';
+
+    const choisir = (choisi: ChoixJure | undefined) =>
+      vi
+        .spyOn(TestBed.inject(MatDialog), 'open')
+        .mockReturnValue({ afterClosed: () => of(choisi) } as never);
+
+    async function rafraichir(fixture: { whenStable(): Promise<unknown>; detectChanges(): void }) {
+      await fixture.whenStable();
+      fixture.detectChanges();
+    }
+
+    const focalise = () => document.activeElement as HTMLElement;
+
+    it('propose « Remplacer » pour chaque membre sauf l’encadrant', async () => {
+      const interne: PlanningFiliere = {
+        ...rtAvec,
+        planning: {
+          ...rtAvec.planning!,
+          soutenances: [
+            {
+              ...soutenance,
+              jury: [
+                { role: 'PRESIDENT', nom: 'Hawa Ahmat', horsListe: false },
+                { role: 'RAPPORTEUR', nom: 'Moussa Abakar', horsListe: false },
+                { role: 'ENCADRANT', nom: 'Khalil Adoum', horsListe: false },
+              ],
+            },
+          ],
+        },
+      };
+      const { el } = await creer(vue(interne));
+      const boutons = [...el.querySelectorAll('button.remplacer')].map((b) =>
+        b.getAttribute('data-membre'),
+      );
+      expect(boutons).toEqual(['7-PRESIDENT', '7-RAPPORTEUR']);
+    });
+
+    it('remplace par le dialogue, avec la version affichée, et rend le focus', async () => {
+      const { fixture, el } = await creer(vue(rtAvec));
+      const ouvrir = choisir(zara);
+      const notification = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+      const declencheur = bouton(el, remplacerHawa);
+      declencheur.focus();
+      declencheur.click();
+
+      expect(ouvrir.mock.calls[0][1]!.data).toEqual({
+        planningId: 50,
+        code: 'RT',
+        soutenance,
+        role: 'PRESIDENT',
+      });
+      const req = http.expectOne({
+        method: 'PUT',
+        url: '/api/plannings/50/soutenances/7/jury/PRESIDENT',
+      });
+      expect(req.request.body).toEqual({ utilisateurId: 3, version: 3 });
+      fixture.detectChanges();
+      expect(declencheur.getAttribute('aria-disabled')).toBe('true');
+      req.flush(modifie);
+      await rafraichir(fixture);
+
+      const texte = 'Jury de « Portail client » : Zara Issa remplace Hawa Ahmat comme président.';
+      expect(notification.mock.calls[0][0]).toBe(texte);
+      expect(annonce).toHaveBeenCalledWith(texte);
+      expect(el.querySelector('tbody tr')!.textContent).toContain('Jury modifié à la main');
+      expect(el.querySelector('.jury-modifie mat-icon')!.textContent).toBe('edit');
+      expect(el.querySelector('.ajustements')!.textContent).toContain(
+        '1 changement de jury fait à la main depuis la génération',
+      );
+      // Aucun déplacement : le constat des non placées n'est pas mis en doute.
+      expect(el.querySelector('.rappel')!.textContent).not.toContain("n'est pas recalculé");
+      expect(focalise().getAttribute('data-membre')).toBe('7-PRESIDENT');
+    });
+
+    it('annonce un échange de rôles avec l’écart des pénalités', async () => {
+      const qualite = (total: number) => ({
+        equilibre: 0,
+        trous: 0,
+        specialite: 0,
+        salles: 0,
+        total,
+      });
+      const { fixture, el } = await creer(
+        vue({ ...rtAvec, planning: { ...rtAvec.planning!, qualite: qualite(5) } }),
+      );
+      choisir({ ...zara, nom: 'Moussa Abakar', utilisateurId: 2, echange: 'RAPPORTEUR' });
+      const notification = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+      bouton(el, remplacerHawa).click();
+      http
+        .expectOne({ method: 'PUT' })
+        .flush({ ...modifie, planning: { ...modifie.planning!, qualite: qualite(5) } });
+      await rafraichir(fixture);
+
+      expect(notification.mock.calls[0][0]).toBe(
+        'Jury de « Portail client » : Moussa Abakar devient président et Hawa Ahmat rapporteur.' +
+          ' Pénalités : total 5 → 5 (inchangé).',
+      );
+    });
+
+    it('n’envoie rien si le dialogue est annulé', async () => {
+      const { el } = await creer(vue(rtAvec));
+      choisir(undefined);
+      bouton(el, remplacerHawa).click();
+      expect(http.match({ method: 'PUT' })).toEqual([]);
+    });
+
+    it('affiche la raison d’un refus, sans doubler le préfixe, et rend le focus', async () => {
+      const { fixture, el } = await creer(vue(rtAvec));
+      choisir(zara);
+      bouton(el, remplacerHawa).click();
+      (document.body as HTMLElement).focus();
+      http
+        .expectOne({ method: 'PUT' })
+        .flush(
+          { detail: "Zara Issa n'est pas disponible à cette heure." },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await rafraichir(fixture);
+      expect(el.querySelector('section.bloc [role=alert]')!.textContent).toContain(
+        "Remplacement refusé. Zara Issa n'est pas disponible à cette heure.",
+      );
+      expect(focalise().getAttribute('data-membre')).toBe('7-PRESIDENT');
+
+      vi.restoreAllMocks();
+      choisir({ ...zara, echange: 'RAPPORTEUR' });
+      bouton(el, remplacerHawa).click();
+      http
+        .expectOne({ method: 'PUT' })
+        .flush(
+          {
+            detail: 'Échange refusé : C-02 : le jury ne compte pas 3 membres distincts (projet 4).',
+          },
+          { status: 409, statusText: 'Conflict' },
+        );
+      await rafraichir(fixture);
+      expect(el.querySelector('section.bloc [role=alert]')!.textContent!.trim()).toMatch(
+        /^Échange refusé : C-02/,
+      );
+    });
+
+    it('relit le planning quand il a changé ailleurs entre-temps', async () => {
+      const { fixture } = await creer(vue(rtAvec));
+      choisir(zara);
+      bouton(fixture.nativeElement, remplacerHawa).click();
+      http.expectOne({ method: 'PUT' }).flush(
+        {
+          detail:
+            'Le planning de RT a changé depuis votre affichage (dernier ajustement par Brahim ' +
+            'Oumar à 21 h 05) : la page va se recharger.',
+        },
+        { status: 409, statusText: 'Conflict' },
+      );
+      http.expectOne('/api/plannings').flush(vue(modifie));
+      await rafraichir(fixture);
+      expect(focalise().getAttribute('data-membre')).toBe('7-PRESIDENT');
+    });
+
+    it('signale en texte et par une icône un membre hors liste', async () => {
+      const horsListe: PlanningFiliere = {
+        ...rtAvec,
+        planning: {
+          ...rtAvec.planning!,
+          horsListe: 1,
+          soutenances: [
+            {
+              ...soutenance,
+              jury: [{ ...soutenance.jury[0], horsListe: true }, ...soutenance.jury.slice(1)],
+            },
+          ],
+        },
+      };
+      const { el } = await creer(vue(horsListe));
+      const marque = el.querySelector('.hors-liste')!;
+      expect(marque.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        'warning hors de la liste des jurés autorisés actifs',
+      );
+      expect(el.querySelectorAll('.hors-liste')).toHaveLength(1);
+      expect(el.querySelector('.a-regenerer')!.textContent).toContain(
+        "1 membre du jury n'est plus dans la liste des jurés autorisés actifs : remplacez-le ou " +
+          'générez à nouveau.',
+      );
+    });
+
+    it('ne propose aucun remplacement pour un planning publié', async () => {
+      const publie: PlanningFiliere = {
+        ...rtAvec,
+        planning: { ...rtAvec.planning!, soutenances: [{ ...soutenance, statut: 'PLANIFIEE' }] },
+      };
+      const { el } = await creer(vue(publie));
+      expect(el.querySelector('button.remplacer')).toBeNull();
+    });
+  });
+
+  describe('textes des ajustements (US-76)', () => {
+    const p = (champs: Partial<PlanningVue>): PlanningVue =>
+      ({ ...rtAvec.planning!, ...champs }) as PlanningVue;
+
+    it('accorde le signal « à régénérer » pour zéro, un et plusieurs membres hors liste', () => {
+      expect(signalRegenerer(p({}))).toBeNull();
+      expect(signalRegenerer(p({ aRegenerer: true }))).toBe(
+        "La liste a changé depuis la génération ; aucun membre du brouillon n'en est sorti. " +
+          'Générer à nouveau pourrait tenir compte des nouveaux jurés.',
+      );
+      expect(signalRegenerer(p({ horsListe: 1 }))).toBe(
+        "1 membre du jury n'est plus dans la liste des jurés autorisés actifs : remplacez-le ou " +
+          'générez à nouveau.',
+      );
+      expect(signalRegenerer(p({ horsListe: 3, aRegenerer: true }))).toBe(
+        '3 membres du jury ne sont plus dans la liste des jurés autorisés actifs : remplacez-les ' +
+          'ou générez à nouveau.',
+      );
+    });
+
+    it('résume les ajustements par sorte', () => {
+      expect(resumeAjustements(p({ ajustements: 2, deplacements: 2 }))).toBe(
+        '2 déplacements faits à la main',
+      );
+      expect(resumeAjustements(p({ ajustements: 2, deplacements: 0 }))).toBe(
+        '2 changements de jury faits à la main',
+      );
+      expect(resumeAjustements(p({ ajustements: 3, deplacements: 1 }))).toBe(
+        '3 ajustements faits à la main (1 déplacement, 2 changements de jury)',
+      );
     });
   });
 });
