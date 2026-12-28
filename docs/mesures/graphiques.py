@@ -239,7 +239,11 @@ def graduations(bas, haut, nombre_voulu=6):
     return ticks
 
 
-def texte(x, y, contenu, taille=13, ancre="middle", gras=False, rotation=None):
+LARGEUR = 720  # px ; imprimé sur 16 cm, 12 px font environ 7,6 pt
+TITRE, SOUS_TITRE, NORMAL, PETIT = 18, 13, 14, 12
+
+
+def texte(x, y, contenu, taille=NORMAL, ancre="middle", gras=False, rotation=None):
     attributs = f' transform="rotate({rotation} {x} {y})"' if rotation is not None else ""
     poids = ' font-weight="bold"' if gras else ""
     return (f'<text x="{x:.1f}" y="{y:.1f}" font-size="{taille}" text-anchor="{ancre}"{poids}{attributs}>'
@@ -253,7 +257,7 @@ SERIES = {  # forme, remplissage et trait de chaque taille, lisibles en noir et 
 }
 
 
-def etiquette(x, y, contenu, taille=11):
+def etiquette(x, y, contenu, taille=PETIT):
     """Un texte centré sur un fond blanc, pour que la grille ne le barre pas."""
     largeur = 0.62 * taille * len(contenu) + 6
     return (f'<rect x="{x - largeur / 2:.1f}" y="{y - taille:.1f}" width="{largeur:.1f}" '
@@ -276,8 +280,8 @@ def marque(forme, x, y, remplissage):
 
 
 def graphique_gain(par_reglage, chemin):
-    largeur, hauteur = 860, 520
-    gauche, droite, haut, bas = 90, 200, 70, 80
+    largeur, hauteur = LARGEUR, 600
+    gauche, droite, haut, bas = 80, 20, 92, 150
     series = {t: [etendue(l["gain_pct"] for l in par_reglage.get((t, r), [])) for r in REGLAGES] for t in TAILLES}
     valeurs = [v for e in series.values() for p in e if p for v in p]
     if not valeurs:
@@ -293,20 +297,23 @@ def graphique_gain(par_reglage, chemin):
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{largeur}" height="{hauteur}" '
            f'viewBox="0 0 {largeur} {hauteur}" font-family="DejaVu Sans, Arial, sans-serif">',
            f'<rect width="{largeur}" height="{hauteur}" fill="white"/>',
-           texte(gauche, 30, "Gain de Timefold sur le glouton (pénalité totale)", 17, "start", True),
-           texte(gauche, 52, "Médiane et étendue (minimum – maximum) de 15 exécutions par taille : "
-                 "5 jeux fictifs × 3 graines", 13, "start")]
+           texte(20, 28, "Gain de Timefold sur le glouton (pénalité totale)", TITRE, "start", True),
+           texte(20, 50, "Médiane et étendue (minimum – maximum) de 15 exécutions par taille :",
+                 SOUS_TITRE, "start"),
+           texte(20, 68, "5 jeux fictifs × 3 graines", SOUS_TITRE, "start")]
     for t in ticks:
         svg.append(f'<line x1="{gauche}" x2="{largeur - droite}" y1="{y(t):.1f}" y2="{y(t):.1f}" '
                    f'stroke="{"black" if t == 0 else "#d0d0d0"}" stroke-width="1"/>')
-        svg.append(texte(gauche - 10, y(t) + 4, nombre(t, 1 if t != int(t) else 0) + ESPACE + "%", 12, "end"))
+        svg.append(texte(gauche - 8, y(t) + 5, nombre(t, 1 if t != int(t) else 0) + ESPACE + "%", SOUS_TITRE,
+                         "end"))
     for i, r in enumerate(REGLAGES):
         etiquette = NOMS_REGLAGES[r].replace("Timefold, ", "")
-        svg.append(texte(x(i), hauteur - bas + 24, etiquette, 13))
-    svg.append(texte(x(3), hauteur - bas + 42, "(25 s glouton compris,", 11))
-    svg.append(texte(x(3), hauteur - bas + 56, "arrêt à 10 s sans amélioration)", 11))
-    svg.append(texte(x(1), hauteur - bas + 42, "limite du solveur seul", 11))
-    svg.append(texte(24, (haut + hauteur - bas) / 2, "Gain en % de la pénalité du glouton", 13,
+        svg.append(texte(x(i), hauteur - bas + 24, etiquette))
+    svg.append(texte(x(3), hauteur - bas + 44, "25 s glouton compris,", PETIT))
+    svg.append(texte(x(3), hauteur - bas + 60, "arrêt à 10 s sans", PETIT))
+    svg.append(texte(x(3), hauteur - bas + 76, "amélioration", PETIT))
+    svg.append(texte(x(1), hauteur - bas + 44, "limite du solveur seul", PETIT))
+    svg.append(texte(22, (haut + hauteur - bas) / 2, "Gain en % de la pénalité du glouton",
                      rotation=-90))
     decalages = {"20": -16, "50": 0, "100": 16}
     for taille, points in series.items():
@@ -327,15 +334,15 @@ def graphique_gain(par_reglage, chemin):
                 svg.append(f'<line x1="{cx - 5:.1f}" x2="{cx + 5:.1f}" y1="{y(extremite):.1f}" '
                            f'y2="{y(extremite):.1f}" stroke="black" stroke-width="1.2"/>')
             svg.append(marque(forme, cx, y(med), remplissage))
-    lx = largeur - droite + 30
-    svg.append(texte(lx, haut + 10, "Taille", 13, "start", True))
+    ly = hauteur - 30  # légende sous le graphique, sur une ligne
+    svg.append(texte(20, ly + 5, "Taille :", NORMAL, "start", True))
     for k, taille in enumerate(TAILLES):
         forme, remplissage, tirets = SERIES[taille]
-        ly = haut + 38 + k * 28
+        lx = 100 + k * 205
         svg.append(f'<line x1="{lx}" x2="{lx + 36}" y1="{ly}" y2="{ly}" stroke="black" stroke-width="1.5" '
                    f'{tirets_svg(tirets)}/>')
         svg.append(marque(forme, lx + 18, ly, remplissage))
-        svg.append(texte(lx + 46, ly + 4, f"{taille} soutenances", 13, "start"))
+        svg.append(texte(lx + 46, ly + 5, f"{taille} soutenances", NORMAL, "start"))
     svg.append("</svg>")
     Path(chemin).write_text("\n".join(svg) + "\n", encoding="utf-8")
     return True
@@ -350,8 +357,8 @@ MOTIFS = {  # remplissage de chaque pénalité, lisible en noir et blanc
 
 
 def graphique_penalites(par_reglage, poids, chemin):
-    largeur, hauteur = 940, 520
-    gauche, droite, haut, bas = 90, 280, 70, 60
+    largeur, hauteur = LARGEUR, 656
+    gauche, droite, haut, bas = 80, 20, 92, 146
     medianes = {t: {c: etendue(l["variations"][c] for l in par_reglage.get((t, "timefold-25s"), []))
                     for c in PENALITES} for t in TAILLES}
     valeurs = [e[0] for d in medianes.values() for e in d.values() if e]
@@ -375,14 +382,15 @@ def graphique_penalites(par_reglage, poids, chemin):
            '<pattern id="points" width="6" height="6" patternUnits="userSpaceOnUse">'
            '<rect width="6" height="6" fill="white"/><circle cx="3" cy="3" r="1.3" fill="black"/></pattern></defs>',
            f'<rect width="{largeur}" height="{hauteur}" fill="white"/>',
-           texte(gauche, 30, "Ce que Timefold change à chaque pénalité (25 s)", 17, "start", True),
-           texte(gauche, 52, "Variation pondérée médiane, Timefold moins glouton, sur 15 exécutions ; "
-                 "sous zéro, Timefold fait mieux", 13, "start")]
+           texte(20, 28, "Ce que Timefold change à chaque pénalité (25 s)", TITRE, "start", True),
+           texte(20, 50, "Variation pondérée médiane, Timefold moins glouton, sur 15 exécutions ;",
+                 SOUS_TITRE, "start"),
+           texte(20, 68, "sous zéro, Timefold fait mieux", SOUS_TITRE, "start")]
     for t in ticks:
         svg.append(f'<line x1="{gauche}" x2="{largeur - droite}" y1="{y(t):.1f}" y2="{y(t):.1f}" '
                    f'stroke="{"black" if t == 0 else "#d0d0d0"}" stroke-width="1"/>')
-        svg.append(texte(gauche - 10, y(t) + 4, nombre(t), 12, "end"))
-    svg.append(texte(24, (haut + hauteur - bas) / 2, "Variation en points pondérés", 13, rotation=-90))
+        svg.append(texte(gauche - 8, y(t) + 5, nombre(t), SOUS_TITRE, "end"))
+    svg.append(texte(22, (haut + hauteur - bas) / 2, "Variation en points pondérés", rotation=-90))
     for g, taille in enumerate(TAILLES):
         debut = gauche + g * groupe + barre * 0.75
         for k, c in enumerate(PENALITES):
@@ -395,16 +403,16 @@ def graphique_penalites(par_reglage, poids, chemin):
             svg.append(f'<rect x="{bx + 2:.1f}" y="{haut_barre:.1f}" width="{barre - 4:.1f}" '
                        f'height="{max(bas_barre - haut_barre, 1):.1f}" fill="{MOTIFS[c]}" stroke="black" '
                        f'stroke-width="1.2"/>')
-            ty = haut_barre - 6 if v >= 0 else bas_barre + 15
+            ty = haut_barre - 6 if v >= 0 else bas_barre + 16
             svg.append(etiquette(bx + barre / 2, ty, nombre(v)))
-        svg.append(texte(gauche + (g + 0.5) * groupe, hauteur - bas + 28, f"{taille} soutenances", 13))
-    lx = largeur - droite + 30
-    svg.append(texte(lx, haut + 10, "Pénalité (poids)", 13, "start", True))
+        svg.append(texte(gauche + (g + 0.5) * groupe, hauteur - bas + 28, f"{taille} soutenances"))
+    haut_legende = hauteur - bas + 54  # légende sous le graphique, sur deux colonnes
+    svg.append(texte(20, haut_legende + 13, "Pénalité (poids) :", NORMAL, "start", True))
     for k, c in enumerate(PENALITES):
-        ly = haut + 30 + k * 30
+        lx, ly = 20 + (k % 2) * 340, haut_legende + 26 + (k // 2) * 28
         svg.append(f'<rect x="{lx}" y="{ly}" width="22" height="16" fill="{MOTIFS[c]}" stroke="black" '
                    f'stroke-width="1.2"/>')
-        svg.append(texte(lx + 30, ly + 13, f"{NOMS_PENALITES[c]} {SENS_PENALITES[c]} (× {poids[c]})", 13,
+        svg.append(texte(lx + 30, ly + 13, f"{NOMS_PENALITES[c]} {SENS_PENALITES[c]} (× {poids[c]})", NORMAL,
                          "start"))
     svg.append("</svg>")
     Path(chemin).write_text("\n".join(svg) + "\n", encoding="utf-8")
