@@ -20,6 +20,7 @@ import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
 import org.openpdf.text.Image;
+import org.openpdf.text.PageSize;
 import org.openpdf.text.Phrase;
 import org.openpdf.text.Rectangle;
 import org.openpdf.text.pdf.PdfPCell;
@@ -53,9 +54,14 @@ import td.insta.pfe.utilisateur.Utilisateur;
 @Service
 public class ExportPlanningService {
 
-    /** Marge du haut : l'en-tête de chaque page y est écrit (voir {@link EnTete}). */
+    /**
+     * Marge du haut d'une page aux noms courts : l'en-tête y est écrit (voir {@link EnTete}). Un nom de salle
+     * ou de filière long l'agrandit, pour que l'en-tête ne touche jamais le tableau.
+     */
     static final float MARGE_HAUTE = 232;
     private static final float HAUT_EN_TETE = 36;
+    /** Espace minimal entre le bas de l'en-tête et le haut du tableau. */
+    private static final float ECART = 14;
     private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH);
     private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("H 'h' mm");
     private static final Color GRIS_CLAIR = new Color(0xE6, 0xE6, 0xE6);
@@ -103,8 +109,13 @@ public class ExportPlanningService {
         Instant edition = horloge.instant();
         String pied = "Planning " + code + " " + annee + " · publié le "
                 + date(planning.getPublieLe()) + " · édité le " + date(edition);
-        byte[] contenu = DocumentPdf.produire("Planning des soutenances " + code + " " + annee, MARGE_HAUTE, pied,
-                (document, ecrivain) -> ecrire(document, ecrivain, filiere, annee, pages));
+        Optional<Image> image = logo.image();
+        // La marge de la première page est connue avant d'ouvrir le document ; celle des suivantes est
+        // donnée avant chaque nouvelle page (voir ecrire).
+        float premiere = new EnTete(filiere, annee, image, new Polices()).marge(pages.keySet().iterator().next(),
+                PageSize.A4.getWidth() - 2 * DocumentPdf.MARGE);
+        byte[] contenu = DocumentPdf.produire("Planning des soutenances " + code + " " + annee, premiere, pied,
+                (document, ecrivain) -> ecrire(document, ecrivain, filiere, annee, image, pages));
         return new Fichier("planning-" + nomDeFichier(code) + "-" + annee + ".pdf", contenu);
     }
 
@@ -135,14 +146,18 @@ public class ExportPlanningService {
         return capitale(m.role()) + " : " + m.nom();
     }
 
-    private void ecrire(Document document, PdfWriter ecrivain, Filiere filiere, String annee,
-            Map<Page, List<Ligne>> pages) {
+    private static void ecrire(Document document, PdfWriter ecrivain, Filiere filiere, String annee,
+            Optional<Image> image, Map<Page, List<Ligne>> pages) {
         Polices f = new Polices();
-        EnTete entete = new EnTete(filiere, annee, logo.image(), f);
+        EnTete entete = new EnTete(filiere, annee, image, f);
         ecrivain.setPageEvent(entete);
+        float largeur = document.getPageSize().getWidth() - document.leftMargin() - document.rightMargin();
         boolean premiere = true;
         for (Map.Entry<Page, List<Ligne>> page : pages.entrySet()) {
             if (!premiere) {
+                // La marge haute vaut pour la nouvelle page et pour ses suites.
+                document.setMargins(document.leftMargin(), document.rightMargin(),
+                        entete.marge(page.getKey(), largeur), document.bottomMargin());
                 document.newPage();
             }
             premiere = false;
@@ -236,8 +251,22 @@ public class ExportPlanningService {
         @Override
         public void onEndPage(PdfWriter ecrivain, Document document) {
             Rectangle format = document.getPageSize();
+            PdfPTable t = table(page, ecrivain.getPageNumber() > premierePage,
+                    format.getWidth() - document.leftMargin() - document.rightMargin());
+            t.writeSelectedRows(0, -1, document.leftMargin(), format.getHeight() - HAUT_EN_TETE,
+                    ecrivain.getDirectContent());
+        }
+
+        /** La marge haute des pages de ce jour et de cette salle : la hauteur réelle de l'en-tête, suite comprise. */
+        float marge(Page page, float largeur) {
+            float hauteur = Math.max(table(page, false, largeur).getTotalHeight(),
+                    table(page, true, largeur).getTotalHeight());
+            return Math.max(MARGE_HAUTE, HAUT_EN_TETE + hauteur + ECART);
+        }
+
+        private PdfPTable table(Page page, boolean suite, float largeur) {
             PdfPTable t = new PdfPTable(new float[] {1, 5});
-            t.setTotalWidth(format.getWidth() - document.leftMargin() - document.rightMargin());
+            t.setTotalWidth(largeur);
             t.setLockedWidth(true);
 
             PdfPCell image = logo.map(i -> {
@@ -270,12 +299,11 @@ public class ExportPlanningService {
 
             t.addCell(ligne(phrase(capitale(JOUR.format(page.date())), f.grand)));
             Phrase salle = phrase(page.salle(), f.grand);
-            if (ecrivain.getPageNumber() > premierePage) {
+            if (suite) {
                 salle.add(phrase(" (suite)", f.suite));
             }
             t.addCell(ligne(salle));
-            t.writeSelectedRows(0, -1, document.leftMargin(), format.getHeight() - HAUT_EN_TETE,
-                    ecrivain.getDirectContent());
+            return t;
         }
 
         private static PdfPCell ligne(Phrase contenu) {

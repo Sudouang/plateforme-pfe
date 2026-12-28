@@ -230,6 +230,53 @@ class ExportPlanningPdfTest {
     }
 
     @Test
+    void desNomsDeSalleEtDeFiliereLongsNeRecouvrentJamaisLeTableau() throws Exception {
+        long id = scenario(true);
+        // 100 caractères pour la salle, 150 pour la filière : les longueurs maximales en base.
+        String salle = "Laboratoire de réseaux et télécommunications, bâtiment des sciences de l'ingénieur, premier étage AB";
+        String filiere = "Réseaux et télécommunications, option administration des systèmes, sécurité des infrastructures, "
+                + "radiocommunications et objets connectés en industries";
+        assertThat(salle).hasSize(100);
+        assertThat(filiere).hasSize(150);
+        em.createNativeQuery("update salle set nom = ? where id = ?").setParameter(1, salle)
+                .setParameter(2, salleA.getId()).executeUpdate();
+        em.createNativeQuery("update filiere set nom = ? where id = ?").setParameter(1, filiere)
+                .setParameter(2, rt.getId()).executeUpdate();
+        em.clear();
+
+        byte[] pdf = exporter(responsable, id).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsByteArray();
+
+        List<String> pages = pages(pdf).stream().map(ExportPlanningPdfTest::plat).toList();
+        // Salle A le lundi déborde : page 1, puis sa suite ; la page 3 (salle B) garde un nom court.
+        assertThat(pages.get(0)).contains(salle).doesNotContain("(suite)");
+        assertThat(pages.get(1)).contains(salle + " (suite)");
+        assertThat(pages.get(0)).contains("Filière RT – " + filiere);
+        for (int page : List.of(1, 2, 4)) {
+            float basDuNom = bas(pdf, page, "étage AB");
+            float hautDuTableau = haut(pdf, page, "Heure");
+            assertThat(basDuNom).as("page %d : le nom de la salle reste au-dessus du tableau", page)
+                    .isGreaterThan(hautDuTableau + 6);
+        }
+        // Le nom n'est jamais coupé : chaque mot est sur la page, et rien ne passe sous le pied de page.
+        assertThat(sansBlancs(pages.get(1))).contains(sansBlancs(salle + " (suite)"));
+    }
+
+    @Test
+    void unNomCourtGardeLaMiseEnPageHabituelle() throws Exception {
+        long id = scenario(true);
+        byte[] pdf = exporter(responsable, id).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsByteArray();
+        // Avec des noms courts, l'en-tête du tableau reste à sa place d'avant l'US-46 corrigée (y = 597,6),
+        // sur chaque page : la marge haute habituelle, moins la marge intérieure de la cellule.
+        assertThat(ExportPlanningService.MARGE_HAUTE).isEqualTo(232);
+        for (int page = 1; page <= 4; page++) {
+            assertThat(haut(pdf, page, "Heure")).as("page %d", page)
+                    .isCloseTo(597.616f, org.assertj.core.data.Offset.offset(0.01f));
+        }
+    }
+
+    @Test
     void uneSalleQuePartagentDeuxFilieresNeMontreQueLaFiliereDuPlanning() throws Exception {
         scenario(true);
         long idIg = plannings.findAll().stream().filter(p -> p.getFiliere().getId().equals(ig.getId())).findFirst()
@@ -451,6 +498,26 @@ class ExportPlanningPdfTest {
 
     private static String sansBlancs(String s) {
         return s.replaceAll("[\\s\u00A0]+", "");
+    }
+
+    /** Les coordonnées du premier passage du motif sur la page : [x gauche, y bas, x droit, y haut]. */
+    private static float[] boite(byte[] pdf, int page, String motif) throws IOException {
+        try (PdfReader lecteur = new PdfReader(pdf)) {
+            List<org.openpdf.text.pdf.parser.MatchedPattern> trouves = new org.openpdf.text.pdf.parser.PdfTextLocator(
+                    lecteur).searchPage(page, java.util.regex.Pattern.quote(motif));
+            assertThat(trouves).as("« %s » sur la page %d", motif, page).isNotEmpty();
+            return trouves.getFirst().getMatchedBBox();
+        }
+    }
+
+    private static float bas(byte[] pdf, int page, String motif) throws IOException {
+        float[] b = boite(pdf, page, motif);
+        return Math.min(b[1], b[3]);
+    }
+
+    private static float haut(byte[] pdf, int page, String motif) throws IOException {
+        float[] b = boite(pdf, page, motif);
+        return Math.max(b[1], b[3]);
     }
 
     static List<String> pages(byte[] pdf) throws IOException {
