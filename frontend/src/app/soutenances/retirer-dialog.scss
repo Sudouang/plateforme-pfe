@@ -1,0 +1,39 @@
+.etat {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 12px 0 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: 500;
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.bloque {
+  background: var(--pfe-danger-fond);
+  color: var(--pfe-danger);
+}
+
+.prevenus {
+  background: var(--pfe-neutre-fond);
+  color: var(--pfe-texte);
+}
+
+.aide {
+  margin: 4px 0;
+  color: var(--pfe-texte-secondaire);
+}
+
+.large {
+  width: 100%;
+  margin-top: 8px;
+}
+
+// Le danger se lit dans le libellé « Retirer la publication » ; la couleur s'y ajoute.
+.danger {
+  --mat-button-filled-container-color: var(--pfe-danger);
+  --mat-button-filled-label-text-color: var(--pfe-surface-carte);
+}

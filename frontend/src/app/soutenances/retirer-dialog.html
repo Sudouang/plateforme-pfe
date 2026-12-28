@@ -1,0 +1,79 @@
+<h2 mat-dialog-title>Retirer la publication – {{ data.code }}</h2>
+<form (ngSubmit)="retirer()" novalidate>
+  <mat-dialog-content class="champs">
+    <p class="note">
+      Le planning revient au brouillon : ses soutenances, ses jurys et ses ajustements sont gardés.
+      Vous pourrez le corriger, puis le publier à nouveau et renvoyer les convocations. Règle
+      provisoire, à confirmer par l'établissement.
+    </p>
+
+    @if (erreur(); as message) {
+      <p class="erreur" role="alert">{{ message }}</p>
+    }
+
+    @if (apercu(); as a) {
+      @if (a.refus) {
+        <p class="etat bloque" role="status">
+          <mat-icon aria-hidden="true">block</mat-icon>
+          <span>Retrait impossible. {{ a.refus }}</span>
+        </p>
+      } @else {
+        @if (a.premiereSoutenance) {
+          <p class="aide">
+            Le retrait reste possible jusqu'au début de la première soutenance, le
+            {{ a.premiereSoutenance | date: "EEEE d MMMM y 'à' HH:mm" : '+0100' }} (heure de
+            N'Djamena).
+          </p>
+        }
+        <p class="etat prevenus" role="status">
+          <mat-icon aria-hidden="true">{{
+            a.convocationsEnvoyees && a.aPrevenir > 0 ? 'notifications_active' : 'info'
+          }}</mat-icon>
+          <span>{{ prevenus(a) }}</span>
+        </p>
+        @if (a.nonPrevenus.length > 0) {
+          <p class="aide">
+            @let pluriel = a.nonPrevenus.length > 1 ? 's' : '';
+            Compte{{ pluriel }} désactivé{{ pluriel }} depuis la convocation, non prévenu{{
+              pluriel
+            }}
+            : {{ a.nonPrevenus.join(', ') }}.
+          </p>
+        }
+
+        <mat-form-field class="large" hideRequiredMarker>
+          <mat-label>Motif du retrait (interne)</mat-label>
+          <textarea
+            matInput
+            [formControl]="motif"
+            rows="3"
+            [maxlength]="max"
+            required
+            aria-describedby="aide-motif"
+          ></textarea>
+          <mat-hint id="aide-motif"
+            >Lu seulement par le responsable de la filière et l'administration ; il ne figure dans
+            aucun e-mail ni aucune notification.</mat-hint
+          >
+          <mat-hint align="end">{{ longueur().length }} / {{ max }}</mat-hint>
+          <mat-error>Le motif doit compter au moins {{ min }} caractères.</mat-error>
+        </mat-form-field>
+      }
+    } @else if (!erreur()) {
+      <app-chargement />
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" class="annuler" mat-dialog-close>
+      {{ apercu()?.refus || erreur() ? 'Fermer' : 'Annuler' }}
+    </button>
+    @if (apercu(); as a) {
+      @if (!a.refus) {
+        <button mat-flat-button type="submit" class="danger">
+          <mat-icon>edit</mat-icon>
+          Retirer la publication
+        </button>
+      }
+    }
+  </mat-dialog-actions>
+</form>

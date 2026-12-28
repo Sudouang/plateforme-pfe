@@ -56,6 +56,7 @@ const planning: PlanningVue = {
   ],
   horsListe: 0,
   publication: null,
+  retraits: 0,
 };
 
 const places: Places = {
