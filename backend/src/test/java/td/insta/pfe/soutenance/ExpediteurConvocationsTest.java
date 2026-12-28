@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import td.insta.pfe.courriel.CourrielService;
+import td.insta.pfe.structure.FiliereRepository;
 
 /** US-78 : le fil des convocations retire toujours l'envoi des envois en cours, même après une erreur. */
 class ExpediteurConvocationsTest {
@@ -18,7 +19,8 @@ class ExpediteurConvocationsTest {
     private final EnvoiConvocationsRepository envois = mock(EnvoiConvocationsRepository.class);
     private final EnvoisEnCours enCours = new EnvoisEnCours();
     private final ExpediteurConvocations expediteur = new ExpediteurConvocations(envois,
-            mock(ConvocationRepository.class), mock(PlanningRepository.class), mock(CourrielService.class), enCours,
+            mock(ConvocationRepository.class), mock(PlanningRepository.class), mock(FiliereRepository.class),
+            mock(CourrielService.class), enCours,
             mock(PlatformTransactionManager.class), "http://localhost:4200/");
 
     @AfterEach

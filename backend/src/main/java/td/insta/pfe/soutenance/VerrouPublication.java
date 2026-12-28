@@ -12,8 +12,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Empêche une période, une disponibilité, une salle ou le sujet d'un groupe de changer pendant
- * qu'un planning se publie (US-45). La publication contrôle ces données puis rend le planning
- * définitif : une modification validée entre les deux le rendrait faux sans que personne le voie.
+ * qu'un planning se publie (US-45). La publication contrôle ces données puis fige le planning
+ * jusqu'à un éventuel retrait (US-79) : une modification validée entre les deux le rendrait faux sans
+ * que personne le voie. Le retrait prend aussi le verrou en écriture.
  *
  * <p>Verrou en lecture et en écriture, en mémoire : les modifications prennent la lecture et ne se
  * gênent pas entre elles ; la publication prend l'écriture et attend qu'elles soient validées. Chaque

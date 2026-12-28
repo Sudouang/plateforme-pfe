@@ -15,8 +15,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.persistence.EntityManager;
@@ -81,7 +79,7 @@ public class ConvocationService {
     @Transactional
     public EtatConvocations envoyer(Long utilisateurId, Long planningId, DemandeConvocations demande) {
         Planning planning = planning(utilisateurId, planningId);
-        entityManager.lock(planning, LockModeType.PESSIMISTIC_WRITE);
+        entityManager.refresh(planning, LockModeType.PESSIMISTIC_WRITE);
         if (!planning.estPublie()) {
             throw conflit("Les convocations ne partent que d'un planning publié : publiez d'abord le planning de "
                     + planning.getFiliere().getCode() + ".");
@@ -112,7 +110,7 @@ public class ConvocationService {
     @Transactional
     public EtatConvocations reprendre(Long utilisateurId, Long planningId) {
         Planning planning = planning(utilisateurId, planningId);
-        entityManager.lock(planning, LockModeType.PESSIMISTIC_WRITE);
+        entityManager.refresh(planning, LockModeType.PESSIMISTIC_WRITE);
         EnvoiConvocations envoi = envoiActuel(planning);
         if (envoi == null) {
             throw conflit("Les convocations de ce planning n'ont pas encore été envoyées" + AjustementsPlanning.RECHARGE);
@@ -153,24 +151,8 @@ public class ConvocationService {
         }
     }
 
-    /**
-     * Marque l'envoi en cours dès maintenant, pour qu'une reprise soit refusée, puis lance les e-mails
-     * si la transaction est validée. Si elle échoue, rien ne part et la marque est retirée.
-     */
     private void lancerApresValidation(Long envoiId) {
-        if (!enCours.prendre(envoiId)) {
-            throw conflit("L'envoi des convocations est encore en cours : attendez qu'il se termine.");
-        }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCompletion(int status) {
-                if (status == STATUS_COMMITTED) {
-                    expediteur.lancer(envoiId);
-                } else {
-                    enCours.retirer(envoiId);
-                }
-            }
-        });
+        expediteur.lancerApresValidation(envoiId);
     }
 
     private Planning planning(Long utilisateurId, Long planningId) {
@@ -182,7 +164,8 @@ public class ConvocationService {
 
     private EnvoiConvocations envoiActuel(Planning planning) {
         return planning.estPublie()
-                ? envois.findByPlanningIdAndPublicationDu(planning.getId(), planning.getPublieLe()).orElse(null)
+                ? envois.findByPlanningIdAndPublicationDuAndNature(planning.getId(), planning.getPublieLe(),
+                        NatureEnvoi.CONVOCATION).orElse(null)
                 : null;
     }
 

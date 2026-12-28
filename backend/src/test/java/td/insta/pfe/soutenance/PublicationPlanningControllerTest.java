@@ -409,7 +409,8 @@ class PublicationPlanningControllerTest {
         long version = version(planning);
 
         generer(rt, true).andExpect(status().isConflict()).andExpect(jsonPath("$.detail")
-                .value("Le planning de RT est publié : il ne se génère plus à nouveau."));
+                .value("Le planning de RT est publié : il ne se génère plus à nouveau. Pour corriger un imprévu, "
+                        + "retirez d'abord sa publication."));
         assertThatThrownBy(() -> periode(rt)).isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Le planning de RT est publié : la période de ses soutenances ne se modifie plus.");
         String brouillon = "Le planning de RT est publié : seul un brouillon s'ajuste.";
@@ -439,6 +440,64 @@ class PublicationPlanningControllerTest {
                         + "ou contactez le responsable de la filière RT. Vos autres cases restent modifiables."))));
         disponibilites(president, "08:00", "08:30").andExpect(status().isOk());
         disponibilites(hawa).andExpect(status().isOk());
+    }
+
+    /**
+     * US-79 : après le retrait de la publication, chaque refus de {@link #lePlanningPublieNeSeModifiePlus}
+     * se lève, un par un. Les soutenances sont placées dans le futur, pour que le retrait soit permis
+     * avec l'horloge réelle.
+     */
+    @Test
+    void apresLeRetraitDeLaPublicationLePlanningSeCorrigeANouveau() throws Exception {
+        lundi = Fuseau.aujourdhui().plusDays(7).with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
+        long planning = scenario();
+        long supervision = projet("Supervision réseau");
+        Utilisateur president = membre("Annuaire LDAP", RoleJury.PRESIDENT);
+        publier(responsable, planning, version(planning), supervision).andExpect(status().isOk());
+        em.flush();
+        em.clear();
+        mockMvc.perform(post("/api/plannings/" + planning + "/retrait").with(role(responsable))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"version\":" + version(planning) + ",\"motif\":\"Président du jury malade\"}"))
+                .andExpect(status().isOk());
+        em.flush();
+        em.clear();
+        assertThat(jdbc.queryForObject("select count(*) from soutenance where statut = 'PLANIFIEE'", Long.class))
+                .as("le sujet d'un groupe n'est plus figé par une soutenance publiée (US-45)").isZero();
+
+        // La salle, puis les disponibilités du président : plus aucune soutenance publiée ne les retient.
+        mockMvc.perform(patch("/api/admin/salles/" + salle("Salle B") + "/activation").with(role(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"actif\":false}")).andExpect(status().isOk());
+        mockMvc.perform(patch("/api/admin/salles/" + salle("Salle B") + "/activation").with(role(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"actif\":true}")).andExpect(status().isOk());
+        disponibilites(president, "09:00", "09:30", "10:00").andExpect(status().isOk());
+
+        // Les ajustements à la main : le planning est de nouveau un brouillon.
+        Long ldap = jdbc.queryForObject("select id from soutenance where planning_id = ?", Long.class, planning);
+        Long creneau930 = jdbc.queryForObject("select c.id from creneau c join periode_soutenance p on p.id = "
+                + "c.periode_id where p.filiere_id = ? and c.heure_debut = '09:30:00'", Long.class, rt.getId());
+        mockMvc.perform(put("/api/plannings/" + planning + "/soutenances/" + ldap + "/place").with(role(responsable))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"creneauId\":" + creneau930 + ",\"salleId\":"
+                        + salle("Salle C") + ",\"version\":" + version(planning) + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.planning.soutenances[0].salle").value("Salle C"));
+        mockMvc.perform(post("/api/plannings/" + planning + "/non-placees/" + supervision + "/placement")
+                .with(role(responsable)).contentType(MediaType.APPLICATION_JSON).content("{\"creneauId\":"
+                        + creneau930 + ",\"salleId\":" + salle("Salle C") + ",\"jury\":{},\"version\":"
+                        + version(planning) + "}"))
+                // Le contrôle du brouillon passe ; c'est maintenant le jury, laissé vide ici, qui est vérifié.
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Jury incomplet : il manque le président."));
+        em.clear();
+
+        // La période, puis une nouvelle génération et une nouvelle publication.
+        periode(rt);
+        generer(rt, true).andExpect(status().isOk());
+        em.flush();
+        em.clear();
+        long nouveau = planningDe(rt);
+        publier(responsable, nouveau, version(nouveau), projet("Supervision réseau")).andExpect(status().isOk());
+        assertThat(publieLe(nouveau)).isNotNull();
     }
 
     @Test

@@ -7,6 +7,8 @@ import java.util.List;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -23,6 +25,10 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * Envoi des convocations d'un planning publié (US-78) : un par publication. Le planning n'est
  * gardé que par son identifiant, qui devient vide s'il est supprimé ; la filière, l'année et la date
  * de publication permettent alors encore de savoir qui a été convoqué (US-79).
+ *
+ * <p>US-79 : un envoi de nature {@link NatureEnvoi#RETRAIT} prévient de l'annulation les personnes
+ * notifiées d'une convocation de la publication retirée. Il garde ses propres lignes : ni sa reprise
+ * ni ses messages ne relisent le planning, qui a pu changer ou disparaître depuis.
  */
 @Entity
 @Table(name = "envoi_convocations")
@@ -44,6 +50,10 @@ public class EnvoiConvocations {
     @Column(name = "publication_du", nullable = false)
     private Instant publicationDu;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private NatureEnvoi nature = NatureEnvoi.CONVOCATION;
+
     @Column(name = "envoye_le", nullable = false)
     private Instant envoyeLe = Instant.now();
 
@@ -60,11 +70,17 @@ public class EnvoiConvocations {
     }
 
     EnvoiConvocations(Planning planning, Utilisateur auteur) {
+        this(planning, auteur, NatureEnvoi.CONVOCATION);
+    }
+
+    /** Un envoi pour la publication en cours du planning, avant qu'elle soit retirée (US-79). */
+    EnvoiConvocations(Planning planning, Utilisateur auteur, NatureEnvoi nature) {
         this.planningId = planning.getId();
         this.filiereId = planning.getFiliere().getId();
         this.anneeId = planning.getAnnee().getId();
         this.publicationDu = planning.getPublieLe();
         this.envoyePar = auteur;
+        this.nature = nature;
     }
 
     Convocation ajouter(Utilisateur destinataire, TypeConvocation type) {
@@ -91,6 +107,10 @@ public class EnvoiConvocations {
 
     public Instant getPublicationDu() {
         return publicationDu;
+    }
+
+    public NatureEnvoi getNature() {
+        return nature;
     }
 
     public Instant getEnvoyeLe() {

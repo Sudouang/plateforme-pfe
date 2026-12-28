@@ -109,7 +109,7 @@ class AjustementsPlanning {
      * rendu qu'une fois la transaction validée, comme pour la génération. L'attente est courte (2 s)
      * et un autre ajustement ne fait jamais annoncer un calcul en cours.
      */
-    PlanningFiliere sousVerrou(Long utilisateurId, Supplier<PlanningFiliere> ajustement) {
+    <T> T sousVerrou(Long utilisateurId, Supplier<T> ajustement) {
         if (!verrou.prendreAjustement()) {
             throw conflit(verrou.enCours().isPresent() ? planningService.messageCalculEnCours(utilisateurId)
                     : "Un autre ajustement de planning est en cours : réessayez dans un instant.");

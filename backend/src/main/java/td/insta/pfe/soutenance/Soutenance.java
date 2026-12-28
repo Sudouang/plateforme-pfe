@@ -73,6 +73,11 @@ public class Soutenance {
         this.statut = StatutSoutenance.PLANIFIEE;
     }
 
+    /** Après le retrait de la publication (US-79). */
+    void remettreEnBrouillon() {
+        this.statut = StatutSoutenance.BROUILLON;
+    }
+
     void ajouterMembre(Utilisateur utilisateur, RoleJury role) {
         membres.add(new MembreJury(this, utilisateur, role));
     }
