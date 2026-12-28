@@ -68,7 +68,17 @@ const DISPONIBILITES: EntreeMenu = {
   icone: 'event_available',
 };
 
-const SOUTENANCES_JURE: RubriqueMenu = { titre: 'Soutenances', entrees: [DISPONIBILITES] };
+/** Ses soutenances dans les plannings publiés (US-48) : tous les rôles sauf l'administrateur. */
+const MES_SOUTENANCES: EntreeMenu = {
+  libelle: 'Mes soutenances',
+  lien: '/soutenances/mes-soutenances',
+  icone: 'co_present',
+};
+
+const SOUTENANCES_JURE: RubriqueMenu = {
+  titre: 'Soutenances',
+  entrees: [MES_SOUTENANCES, DISPONIBILITES],
+};
 
 const PILOTAGE: RubriqueMenu = {
   titre: 'Pilotage',
@@ -103,6 +113,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
         REUNIONS,
       ],
     },
+    { titre: 'Soutenances', entrees: [MES_SOUTENANCES] },
     COMPTE,
   ],
   ENSEIGNANT: [
@@ -127,7 +138,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
       ],
     },
     CAMPAGNE,
-    { titre: 'Soutenances', entrees: [PERIODES, PLANNING, DISPONIBILITES] },
+    { titre: 'Soutenances', entrees: [PERIODES, PLANNING, MES_SOUTENANCES, DISPONIBILITES] },
     PILOTAGE,
     COMPTE,
   ],

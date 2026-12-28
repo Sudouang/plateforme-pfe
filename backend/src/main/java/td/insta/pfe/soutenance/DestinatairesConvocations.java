@@ -45,16 +45,34 @@ final class DestinatairesConvocations {
      * Une soutenance, vue par une personne. Pour une soutenance non placée, seuls le projet et les
      * étudiants sont remplis.
      *
-     * @param jury membres du jury dans l'ordre des rôles, par exemple « président Achta Adoum »
+     * @param jury membres du jury dans l'ordre des rôles
      */
     record Ligne(Place place, LocalDate date, LocalTime debut, LocalTime fin, String salle, String projet,
-            List<String> etudiants, List<String> jury) {
+            List<String> etudiants, List<Membre> jury) {
+    }
+
+    /** Un membre du jury : son rôle en minuscules (« président ») et son nom. */
+    record Membre(String role, String nom) {
+
+        /** Par exemple « président Achta Adoum », comme dans la convocation. */
+        String texte() {
+            return role + " " + nom;
+        }
     }
 
     record Destinataire(Utilisateur personne, TypeConvocation type, List<Ligne> lignes) {
     }
 
     private DestinatairesConvocations() {
+    }
+
+    /**
+     * Les soutenances d'une seule personne dans ce planning (US-48) : les mêmes lignes que sa
+     * convocation, pour que la page et l'e-mail disent toujours la même chose. Vide si elle n'y est pas.
+     */
+    static List<Ligne> lignesDe(Planning planning, Long personneId) {
+        return de(planning).stream().filter(d -> d.personne().getId().equals(personneId))
+                .findFirst().map(Destinataire::lignes).orElse(List.of());
     }
 
     static List<Destinataire> de(Planning planning) {
@@ -70,8 +88,8 @@ final class DestinatairesConvocations {
             List<String> etudiants = etudiants(projet);
             List<MembreJury> membres = s.getMembres().stream()
                     .sorted(Comparator.comparing(MembreJury::getRole)).toList();
-            List<String> jury = membres.stream()
-                    .map(m -> Place.de(m.getRole()).libelle + " " + PlanningDtos.nom(m.getUtilisateur())).toList();
+            List<Membre> jury = membres.stream()
+                    .map(m -> new Membre(Place.de(m.getRole()).libelle, PlanningDtos.nom(m.getUtilisateur()))).toList();
             for (MembreJury m : membres) {
                 ajouter(personnes, lignes, m.getUtilisateur(), ligne(Place.de(m.getRole()), s, etudiants, jury));
             }
@@ -112,7 +130,7 @@ final class DestinatairesConvocations {
         return TypeConvocation.AVIS;
     }
 
-    private static Ligne ligne(Place place, Soutenance s, List<String> etudiants, List<String> jury) {
+    private static Ligne ligne(Place place, Soutenance s, List<String> etudiants, List<Membre> jury) {
         Creneau c = s.getCreneau();
         return new Ligne(place, c.getDate(), c.getHeureDebut(), c.getHeureFin(), s.getSalle().getNom(),
                 s.getProjet().getSujet().getTitre(), etudiants, jury);

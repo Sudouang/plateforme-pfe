@@ -1,0 +1,87 @@
+<div class="entete">
+  <div>
+    <h1>Mes soutenances</h1>
+    <p>
+      Vos soutenances de PFE de l’année, dès la publication du planning de la filière : date, heure,
+      salle et jury, comme dans votre convocation.
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    Vos soutenances n’ont pas pu être chargées : {{ message }}
+    <button mat-button type="button" data-reessayer (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (chargement()) {
+  <app-chargement libelle="Chargement de vos soutenances…" />
+}
+
+@if (!chargement() && !erreur() && soutenances(); as liste) {
+  @if (liste.length === 0) {
+    <app-etat-vide icone="co_present"
+      >Aucune soutenance publiée pour vous pour le moment.</app-etat-vide
+    >
+  }
+
+  @for (s of nonPlanifiees(); track s.filiereCode + s.projet) {
+    <section class="carte non-planifiee" [attr.aria-labelledby]="'np-' + $index">
+      <h2 [id]="'np-' + $index">{{ s.projet }}</h2>
+      <p class="info" data-non-planifiee>
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <span>
+          Votre soutenance n’est pas encore planifiée. Le responsable de la filière
+          {{ s.filiereCode }} vous informera dès qu’elle le sera.
+        </span>
+      </p>
+      <dl>
+        <dt>Étudiant{{ s.etudiants.length > 1 ? 's' : '' }}</dt>
+        <dd>{{ s.etudiants.join(' et ') }}</dd>
+        <dt>Filière</dt>
+        <dd>{{ s.filiereCode }} – {{ s.filiereNom }}</dd>
+      </dl>
+    </section>
+  }
+
+  @if (planifiees().length > 0) {
+    <ul class="liste" aria-label="Vos soutenances, par date">
+      @for (s of planifiees(); track s.filiereCode + s.projet) {
+        <li class="carte" [class.passee]="s.passee" data-soutenance>
+          <div class="tete">
+            <h2>
+              <span class="jour">{{ s.date | date: 'EEEE d MMMM y' }}</span>
+              <span class="heures">{{ hhmm(s.heureDebut!) }} – {{ hhmm(s.heureFin!) }}</span>
+            </h2>
+            @if (s.passee) {
+              <app-etiquette etat="neutre" icone="check">Passée</app-etiquette>
+            }
+          </div>
+          <dl>
+            <dt>Salle</dt>
+            <dd>{{ s.salle }}</dd>
+            <dt>Projet</dt>
+            <dd>« {{ s.projet }} »</dd>
+            <dt>Étudiant{{ s.etudiants.length > 1 ? 's' : '' }}</dt>
+            <dd>{{ s.etudiants.join(' et ') }}</dd>
+            @if (s.role) {
+              <dt>Votre rôle</dt>
+              <dd data-role>{{ capitale(s.role) }}</dd>
+            }
+            <dt>Jury</dt>
+            <dd>
+              <ul class="jury">
+                @for (m of s.jury; track m.role) {
+                  <li>{{ capitale(m.role) }} : {{ m.nom }}</li>
+                }
+              </ul>
+            </dd>
+            <dt>Filière</dt>
+            <dd>{{ s.filiereCode }} – {{ s.filiereNom }}</dd>
+          </dl>
+        </li>
+      }
+    </ul>
+  }
+}

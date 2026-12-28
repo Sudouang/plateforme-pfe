@@ -1,0 +1,41 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+/** Un membre du jury : son rôle en minuscules (« président ») et son nom. */
+export interface MembreVue {
+  role: string;
+  nom: string;
+}
+
+/**
+ * Une soutenance de la personne connectée (US-48, H-29), telle que la décrit sa convocation.
+ * `date` et les heures sont déjà à l'heure du Tchad : elles s'affichent telles quelles.
+ */
+export interface MaSoutenance {
+  filiereCode: string;
+  filiereNom: string;
+  /** `false` : projet non placé dans un planning publié ; date, heures, salle et jury sont vides. */
+  planifiee: boolean;
+  date: string | null;
+  heureDebut: string | null;
+  heureFin: string | null;
+  salle: string | null;
+  projet: string;
+  etudiants: string[];
+  jury: MembreVue[];
+  /** Rôle en minuscules (« rapporteur », « invité(e), encadrant du projet ») ; `null` pour un étudiant. */
+  role: string | null;
+  /** L'heure de fin est atteinte, d'après le serveur (heure de N'Djamena). */
+  passee: boolean;
+}
+
+@Injectable({ providedIn: 'root' })
+export class MesSoutenancesApi {
+  private readonly http = inject(HttpClient);
+
+  /** L'identité vient du jeton : aucun paramètre. */
+  mes(): Observable<MaSoutenance[]> {
+    return this.http.get<MaSoutenance[]>('/api/soutenances/mes-soutenances');
+  }
+}
