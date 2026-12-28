@@ -31,8 +31,8 @@ describe('BarreLaterale', () => {
 
   it('affiche les rubriques et les libellés du rôle', () => {
     const titres = [...element.querySelectorAll('.titre-rubrique')].map((t) => t.textContent);
-    expect(titres).toEqual(['Espace PFE', 'Compte']);
-    expect(element.querySelectorAll('a.entree')).toHaveLength(8);
+    expect(titres).toEqual(['Espace PFE', 'Soutenances', 'Compte']);
+    expect(element.querySelectorAll('a.entree')).toHaveLength(9);
     expect(element.textContent).toContain('Mon binôme');
   });
 

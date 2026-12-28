@@ -1,0 +1,204 @@
+import { registerLocaleData } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import localeFr from '@angular/common/locales/fr';
+import { LOCALE_ID } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { capitale, MesSoutenances } from './mes-soutenances';
+import { MaSoutenance } from './mes-soutenances.api';
+
+registerLocaleData(localeFr);
+
+const URL = '/api/soutenances/mes-soutenances';
+
+const soutenance = (surcharge: Partial<MaSoutenance> = {}): MaSoutenance => ({
+  filiereCode: 'RT',
+  filiereNom: 'Réseaux et télécommunications',
+  planifiee: true,
+  date: '2027-06-14',
+  heureDebut: '08:00:00',
+  heureFin: '09:00:00',
+  salle: 'Salle A',
+  projet: 'Annuaire LDAP',
+  etudiants: ['Abdel Mahamat', 'Fatimé Ali'],
+  jury: [
+    { role: 'président', nom: 'Kaltouma Djibrine' },
+    { role: 'rapporteur', nom: 'Mariam Moussa' },
+    { role: 'encadrant', nom: 'Idriss Saleh' },
+  ],
+  role: null,
+  passee: false,
+  ...surcharge,
+});
+
+describe('capitale', () => {
+  it('met la première lettre en majuscule, sans toucher au reste', () => {
+    expect(capitale('invité(e), encadrant du projet')).toBe('Invité(e), encadrant du projet');
+    expect(capitale('président')).toBe('Président');
+  });
+});
+
+describe('MesSoutenances', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<MesSoutenances>;
+
+  function ouvrir(): HTMLElement {
+    TestBed.configureTestingModule({
+      imports: [MesSoutenances],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCALE_ID, useValue: 'fr' },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(MesSoutenances);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  function repondre(liste: MaSoutenance[]): void {
+    const requete = http.expectOne(URL);
+    expect(requete.request.method).toBe('GET');
+    // L'identité vient du jeton : aucun paramètre.
+    expect(requete.request.params.keys()).toEqual([]);
+    requete.flush(liste);
+    fixture.detectChanges();
+  }
+
+  afterEach(() => http.verify());
+
+  it('affiche la soutenance de l’étudiant avec la date, les heures, la salle et le jury', () => {
+    const page = ouvrir();
+    expect(page.querySelector('app-chargement')).not.toBeNull();
+    repondre([soutenance()]);
+
+    const carte = page.querySelector('[data-soutenance]')!;
+    expect(carte.textContent).toContain('lundi 14 juin 2027');
+    expect(carte.textContent).toContain('08:00 – 09:00');
+    expect(carte.textContent).toContain('Salle A');
+    expect(carte.textContent).toContain('« Annuaire LDAP »');
+    expect(carte.textContent).toContain('Abdel Mahamat et Fatimé Ali');
+    const jury = [...carte.querySelectorAll('.jury li')].map((li) => li.textContent?.trim());
+    expect(jury).toEqual([
+      'Président : Kaltouma Djibrine',
+      'Rapporteur : Mariam Moussa',
+      'Encadrant : Idriss Saleh',
+    ]);
+    // Un étudiant n'a pas de rôle de jury.
+    expect(carte.querySelector('[data-role]')).toBeNull();
+    expect(carte.textContent).not.toContain('Passée');
+    expect(page.querySelector('app-chargement')).toBeNull();
+  });
+
+  it('donne au juré et à l’encadrant externe leur rôle, avec une majuscule', () => {
+    const page = ouvrir();
+    repondre([
+      soutenance({ role: 'rapporteur' }),
+      soutenance({ projet: 'Routage', role: 'invité(e), encadrant du projet' }),
+    ]);
+
+    const roles = [...page.querySelectorAll('[data-role]')].map((e) => e.textContent?.trim());
+    expect(roles).toEqual(['Rapporteur', 'Invité(e), encadrant du projet']);
+  });
+
+  it('garde l’ordre du serveur et dit « Passée » en texte, avec une icône', () => {
+    const page = ouvrir();
+    repondre([
+      soutenance({ passee: true, filiereCode: 'IG', heureDebut: '07:00:00', heureFin: '08:00:00' }),
+      soutenance({ heureDebut: '09:00:00', heureFin: '10:00:00' }),
+    ]);
+
+    const cartes = [...page.querySelectorAll('[data-soutenance]')];
+    expect(cartes.map((c) => c.querySelector('.heures')?.textContent?.trim())).toEqual([
+      '07:00 – 08:00',
+      '09:00 – 10:00',
+    ]);
+    const etiquette = cartes[0].querySelector('app-etiquette')!;
+    expect(etiquette.textContent).toContain('Passée');
+    expect(etiquette.querySelector('mat-icon')?.textContent?.trim()).toBe('check');
+    expect(cartes[1].querySelector('app-etiquette')).toBeNull();
+  });
+
+  it('dit « pas encore planifiée » pour un projet non placé, sans date ni jury', () => {
+    const page = ouvrir();
+    repondre([
+      soutenance({
+        planifiee: false,
+        projet: 'Capteurs',
+        etudiants: ['Hawa Ahmat'],
+        date: null,
+        heureDebut: null,
+        heureFin: null,
+        salle: null,
+        jury: [],
+      }),
+    ]);
+
+    expect(page.querySelector('[data-non-planifiee]')?.textContent).toContain(
+      'Votre soutenance n’est pas encore planifiée',
+    );
+    expect(page.textContent).toContain('Capteurs');
+    expect(page.querySelector('[data-soutenance]')).toBeNull();
+    expect(page.querySelector('app-etat-vide')).toBeNull();
+  });
+
+  it('dit qu’aucune soutenance n’est publiée quand la liste est vide, sans parler de brouillon', () => {
+    const page = ouvrir();
+    repondre([]);
+
+    expect(page.querySelector('app-etat-vide')?.textContent).toContain(
+      'Aucune soutenance publiée pour vous pour le moment.',
+    );
+    expect(page.textContent).not.toMatch(/brouillon|retir/i);
+    expect(page.querySelector('[data-non-planifiee]')).toBeNull();
+  });
+
+  it('affiche l’erreur et recharge avec « Réessayer »', () => {
+    const page = ouvrir();
+    http
+      .expectOne(URL)
+      .flush({ detail: 'Le serveur est indisponible.' }, { status: 503, statusText: 'Erreur' });
+    fixture.detectChanges();
+
+    const alerte = page.querySelector('[role="alert"]')!;
+    expect(alerte.textContent).toContain('Le serveur est indisponible.');
+    expect(page.querySelector('app-etat-vide')).toBeNull();
+    expect(page.textContent).not.toContain('pas encore planifiée');
+
+    (page.querySelector('[data-reessayer]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    repondre([soutenance()]);
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect(page.querySelectorAll('[data-soutenance]').length).toBe(1);
+  });
+
+  it('affiche la date et les heures telles quelles, quel que soit le fuseau du navigateur', () => {
+    // Vitest tourne dans Node : changer TZ change le fuseau des objets Date qui suivent.
+    const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } })
+      .process.env;
+    const avant = env['TZ'];
+    const decalages = new Set<number>();
+    try {
+      for (const fuseau of ['America/Los_Angeles', 'Pacific/Kiritimati', 'Asia/Tokyo']) {
+        env['TZ'] = fuseau;
+        decalages.add(new Date(2027, 5, 14).getTimezoneOffset());
+        TestBed.resetTestingModule();
+        const page = ouvrir();
+        repondre([soutenance({ heureDebut: '23:00:00', heureFin: '23:59:00' })]);
+        const carte = page.querySelector('[data-soutenance]')!;
+        expect(carte.textContent, fuseau).toContain('lundi 14 juin 2027');
+        expect(carte.textContent, fuseau).toContain('23:00 – 23:59');
+        http.verify();
+      }
+      // Les trois fuseaux ont bien été appliqués : le test n'est pas vide.
+      expect(decalages.size).toBe(3);
+    } finally {
+      if (avant === undefined) {
+        delete env['TZ'];
+      } else {
+        env['TZ'] = avant;
+      }
+    }
+  });
+});

@@ -31,8 +31,8 @@ function libelles(role: Role): string[] {
 describe('Menu de la barre latérale', () => {
   afterEach(() => sessionStorage.clear());
 
-  it("donne à l'étudiant son espace et son compte", () => {
-    expect(MENUS.ETUDIANT.map((r) => r.titre)).toEqual(['Espace PFE', 'Compte']);
+  it("donne à l'étudiant son espace, ses soutenances et son compte", () => {
+    expect(MENUS.ETUDIANT.map((r) => r.titre)).toEqual(['Espace PFE', 'Soutenances', 'Compte']);
     expect(libelles('ETUDIANT')).toEqual([
       'Tableau de bord',
       'Catalogue des sujets',
@@ -40,6 +40,7 @@ describe('Menu de la barre latérale', () => {
       'Mes vœux',
       'Jalons',
       'Réunions',
+      'Mes soutenances',
       'Notifications',
       'Mon profil',
     ]);
@@ -51,6 +52,7 @@ describe('Menu de la barre latérale', () => {
       'Mes sujets',
       'Jalons',
       'Réunions',
+      'Mes soutenances',
       'Mes disponibilités',
       'Notifications',
       'Mon profil',
@@ -84,6 +86,16 @@ describe('Menu de la barre latérale', () => {
     expect(libelles('ETUDIANT')).not.toContain('Mes disponibilités');
     expect(libelles('ADMINISTRATEUR')).not.toContain('Mes disponibilités');
     expect(MENUS.ENSEIGNANT.map((r) => r.titre)).toEqual(['Espace PFE', 'Soutenances', 'Compte']);
+  });
+
+  it('donne « Mes soutenances » à tous sauf l’administrateur (US-48)', () => {
+    for (const role of ['ETUDIANT', 'ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE'] as const) {
+      expect(libelles(role)).toContain('Mes soutenances');
+    }
+    expect(libelles('ADMINISTRATEUR')).not.toContain('Mes soutenances');
+    expect(trouverDansMenu('ETUDIANT', '/soutenances/mes-soutenances')?.rubrique.titre).toBe(
+      'Soutenances',
+    );
   });
 
   it("réserve la rubrique Administration à l'administrateur", () => {
