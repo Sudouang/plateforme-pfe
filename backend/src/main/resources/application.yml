@@ -16,6 +16,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate   # le schéma est géré uniquement par Flyway
+    properties:
+      # US-48 : les associations paresseuses se chargent par lots de 50, en une requête par lot,
+      # au lieu d'une requête par soutenance, par membre du jury ou par étudiant.
+      hibernate.default_batch_fetch_size: 50
   flyway:
     # Migrations communes, puis celles propres à la base ({vendor} = postgresql ou h2) : un index
     # sur une expression comme LOWER(nom) s'écrit différemment selon la base (US-39).

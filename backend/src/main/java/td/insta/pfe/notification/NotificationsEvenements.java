@@ -35,8 +35,8 @@ public class NotificationsEvenements {
     static final String VOEUX = "/voeux";
     static final String JALONS = "/jalons";
     static final String REUNIONS = "/reunions";
-    /** US-78 : pas encore de page des soutenances pour tous ; l'US-48 la donnera. */
-    static final String ACCUEIL = "/";
+    /** US-48 : convocations, avis aux non placés et avis de retrait mènent à cette page. */
+    static final String MES_SOUTENANCES = "/soutenances/mes-soutenances";
 
     private final NotificationService service;
 
@@ -172,9 +172,12 @@ public class NotificationsEvenements {
                 JALONS);
     }
 
-    /** US-78 : une seule notification par personne et par envoi, même après une reprise. */
+    /**
+     * US-78 : une seule notification par personne et par envoi, même après une reprise. US-48 : elle mène
+     * à « Mes soutenances » ; les notifications déjà enregistrées gardent leur lien.
+     */
     @EventListener
     public void convocation(ConvocationNotifiee c) {
-        service.notifier(c.email(), c.titre(), c.message(), ACCUEIL);
+        service.notifier(c.email(), c.titre(), c.message(), MES_SOUTENANCES);
     }
 }

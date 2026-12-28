@@ -10,6 +10,7 @@ import java.util.Locale;
 import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.soutenance.DestinatairesConvocations.Destinataire;
 import td.insta.pfe.soutenance.DestinatairesConvocations.Ligne;
+import td.insta.pfe.soutenance.DestinatairesConvocations.Membre;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
@@ -172,7 +173,7 @@ final class ModelesConvocations {
         if (type != TypeConvocation.ETUDIANT && l.place().libelle != null) {
             b.append("  Votre rôle : ").append(l.place().libelle).append('\n');
         }
-        b.append("  Jury : ").append(String.join(", ", l.jury())).append('\n');
+        b.append("  Jury : ").append(String.join(", ", l.jury().stream().map(Membre::texte).toList())).append('\n');
         return b.toString();
     }
 

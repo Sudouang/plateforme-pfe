@@ -228,7 +228,7 @@ class ConvocationsControllerTest {
         messages.values().forEach(m -> assertThat(m.getText()).doesNotContain("@", "définitif"));
         assertThat(notifications(kaltouma)).containsExactly("Convocation à un jury de soutenance");
         assertThat(notifications(hawa)).containsExactly("Soutenance pas encore planifiée");
-        assertThat(jdbc.queryForObject("select count(*) from notification where lien = '/' and titre in "
+        assertThat(jdbc.queryForObject("select count(*) from notification where lien = '/soutenances/mes-soutenances' and titre in "
                 + "('Convocation à un jury de soutenance', 'Invitation à une soutenance', "
                 + "'Votre soutenance est planifiée', 'Soutenance pas encore planifiée')", Long.class)).isEqualTo(10);
 

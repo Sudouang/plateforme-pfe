@@ -103,6 +103,9 @@ public class SecurityConfig {
                         // US-78 : envoi des convocations d'un planning publié.
                         .requestMatchers("/api/plannings", "/api/plannings/**")
                                 .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
+                        // US-48 : chacun consulte ses propres soutenances publiées (H-29) ; pas l'administrateur.
+                        .requestMatchers("/api/soutenances/mes-soutenances")
+                                .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
                         // US-40 : chacun saisit ses propres disponibilités (H-14).
                         .requestMatchers("/api/soutenances/disponibilites")
                                 .hasAnyRole("ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
