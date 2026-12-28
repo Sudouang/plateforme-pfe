@@ -2,10 +2,11 @@
 <form (ngSubmit)="publier()" novalidate>
   <mat-dialog-content class="champs">
     <p class="note">
-      Une fois publié, le planning est définitif : il ne peut plus être généré à nouveau ni ajusté,
-      et sa période ne se modifie plus. Les convocations ne partent pas toutes seules : le bouton «
-      Envoyer les convocations » apparaîtra sous le planning publié. Règle provisoire, à confirmer
-      par l'établissement.
+      Une fois publié, le planning est figé : il ne peut plus être généré à nouveau ni ajusté, et sa
+      période ne se modifie plus. Pour corriger un imprévu, sa publication se retire jusqu'au début
+      de la première soutenance. Les convocations ne partent pas toutes seules : le bouton « Envoyer
+      les convocations » apparaîtra sous le planning publié. Règle provisoire, à confirmer par
+      l'établissement.
     </p>
 
     @if (erreur(); as message) {

@@ -34,6 +34,8 @@ import { DepotSoutenance, GrillePlanning } from './grille-planning';
 import { DonneesJuresDialog, JuresDialog } from './jures-dialog';
 import { DonneesPlacerDialog, PlacerDialog } from './placer-dialog';
 import { DonneesPublierDialog, PublierDialog, ResultatPublierDialog } from './publier-dialog';
+import { DonneesRetirerDialog, ResultatRetirerDialog, RetirerDialog } from './retirer-dialog';
+import { Retraits } from './retraits';
 import { DonneesRemplacerJureDialog, RemplacerJureDialog } from './remplacer-jure-dialog';
 import { JuresFiliere } from './jures.api';
 import { CAUSES, Conseil, conseils, trier } from './non-placees';
@@ -174,8 +176,12 @@ export const LARGEUR_ETROITE = '(max-width: 599.98px)';
  * (H-24, à confirmer). Les membres sortis de la liste des jurés autorisés actifs sont signalés.
  *
  * US-45 : le bouton « Publier » ouvre la vérification du brouillon avec les données du moment ; la
- * publication rend le planning définitif (H-26, à confirmer). Un planning publié ne propose plus ni
+ * publication fige le planning (H-26, à confirmer). Un planning publié ne propose plus ni
  * génération ni ajustement, et la page dit qui l'a publié et quand.
+ *
+ * US-79 : « Retirer la publication » ramène le planning au brouillon pour corriger un imprévu, avant
+ * le début de la première soutenance (H-28, à confirmer). Le dialogue demande un motif interne et dit
+ * qui recevra l'avis automatique ; l'historique des retraits reste sous le planning.
  */
 @Component({
   selector: 'app-planning',
@@ -193,6 +199,7 @@ export const LARGEUR_ETROITE = '(max-width: 599.98px)';
     EnTeteCarte,
     EtatVide,
     Convocations,
+    Retraits,
   ],
   templateUrl: './planning.html',
   styleUrls: ['../admin/structure/structure.scss', './planning.scss'],
@@ -564,6 +571,44 @@ export class Planning implements OnInit {
       },
       error: (e: unknown) =>
         this.refuser(f, e, 'Publication refusée', `button[data-publier="${f.filiereId}"]`),
+    });
+  }
+
+  /** Ouvre « Retirer la publication » (US-79) : le focus part sur « Annuler ». */
+  protected ouvrirRetrait(f: PlanningFiliere): void {
+    if (this.deplacement() !== null) {
+      return;
+    }
+    const data: DonneesRetirerDialog = { planningId: f.planning!.id, code: f.code };
+    this.dialogue
+      .open(RetirerDialog, { data, maxWidth: '640px', width: '95vw', autoFocus: '.annuler' })
+      .afterClosed()
+      .subscribe((r: ResultatRetirerDialog | undefined) => {
+        if (r) {
+          this.retirer(f, r.version, r.motif);
+        }
+      });
+  }
+
+  /**
+   * Retrait confirmé. Après un succès, le focus va sur « Publier », qui réapparaît ; après un refus,
+   * il revient sur « Retirer la publication ».
+   */
+  private retirer(f: PlanningFiliere, version: number, motif: string): void {
+    const p = f.planning!;
+    this.deplacement.set(f.filiereId);
+    this.refus.update(({ [f.filiereId]: _, ...autres }) => autres);
+    this.api.retirerPublication(p.id, version, motif).subscribe({
+      next: (maj) => {
+        this.deplacement.set(null);
+        const texte = `Publication du planning de ${maj.code} retirée : il est de nouveau un brouillon.`;
+        this.notification.open(texte, 'Fermer', { duration: 6000 });
+        this.annonceur.announce(texte);
+        this.remplacer(maj);
+        this.focaliser(f.filiereId, `button[data-publier="${f.filiereId}"]`);
+      },
+      error: (e: unknown) =>
+        this.refuser(f, e, 'Retrait refusé', `button[data-retirer="${f.filiereId}"]`),
     });
   }
 

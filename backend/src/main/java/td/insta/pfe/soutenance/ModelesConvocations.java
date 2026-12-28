@@ -10,6 +10,7 @@ import java.util.Locale;
 import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.soutenance.DestinatairesConvocations.Destinataire;
 import td.insta.pfe.soutenance.DestinatairesConvocations.Ligne;
+import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
  * Textes des convocations (US-78, H-27) : e-mail et notification de chaque personne. Ils ne
@@ -41,6 +42,14 @@ final class ModelesConvocations {
     }
 
     static Message message(Destinataire d, Contexte ctx, boolean jamaisConnecte) {
+        return message(d, ctx, jamaisConnecte, null);
+    }
+
+    /**
+     * @param remplace date de l'envoi d'une convocation précédente de cette personne, pour une
+     *        publication retirée depuis (US-79) ; {@code null} si elle n'en avait pas reçu
+     */
+    static Message message(Destinataire d, Contexte ctx, boolean jamaisConnecte, Instant remplace) {
         List<Ligne> lignes = d.lignes();
         StringBuilder t = new StringBuilder("Bonjour ").append(PlanningDtos.nom(d.personne())).append(",\n\n");
         t.append(introduction(d, ctx)).append("\n\n");
@@ -53,6 +62,11 @@ final class ModelesConvocations {
                     + "la soutenance.\n\n");
         }
         t.append("Ce planning a été publié le ").append(DATE.format(ctx.publieLe())).append(".\n");
+        if (remplace != null && d.type() != TypeConvocation.AVIS) {
+            t.append(d.type() == TypeConvocation.EXTERNE ? "Cette invitation remplace celle du "
+                    : "Cette convocation remplace celle du ").append(DATE.format(remplace))
+                    .append(", qui n'est plus valable.\n");
+        }
         t.append(contact(d.type(), ctx)).append('\n');
         if (jamaisConnecte) {
             // Sans connexion, rien ne dit si le mot de passe a été choisi : la phrase vaut dans les deux cas.
@@ -81,6 +95,43 @@ final class ModelesConvocations {
             case AVIS -> new Avis("Soutenance pas encore planifiée", "La soutenance de « " + l.projet()
                     + " » n'a pas pu être placée dans le planning publié de " + ctx.code() + ".");
         };
+    }
+
+    /**
+     * L'avis de retrait d'une publication (US-79, H-28), un seul par personne. Il ne donne jamais le
+     * motif du retrait. Il ne promet pas de nouvelle convocation : un juré remplacé n'en aura pas.
+     *
+     * @param type le type de la convocation annulée (jamais {@link TypeConvocation#AVIS})
+     * @param emailAccepte le serveur de messagerie avait accepté l'e-mail de la convocation ; sinon,
+     *        la personne n'en a peut-être vu que la notification
+     */
+    static Message retrait(Utilisateur personne, TypeConvocation type, Contexte ctx, boolean emailAccepte) {
+        boolean externe = type == TypeConvocation.EXTERNE;
+        String quoi = externe ? "invitation" : "convocation";
+        String article = externe ? "L'invitation" : "La convocation";
+        StringBuilder t = new StringBuilder("Bonjour ").append(PlanningDtos.nom(personne)).append(",\n\n");
+        t.append("Le planning des soutenances de PFE de la filière ").append(ctx.code()).append(" (")
+                .append(ctx.filiere()).append("), publié le ").append(DATE.format(ctx.publieLe()))
+                .append(", a été retiré pour être corrigé.\n\n");
+        t.append(emailAccepte ? article + " que vous avez reçue n'est plus valable."
+                : article + " qui vous a été adressée, par e-mail ou dans la plateforme, n'est plus valable.");
+        t.append(" Si vous êtes toujours concerné(e) après la correction, vous recevrez une nouvelle ").append(quoi)
+                .append(".\n\n");
+        t.append(contact(TypeConvocation.ETUDIANT, ctx)).append("\n\n");
+        t.append(ctx.urlPublique()).append("/\n");
+        String objet = (externe ? "Invitation annulée" : "Convocation annulée") + " : soutenances de PFE ("
+                + ctx.code() + ")";
+        return new Message(objet + SIGNATURE, t.toString());
+    }
+
+    /** La notification de l'avis de retrait (US-79) : sans motif, comme l'e-mail. */
+    static Avis avisRetrait(TypeConvocation type, Contexte ctx) {
+        boolean externe = type == TypeConvocation.EXTERNE;
+        String quoi = externe ? "invitation" : "convocation";
+        return new Avis(externe ? "Invitation annulée" : "Convocation annulée", "Le planning des soutenances de "
+                + ctx.code() + " publié le " + DATE.format(ctx.publieLe()) + " a été retiré pour être corrigé : "
+                + "votre " + quoi + " n'est plus valable. Si vous êtes toujours concerné(e), vous recevrez une "
+                + "nouvelle " + quoi + ".");
     }
 
     private static String objet(Destinataire d, Contexte ctx) {

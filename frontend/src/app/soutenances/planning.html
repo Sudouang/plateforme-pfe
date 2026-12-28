@@ -84,6 +84,20 @@
             Publier
           </button>
         }
+        @if (f.planning?.publication) {
+          <button
+            mat-stroked-button
+            type="button"
+            [attr.data-retirer]="f.filiereId"
+            (click)="ouvrirRetrait(f)"
+            [disabled]="enCours() !== null || deplacement() !== null"
+            [disabledInteractive]="true"
+            [attr.aria-label]="'Retirer la publication du planning de ' + f.code"
+          >
+            <mat-icon>edit</mat-icon>
+            Retirer la publication
+          </button>
+        }
         @if (!f.planning?.publication) {
           <button
             mat-flat-button
@@ -180,10 +194,14 @@
             <mat-icon aria-hidden="true">lock</mat-icon>
             <span>
               <strong>Planning publié</strong> le {{ pub.date | date: "d MMMM y 'à' HH:mm" }} par
-              {{ pub.auteur }} : il est définitif et ne se modifie plus.
+              {{ pub.auteur }} : il ne se modifie plus. Pour corriger un imprévu, retirez sa
+              publication.
             </span>
           </p>
           <app-convocations [planningId]="p.id" [code]="f.code" />
+        }
+        @if (p.retraits > 0) {
+          <app-retraits [filiereId]="f.filiereId" [cle]="p.version" />
         }
         @if (!p.publication && signalRegenerer(p); as signal) {
           <p class="info a-regenerer">

@@ -217,6 +217,8 @@ export interface PlanningVue {
   horsListe: number;
   /** Auteur et date de la publication ; null pour un brouillon (US-45). */
   publication: PublicationVue | null;
+  /** Publications retirées de la filière cette année, même avant une nouvelle génération (US-79). */
+  retraits: number;
 }
 
 /** Qui a publié le planning, et quand (US-45). */
@@ -354,6 +356,51 @@ export interface EtatConvocations {
   version: number;
   apercu: ApercuConvocations;
   envoi: EnvoiConvocations | null;
+}
+
+/** Ce que ferait le retrait de la publication maintenant (US-79, H-28). */
+export interface ApercuRetrait {
+  version: number;
+  /** Raison pour laquelle le retrait est impossible, ou null. */
+  refus: string | null;
+  /** Personnes qui recevront un avis : leur convocation n'est plus valable. */
+  aPrevenir: number;
+  /** Comptes désactivés depuis la convocation : ils ne recevront rien. */
+  nonPrevenus: string[];
+  convocationsEnvoyees: boolean;
+  /** Début de la première soutenance : le retrait est refusé dès cet instant. */
+  premiereSoutenance: string | null;
+}
+
+/** L'avis envoyé après un retrait, et l'état de ses messages (US-79). */
+export interface AvisRetrait {
+  enCours: boolean;
+  interrompu: boolean;
+  acceptees: number;
+  echecs: number;
+  aEnvoyer: number;
+  nonPrevenus: number;
+  nomsNonPrevenus: string[];
+  reprisePossible: boolean;
+  /** Pourquoi la reprise n'est plus proposée (nouvelle publication), ou null. */
+  sansReprise: string | null;
+}
+
+/** Un retrait de publication : l'ancienne publication, le retrait et son motif interne. */
+export interface RetraitVue {
+  id: number;
+  publiePar: string;
+  publieLe: string;
+  retirePar: string;
+  retireLe: string;
+  motif: string;
+  /** null si personne n'avait été notifié d'une convocation. */
+  avis: AvisRetrait | null;
+}
+
+export interface Retraits {
+  filiereId: number;
+  retraits: RetraitVue[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -495,5 +542,32 @@ export class PlanningApi {
       `/api/plannings/${planningId}/convocations/reprise`,
       {},
     );
+  }
+
+  /** Ce que ferait le retrait de la publication : refus éventuel et personnes à prévenir (US-79). */
+  apercuRetrait(planningId: number): Observable<ApercuRetrait> {
+    return this.http.get<ApercuRetrait>(`/api/plannings/${planningId}/retrait`);
+  }
+
+  /** Retire la publication : le planning revient au brouillon et l'avis part automatiquement. */
+  retirerPublication(
+    planningId: number,
+    version: number,
+    motif: string,
+  ): Observable<PlanningFiliere> {
+    return this.http.post<PlanningFiliere>(`/api/plannings/${planningId}/retrait`, {
+      version,
+      motif,
+    });
+  }
+
+  /** Les retraits de publication de la filière pour l'année active (US-79). */
+  retraits(filiereId: number): Observable<Retraits> {
+    return this.http.get<Retraits>('/api/plannings/retraits', { params: { filiereId } });
+  }
+
+  /** Renvoie les avis de retrait en échec ou restés à envoyer. */
+  reprendreAvis(retraitId: number): Observable<Retraits> {
+    return this.http.post<Retraits>(`/api/plannings/retraits/${retraitId}/reprise`, {});
   }
 }

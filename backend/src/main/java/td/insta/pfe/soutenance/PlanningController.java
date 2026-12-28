@@ -28,6 +28,9 @@ import td.insta.pfe.soutenance.PlanningDtos.PlacesProjet;
 import td.insta.pfe.soutenance.PlanningDtos.PlanningFiliere;
 import td.insta.pfe.soutenance.PlanningDtos.Plannings;
 import td.insta.pfe.soutenance.PlanningDtos.PropositionJury;
+import td.insta.pfe.soutenance.RetraitDtos.ApercuRetrait;
+import td.insta.pfe.soutenance.RetraitDtos.DemandeRetrait;
+import td.insta.pfe.soutenance.RetraitDtos.Retraits;
 
 /** Planning des soutenances par filière (US-41) : responsables de filière et administrateur. */
 @RestController
@@ -40,16 +43,19 @@ public class PlanningController {
     private final PlacementService placements;
     private final PublicationPlanningService publication;
     private final ConvocationService convocations;
+    private final RetraitPublicationService retraits;
 
     public PlanningController(PlanningService service, DeplacementService deplacements,
             RemplacementJureService remplacements, PlacementService placements,
-            PublicationPlanningService publication, ConvocationService convocations) {
+            PublicationPlanningService publication, ConvocationService convocations,
+            RetraitPublicationService retraits) {
         this.service = service;
         this.deplacements = deplacements;
         this.remplacements = remplacements;
         this.placements = placements;
         this.publication = publication;
         this.convocations = convocations;
+        this.retraits = retraits;
     }
 
     @GetMapping
@@ -148,5 +154,31 @@ public class PlanningController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public EtatConvocations reprendreConvocations(@PathVariable Long planningId, @AuthenticationPrincipal Jwt jwt) {
         return convocations.reprendre(Long.valueOf(jwt.getSubject()), planningId);
+    }
+
+    /** US-79 : qui serait prévenu d'un retrait de la publication, et pourquoi il serait refusé. */
+    @GetMapping("/{planningId}/retrait")
+    public ApercuRetrait apercuRetrait(@PathVariable Long planningId, @AuthenticationPrincipal Jwt jwt) {
+        return retraits.apercu(Long.valueOf(jwt.getSubject()), planningId);
+    }
+
+    /** US-79 : remet le planning publié au brouillon ; l'avis de retrait part ensuite, en arrière-plan. */
+    @PostMapping("/{planningId}/retrait")
+    public PlanningFiliere retirerPublication(@PathVariable Long planningId, @RequestBody DemandeRetrait demande,
+            @AuthenticationPrincipal Jwt jwt) {
+        return retraits.retirer(Long.valueOf(jwt.getSubject()), planningId, demande);
+    }
+
+    /** US-79 : les retraits de publication d'une filière pour l'année active, avec l'état de leur avis. */
+    @GetMapping("/retraits")
+    public Retraits retraits(@RequestParam Long filiereId, @AuthenticationPrincipal Jwt jwt) {
+        return retraits.historique(Long.valueOf(jwt.getSubject()), filiereId);
+    }
+
+    /** US-79 : renvoie les avis de retrait en échec ou restés à envoyer, tant qu'aucune nouvelle publication n'existe. */
+    @PostMapping("/retraits/{retraitId}/reprise")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public Retraits reprendreAvisDeRetrait(@PathVariable Long retraitId, @AuthenticationPrincipal Jwt jwt) {
+        return retraits.reprendreAvis(Long.valueOf(jwt.getSubject()), retraitId);
     }
 }

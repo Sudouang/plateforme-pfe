@@ -16,6 +16,7 @@ import { Session } from '../core/auth/auth.service';
 import { GrillePlanning } from './grille-planning';
 import { JuresFiliere } from './jures.api';
 import { ResultatPublierDialog } from './publier-dialog';
+import { ResultatRetirerDialog } from './retirer-dialog';
 import {
   ecartPenalites,
   LARGEUR_ETROITE,
@@ -115,6 +116,7 @@ const rtAvec: PlanningFiliere = {
     ],
     horsListe: 0,
     publication: null,
+    retraits: 0,
   },
 };
 
@@ -1363,7 +1365,7 @@ describe('Planning', () => {
       );
       expect(el.querySelector('button[data-convoquer="50"]')).not.toBeNull();
       expect(texte(el.querySelector('.publie span')!)).toMatch(
-        /^Planning publié le 27 décembre 2026 à \d\d:05 par Brahim Oumar : il est définitif et ne se modifie plus\.$/,
+        /^Planning publié le 27 décembre 2026 à \d\d:05 par Brahim Oumar : il ne se modifie plus\. Pour corriger un imprévu, retirez sa publication\.$/,
       );
       expect(el.querySelector('.publie mat-icon')!.textContent).toBe('lock');
       expect(el.querySelector('button[data-publier]')).toBeNull();
@@ -1428,6 +1430,93 @@ describe('Planning', () => {
       choisir(undefined);
       bouton(el, publierRt).click();
       expect(http.match({ method: 'POST' })).toEqual([]);
+    });
+
+    describe('retrait de la publication (US-79)', () => {
+      const retirerRt = 'Retirer la publication du planning de RT';
+      const motif = 'Président du jury malade le jour prévu';
+      const retire: PlanningFiliere = {
+        ...rtAvec,
+        planning: { ...rtAvec.planning!, version: 5, retraits: 1 },
+      };
+      const retraitsRt = {
+        filiereId: 2,
+        retraits: [
+          {
+            id: 4,
+            publiePar: 'Brahim Oumar',
+            publieLe: '2026-12-27T21:05:00Z',
+            retirePar: 'Brahim Oumar',
+            retireLe: '2026-12-28T09:30:00Z',
+            motif,
+            avis: null,
+          },
+        ],
+      };
+      const confirmer = (rendu: ResultatRetirerDialog | undefined) =>
+        vi
+          .spyOn(TestBed.inject(MatDialog), 'open')
+          .mockReturnValue({ afterClosed: () => of(rendu) } as never);
+
+      it('propose « Retirer la publication » sur un planning publié, focus du dialogue sur « Annuler »', async () => {
+        const { fixture, el } = await creer(vue(publie));
+        await convocationsNonEnvoyees(fixture);
+        const b = bouton(el, retirerRt);
+        expect(b.getAttribute('data-retirer')).toBe('2');
+        expect(texte(b)).toBe('edit Retirer la publication');
+        const ouvrir = confirmer(undefined);
+        b.click();
+        expect(ouvrir.mock.calls[0][1]).toEqual(
+          expect.objectContaining({ data: { planningId: 50, code: 'RT' }, autoFocus: '.annuler' }),
+        );
+        expect(http.match({ method: 'POST' })).toEqual([]);
+        // Un brouillon ne propose pas de retrait.
+        TestBed.resetTestingModule();
+        const autre = await creer(vue(rtAvec));
+        expect(autre.el.querySelector('button[data-retirer]')).toBeNull();
+      });
+
+      it('retire après le dialogue, montre l’historique et met le focus sur « Publier »', async () => {
+        const { fixture, el } = await creer(vue(publie));
+        await convocationsNonEnvoyees(fixture);
+        confirmer({ version: 4, motif });
+        const notification = vi.spyOn(TestBed.inject(MatSnackBar), 'open');
+        const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+        bouton(el, retirerRt).click();
+
+        const req = http.expectOne({ method: 'POST', url: '/api/plannings/50/retrait' });
+        expect(req.request.body).toEqual({ version: 4, motif });
+        req.flush(retire);
+        await rafraichir(fixture);
+        http.expectOne('/api/plannings/retraits?filiereId=2').flush(retraitsRt);
+        await rafraichir(fixture);
+
+        const message = 'Publication du planning de RT retirée : il est de nouveau un brouillon.';
+        expect(notification.mock.calls[0][0]).toBe(message);
+        expect(annonce).toHaveBeenCalledWith(message);
+        expect(focalise().getAttribute('data-publier')).toBe('2');
+        expect(el.querySelector('button[data-retirer]')).toBeNull();
+        expect(texte(el.querySelector('[data-retraits="2"]')!)).toContain(
+          'Motif (interne) : ' + motif,
+        );
+      });
+
+      it('affiche un refus et rend le focus à « Retirer la publication »', async () => {
+        const { fixture, el } = await creer(vue(publie));
+        await convocationsNonEnvoyees(fixture);
+        confirmer({ version: 4, motif });
+        bouton(el, retirerRt).click();
+        const refus =
+          "L'envoi des convocations de RT est en cours : attendez qu'il se termine pour retirer la publication.";
+        http
+          .expectOne({ method: 'POST', url: '/api/plannings/50/retrait' })
+          .flush({ detail: refus }, { status: 409, statusText: 'Conflict' });
+        await rafraichir(fixture);
+        expect(texte(el.querySelector('section.bloc [role=alert]')!)).toBe(
+          `Retrait refusé. ${refus}`,
+        );
+        expect(focalise().getAttribute('data-retirer')).toBe('2');
+      });
     });
   });
 

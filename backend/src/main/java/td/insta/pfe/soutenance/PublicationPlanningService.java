@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -29,15 +30,16 @@ import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
  * Publication du planning des soutenances d'une filière (US-45, BF-20, H-26) : le responsable de la
- * filière ou l'administrateur rend définitif le brouillon. Le serveur reprend d'abord chaque
+ * filière ou l'administrateur publie le brouillon. Le serveur reprend d'abord chaque
  * contrôle avec les données du moment ; une seule contrainte dure violée empêche de publier, et
  * chaque problème est donné avec sa raison et ce que l'utilisateur peut faire. Les soutenances non
  * placées n'empêchent pas la publication, mais l'utilisateur doit les avoir vues et confirmées.
  *
  * <p>La publication prend le verrou des calculs, comme un ajustement, et celui de la publication
  * ({@link VerrouPublication}) : ni un autre ajustement, ni une période, une disponibilité, une salle
- * ou le sujet d'un groupe ne peuvent changer pendant qu'elle se fait. Les convocations par e-mail
- * viendront avec l'US-78.
+ * ou le sujet d'un groupe ne peuvent changer pendant qu'elle se fait. Les convocations partent
+ * ensuite par un bouton à part (US-78). Seul un retrait (US-79) remet le planning au brouillon ; pendant
+ * l'envoi de son avis, la publication attend.
  */
 @Service
 @Transactional
@@ -52,14 +54,19 @@ public class PublicationPlanningService {
     private final JuresAutorisesService juresAutorises;
     private final VerificateurContraintes verificateur;
     private final VerrouPublication verrou;
+    private final EnvoisFiliere envoisFiliere;
+    private final EnvoiConvocationsRepository envois;
 
     PublicationPlanningService(AjustementsPlanning ajustements, PlanningService planningService,
-            JuresAutorisesService juresAutorises, VerificateurContraintes verificateur, VerrouPublication verrou) {
+            JuresAutorisesService juresAutorises, VerificateurContraintes verificateur, VerrouPublication verrou,
+            EnvoisFiliere envoisFiliere, EnvoiConvocationsRepository envois) {
         this.ajustements = ajustements;
         this.planningService = planningService;
         this.juresAutorises = juresAutorises;
         this.verificateur = verificateur;
         this.verrou = verrou;
+        this.envoisFiliere = envoisFiliere;
+        this.envois = envois;
     }
 
     /** Ce que la publication trouverait maintenant : blocages, avertissements et non placées. */
@@ -87,6 +94,8 @@ public class PublicationPlanningService {
             }
             ajustements.verifierModifiable(ctx, demande.version());
             String code = ctx.filiere().getCode();
+            envoisFiliere.refuserPendantAvisDeRetrait(ctx.filiere().getId(), ctx.annee().getId(), code,
+                    "pour publier à nouveau");
             if (planning.getSoutenances().isEmpty()) {
                 throw conflit("Le planning de " + code + " ne compte aucune soutenance placée : il n'y a rien "
                         + "à publier.");
@@ -217,6 +226,25 @@ public class PublicationPlanningService {
                 .toList();
     }
 
+    /**
+     * US-79 : des avis de retrait d'une publication précédente en échec ou restés à envoyer. Ils ne
+     * bloquent pas, mais après cette publication ils ne se reprendront plus.
+     */
+    private Optional<String> avisDeRetraitManquants(Contexte ctx) {
+        long manquants = envois.findByFiliereIdAndAnneeIdAndNatureOrderByPublicationDuDesc(ctx.filiere().getId(),
+                ctx.annee().getId(), NatureEnvoi.RETRAIT).stream().limit(1).flatMap(e -> e.getConvocations().stream())
+                .filter(c -> c.getStatut() == StatutConvocation.ECHEC || c.getStatut() == StatutConvocation.A_ENVOYER)
+                .count();
+        if (manquants == 0) {
+            return Optional.empty();
+        }
+        return Optional.of((manquants == 1 ? "1 avis de retrait n'a pas été accepté"
+                : manquants + " avis de retrait n'ont pas été acceptés") + " par le serveur de messagerie (échec ou "
+                + "envoi interrompu). Après cette publication, ils ne se reprendront plus : une personne qui ne "
+                + "siège plus n'apprendrait l'annulation que par sa notification. Reprenez l'envoi de l'avis avant "
+                + "de publier, ou prévenez-la autrement.");
+    }
+
     private List<String> avertissements(Contexte ctx, List<BlocagePublication> blocages) {
         List<String> avertissements = new ArrayList<>();
         Planning planning = ctx.planning();
@@ -226,6 +254,7 @@ public class PublicationPlanningService {
             avertissements.add("La liste des jurés autorisés de " + ctx.filiere().getCode() + " a changé depuis la "
                     + "génération, mais aucun membre d'un jury n'en est sorti.");
         }
+        avisDeRetraitManquants(ctx).ifPresent(avertissements::add);
         if (!planning.getNonPlacees().isEmpty()) {
             avertissements.add("Les constats des soutenances non placées datent de la génération : « Placer à la "
                     + "main » cherche une place avec les données d'aujourd'hui.");

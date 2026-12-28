@@ -94,6 +94,8 @@ public class PlanningService {
     private final VerrouPlanning verrou;
     private final JuresAutorisesService juresAutorises;
     private final DiagnosticNonPlacees diagnostic;
+    private final EnvoisFiliere envoisFiliere;
+    private final RetraitPublicationRepository retraitsPublication;
     private final TransactionTemplate transaction;
 
     public PlanningService(PlanningRepository plannings, SoutenanceRepository soutenances,
@@ -101,8 +103,8 @@ public class PlanningService {
             DisponibiliteRepository disponibilites, ProjetRepository projets, UtilisateurRepository utilisateurs,
             AnneeUniversitaireRepository annees, PerimetreFilieres perimetre, AlgorithmeGlouton glouton,
             SolveurTimefold timefold, SpecialiteRepository specialites, VerrouPlanning verrou,
-            JuresAutorisesService juresAutorises, DiagnosticNonPlacees diagnostic,
-            PlatformTransactionManager transactions) {
+            JuresAutorisesService juresAutorises, DiagnosticNonPlacees diagnostic, EnvoisFiliere envoisFiliere,
+            RetraitPublicationRepository retraitsPublication, PlatformTransactionManager transactions) {
         this.plannings = plannings;
         this.soutenances = soutenances;
         this.periodes = periodes;
@@ -119,6 +121,8 @@ public class PlanningService {
         this.verrou = verrou;
         this.juresAutorises = juresAutorises;
         this.diagnostic = diagnostic;
+        this.envoisFiliere = envoisFiliere;
+        this.retraitsPublication = retraitsPublication;
         this.transaction = new TransactionTemplate(transactions);
     }
 
@@ -182,6 +186,8 @@ public class PlanningService {
     private Preparation preparer(Long utilisateurId, Long filiereId, DemandePlanning demande) {
         AnneeUniversitaire annee = anneeActive();
         Filiere filiere = perimetre.filiere(utilisateurId, filiereId);
+        envoisFiliere.refuserPendantAvisDeRetrait(filiere.getId(), annee.getId(), filiere.getCode(),
+                "pour générer à nouveau");
         List<Creneau> creneauxFiliere = creneauxDe(filiere, annee);
         if (creneauxFiliere.isEmpty()) {
             throw conflit("Définissez d'abord la période des soutenances de " + filiere.getCode()
@@ -200,7 +206,8 @@ public class PlanningService {
                         + " (bouton « Jurés autorisés ») : la génération en a besoin."));
         Optional<Planning> existant = plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId());
         if (existant.filter(Planning::estPublie).isPresent()) {
-            throw conflit("Le planning de " + filiere.getCode() + " est publié : il ne se génère plus à nouveau.");
+            throw conflit("Le planning de " + filiere.getCode() + " est publié : il ne se génère plus à nouveau. "
+                    + "Pour corriger un imprévu, retirez d'abord sa publication.");
         }
         if (!demande.remplacer() && existant.isPresent()) {
             throw dejaUnPlanning(filiere, existant.get());
@@ -230,7 +237,13 @@ public class PlanningService {
         }
         Utilisateur auteur = utilisateurs.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        envoisFiliere.refuserPendantAvisDeRetrait(filiere.getId(), annee.getId(), filiere.getCode(),
+                "pour générer à nouveau");
         plannings.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId()).ifPresent(existant -> {
+            if (existant.estPublie()) {
+                throw conflit("Le planning de " + filiere.getCode() + " a été publié pendant le calcul : il ne se "
+                        + "génère plus à nouveau.");
+            }
             if (!demande.remplacer()) {
                 throw dejaUnPlanning(filiere, existant);
             }
@@ -379,7 +392,8 @@ public class PlanningService {
                 p.getId(), p.getVersion(), ajustements.size(), nombreDeplacements, nombrePlacements, dernier,
                 creneauxFiliere.stream().map(CreneauVue::de).toList(),
                 sallesDe(p).stream().map(sa -> new SalleVue(sa.getId(), sa.getNom())).toList(), horsListe,
-                p.estPublie() ? new PublicationVue(PlanningDtos.nom(p.getPubliePar()), p.getPublieLe()) : null);
+                p.estPublie() ? new PublicationVue(PlanningDtos.nom(p.getPubliePar()), p.getPublieLe()) : null,
+                (int) retraitsPublication.countByFiliereIdAndAnneeId(p.getFiliere().getId(), p.getAnnee().getId()));
     }
 
     private static Set<Long> projets(List<AjustementSoutenance> ajustements, AjustementSoutenance.Type... types) {

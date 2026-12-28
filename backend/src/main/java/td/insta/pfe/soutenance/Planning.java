@@ -108,14 +108,25 @@ public class Planning {
     }
 
     /**
-     * Rend le planning définitif (US-45) : chaque soutenance placée passe à l'état PLANIFIEE ; les
-     * soutenances non placées restent non planifiées.
+     * Publie le planning (US-45) : chaque soutenance placée passe à l'état PLANIFIEE ; les
+     * soutenances non placées restent non planifiées. Seul un retrait (US-79) le remet au brouillon.
      */
     void publier(Utilisateur auteur) {
         // À la microseconde, comme en base : l'envoi des convocations recopie cette date (US-78).
         this.publieLe = Instant.now().truncatedTo(ChronoUnit.MICROS);
         this.publiePar = auteur;
         soutenances.forEach(Soutenance::planifier);
+    }
+
+    /**
+     * Retire la publication (US-79) : le planning redevient un brouillon, avec ses soutenances, leurs
+     * places, leurs jurys et ses ajustements. La date et l'auteur de la publication retirée sont
+     * gardés dans {@link RetraitPublication}, à créer avant.
+     */
+    void retirerPublication() {
+        this.publieLe = null;
+        this.publiePar = null;
+        soutenances.forEach(Soutenance::remettreEnBrouillon);
     }
 
     public boolean estPublie() {
