@@ -61,8 +61,8 @@ conteneurs `backend` et `frontend`), puis, depuis la racine du dépôt :
 docs/mesures/mesurer.sh /tmp/essai.csv 6     # essai court de 6 mesures, à regarder d'abord
 docs/mesures/mesurer.sh                        # mesure complète, environ 55 min
 python3 docs/mesures/graphiques.py             # tableau.md et les deux SVG
-for f in graphique-gain:860 graphique-penalites:940; do   # nom:largeur du SVG
-  google-chrome --headless --hide-scrollbars --window-size=${f#*:},520 --force-device-scale-factor=2 \
+for f in graphique-gain:600 graphique-penalites:656; do   # nom:hauteur du SVG (largeur 720)
+  google-chrome --headless --hide-scrollbars --window-size=720,${f#*:} --force-device-scale-factor=2 \
     --screenshot="docs/mesures/${f%%:*}.png" "file://$PWD/docs/mesures/${f%%:*}.svg"
 done
 ```

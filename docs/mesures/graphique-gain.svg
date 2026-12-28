@@ -1,88 +1,90 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="860" height="520" viewBox="0 0 860 520" font-family="DejaVu Sans, Arial, sans-serif">
-<rect width="860" height="520" fill="white"/>
-<text x="90.0" y="30.0" font-size="17" text-anchor="start" font-weight="bold">Gain de Timefold sur le glouton (pénalité totale)</text>
-<text x="90.0" y="52.0" font-size="13" text-anchor="start">Médiane et étendue (minimum – maximum) de 15 exécutions par taille : 5 jeux fictifs × 3 graines</text>
-<line x1="90" x2="660" y1="440.0" y2="440.0" stroke="black" stroke-width="1"/>
-<text x="80.0" y="444.0" font-size="12" text-anchor="end">0 %</text>
-<line x1="90" x2="660" y1="378.3" y2="378.3" stroke="#d0d0d0" stroke-width="1"/>
-<text x="80.0" y="382.3" font-size="12" text-anchor="end">5 %</text>
-<line x1="90" x2="660" y1="316.7" y2="316.7" stroke="#d0d0d0" stroke-width="1"/>
-<text x="80.0" y="320.7" font-size="12" text-anchor="end">10 %</text>
-<line x1="90" x2="660" y1="255.0" y2="255.0" stroke="#d0d0d0" stroke-width="1"/>
-<text x="80.0" y="259.0" font-size="12" text-anchor="end">15 %</text>
-<line x1="90" x2="660" y1="193.3" y2="193.3" stroke="#d0d0d0" stroke-width="1"/>
-<text x="80.0" y="197.3" font-size="12" text-anchor="end">20 %</text>
-<line x1="90" x2="660" y1="131.7" y2="131.7" stroke="#d0d0d0" stroke-width="1"/>
-<text x="80.0" y="135.7" font-size="12" text-anchor="end">25 %</text>
-<line x1="90" x2="660" y1="70.0" y2="70.0" stroke="#d0d0d0" stroke-width="1"/>
-<text x="80.0" y="74.0" font-size="12" text-anchor="end">30 %</text>
-<text x="161.2" y="464.0" font-size="13" text-anchor="middle">5 s</text>
-<text x="303.8" y="464.0" font-size="13" text-anchor="middle">10 s</text>
-<text x="446.2" y="464.0" font-size="13" text-anchor="middle">25 s</text>
-<text x="588.8" y="464.0" font-size="13" text-anchor="middle">production</text>
-<text x="588.8" y="482.0" font-size="11" text-anchor="middle">(25 s glouton compris,</text>
-<text x="588.8" y="496.0" font-size="11" text-anchor="middle">arrêt à 10 s sans amélioration)</text>
-<text x="303.8" y="482.0" font-size="11" text-anchor="middle">limite du solveur seul</text>
-<text x="24.0" y="255.0" font-size="13" text-anchor="middle" transform="rotate(-90 24 255.0)">Gain en % de la pénalité du glouton</text>
-<polyline points="145.2,245.2 287.8,207.2 430.2,167.9" fill="none" stroke="black" stroke-width="1.5" />
-<line x1="145.2" x2="145.2" y1="276.9" y2="189.7" stroke="black" stroke-width="1.2"/>
-<line x1="140.2" x2="150.2" y1="276.9" y2="276.9" stroke="black" stroke-width="1.2"/>
-<line x1="140.2" x2="150.2" y1="189.7" y2="189.7" stroke="black" stroke-width="1.2"/>
-<circle cx="145.2" cy="245.2" r="6" fill="black" stroke="black" stroke-width="1.5"/>
-<line x1="287.8" x2="287.8" y1="242.3" y2="155.4" stroke="black" stroke-width="1.2"/>
-<line x1="282.8" x2="292.8" y1="242.3" y2="242.3" stroke="black" stroke-width="1.2"/>
-<line x1="282.8" x2="292.8" y1="155.4" y2="155.4" stroke="black" stroke-width="1.2"/>
-<circle cx="287.8" cy="207.2" r="6" fill="black" stroke="black" stroke-width="1.5"/>
-<line x1="430.2" x2="430.2" y1="202.4" y2="118.7" stroke="black" stroke-width="1.2"/>
-<line x1="425.2" x2="435.2" y1="202.4" y2="202.4" stroke="black" stroke-width="1.2"/>
-<line x1="425.2" x2="435.2" y1="118.7" y2="118.7" stroke="black" stroke-width="1.2"/>
-<circle cx="430.2" cy="167.9" r="6" fill="black" stroke="black" stroke-width="1.5"/>
-<line x1="572.8" x2="572.8" y1="200.6" y2="118.7" stroke="black" stroke-width="1.2"/>
-<line x1="567.8" x2="577.8" y1="200.6" y2="200.6" stroke="black" stroke-width="1.2"/>
-<line x1="567.8" x2="577.8" y1="118.7" y2="118.7" stroke="black" stroke-width="1.2"/>
-<circle cx="572.8" cy="167.9" r="6" fill="black" stroke="black" stroke-width="1.5"/>
-<polyline points="161.2,396.5 303.8,380.6 446.2,351.7" fill="none" stroke="black" stroke-width="1.5"  stroke-dasharray="6 4"/>
-<line x1="161.2" x2="161.2" y1="402.1" y2="339.4" stroke="black" stroke-width="1.2"/>
-<line x1="156.2" x2="166.2" y1="402.1" y2="402.1" stroke="black" stroke-width="1.2"/>
-<line x1="156.2" x2="166.2" y1="339.4" y2="339.4" stroke="black" stroke-width="1.2"/>
-<rect x="155.8" y="391.0" width="11" height="11" fill="white" stroke="black" stroke-width="1.5"/>
-<line x1="303.8" x2="303.8" y1="387.8" y2="312.4" stroke="black" stroke-width="1.2"/>
-<line x1="298.8" x2="308.8" y1="387.8" y2="387.8" stroke="black" stroke-width="1.2"/>
-<line x1="298.8" x2="308.8" y1="312.4" y2="312.4" stroke="black" stroke-width="1.2"/>
-<rect x="298.2" y="375.1" width="11" height="11" fill="white" stroke="black" stroke-width="1.5"/>
-<line x1="446.2" x2="446.2" y1="361.5" y2="283.1" stroke="black" stroke-width="1.2"/>
-<line x1="441.2" x2="451.2" y1="361.5" y2="361.5" stroke="black" stroke-width="1.2"/>
-<line x1="441.2" x2="451.2" y1="283.1" y2="283.1" stroke="black" stroke-width="1.2"/>
-<rect x="440.8" y="346.2" width="11" height="11" fill="white" stroke="black" stroke-width="1.5"/>
-<line x1="588.8" x2="588.8" y1="361.5" y2="283.1" stroke="black" stroke-width="1.2"/>
-<line x1="583.8" x2="593.8" y1="361.5" y2="361.5" stroke="black" stroke-width="1.2"/>
-<line x1="583.8" x2="593.8" y1="283.1" y2="283.1" stroke="black" stroke-width="1.2"/>
-<rect x="583.2" y="345.4" width="11" height="11" fill="white" stroke="black" stroke-width="1.5"/>
-<polyline points="177.2,424.9 319.8,419.5 462.2,408.8" fill="none" stroke="black" stroke-width="1.5"  stroke-dasharray="2 3"/>
-<line x1="177.2" x2="177.2" y1="432.3" y2="419.1" stroke="black" stroke-width="1.2"/>
-<line x1="172.2" x2="182.2" y1="432.3" y2="432.3" stroke="black" stroke-width="1.2"/>
-<line x1="172.2" x2="182.2" y1="419.1" y2="419.1" stroke="black" stroke-width="1.2"/>
-<polygon points="177.2,417.9 170.2,430.4 184.2,430.4" fill="#808080" stroke="black" stroke-width="1.5"/>
-<line x1="319.8" x2="319.8" y1="429.0" y2="409.5" stroke="black" stroke-width="1.2"/>
-<line x1="314.8" x2="324.8" y1="429.0" y2="429.0" stroke="black" stroke-width="1.2"/>
-<line x1="314.8" x2="324.8" y1="409.5" y2="409.5" stroke="black" stroke-width="1.2"/>
-<polygon points="319.8,412.5 312.8,425.0 326.8,425.0" fill="#808080" stroke="black" stroke-width="1.5"/>
-<line x1="462.2" x2="462.2" y1="421.9" y2="398.6" stroke="black" stroke-width="1.2"/>
-<line x1="457.2" x2="467.2" y1="421.9" y2="421.9" stroke="black" stroke-width="1.2"/>
-<line x1="457.2" x2="467.2" y1="398.6" y2="398.6" stroke="black" stroke-width="1.2"/>
-<polygon points="462.2,401.8 455.2,414.3 469.2,414.3" fill="#808080" stroke="black" stroke-width="1.5"/>
-<line x1="604.8" x2="604.8" y1="421.9" y2="398.6" stroke="black" stroke-width="1.2"/>
-<line x1="599.8" x2="609.8" y1="421.9" y2="421.9" stroke="black" stroke-width="1.2"/>
-<line x1="599.8" x2="609.8" y1="398.6" y2="398.6" stroke="black" stroke-width="1.2"/>
-<polygon points="604.8,401.8 597.8,414.3 611.8,414.3" fill="#808080" stroke="black" stroke-width="1.5"/>
-<text x="690.0" y="80.0" font-size="13" text-anchor="start" font-weight="bold">Taille</text>
-<line x1="690" x2="726" y1="108" y2="108" stroke="black" stroke-width="1.5" />
-<circle cx="708.0" cy="108.0" r="6" fill="black" stroke="black" stroke-width="1.5"/>
-<text x="736.0" y="112.0" font-size="13" text-anchor="start">20 soutenances</text>
-<line x1="690" x2="726" y1="136" y2="136" stroke="black" stroke-width="1.5"  stroke-dasharray="6 4"/>
-<rect x="702.5" y="130.5" width="11" height="11" fill="white" stroke="black" stroke-width="1.5"/>
-<text x="736.0" y="140.0" font-size="13" text-anchor="start">50 soutenances</text>
-<line x1="690" x2="726" y1="164" y2="164" stroke="black" stroke-width="1.5"  stroke-dasharray="2 3"/>
-<polygon points="708.0,157.0 701.0,169.5 715.0,169.5" fill="#808080" stroke="black" stroke-width="1.5"/>
-<text x="736.0" y="168.0" font-size="13" text-anchor="start">100 soutenances</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="600" viewBox="0 0 720 600" font-family="DejaVu Sans, Arial, sans-serif">
+<rect width="720" height="600" fill="white"/>
+<text x="20.0" y="28.0" font-size="18" text-anchor="start" font-weight="bold">Gain de Timefold sur le glouton (pénalité totale)</text>
+<text x="20.0" y="50.0" font-size="13" text-anchor="start">Médiane et étendue (minimum – maximum) de 15 exécutions par taille :</text>
+<text x="20.0" y="68.0" font-size="13" text-anchor="start">5 jeux fictifs × 3 graines</text>
+<line x1="80" x2="700" y1="450.0" y2="450.0" stroke="black" stroke-width="1"/>
+<text x="72.0" y="455.0" font-size="13" text-anchor="end">0 %</text>
+<line x1="80" x2="700" y1="390.3" y2="390.3" stroke="#d0d0d0" stroke-width="1"/>
+<text x="72.0" y="395.3" font-size="13" text-anchor="end">5 %</text>
+<line x1="80" x2="700" y1="330.7" y2="330.7" stroke="#d0d0d0" stroke-width="1"/>
+<text x="72.0" y="335.7" font-size="13" text-anchor="end">10 %</text>
+<line x1="80" x2="700" y1="271.0" y2="271.0" stroke="#d0d0d0" stroke-width="1"/>
+<text x="72.0" y="276.0" font-size="13" text-anchor="end">15 %</text>
+<line x1="80" x2="700" y1="211.3" y2="211.3" stroke="#d0d0d0" stroke-width="1"/>
+<text x="72.0" y="216.3" font-size="13" text-anchor="end">20 %</text>
+<line x1="80" x2="700" y1="151.7" y2="151.7" stroke="#d0d0d0" stroke-width="1"/>
+<text x="72.0" y="156.7" font-size="13" text-anchor="end">25 %</text>
+<line x1="80" x2="700" y1="92.0" y2="92.0" stroke="#d0d0d0" stroke-width="1"/>
+<text x="72.0" y="97.0" font-size="13" text-anchor="end">30 %</text>
+<text x="157.5" y="474.0" font-size="14" text-anchor="middle">5 s</text>
+<text x="312.5" y="474.0" font-size="14" text-anchor="middle">10 s</text>
+<text x="467.5" y="474.0" font-size="14" text-anchor="middle">25 s</text>
+<text x="622.5" y="474.0" font-size="14" text-anchor="middle">production</text>
+<text x="622.5" y="494.0" font-size="12" text-anchor="middle">25 s glouton compris,</text>
+<text x="622.5" y="510.0" font-size="12" text-anchor="middle">arrêt à 10 s sans</text>
+<text x="622.5" y="526.0" font-size="12" text-anchor="middle">amélioration</text>
+<text x="312.5" y="494.0" font-size="12" text-anchor="middle">limite du solveur seul</text>
+<text x="22.0" y="271.0" font-size="14" text-anchor="middle" transform="rotate(-90 22 271.0)">Gain en % de la pénalité du glouton</text>
+<polyline points="141.5,261.5 296.5,224.8 451.5,186.7" fill="none" stroke="black" stroke-width="1.5" />
+<line x1="141.5" x2="141.5" y1="292.2" y2="207.9" stroke="black" stroke-width="1.2"/>
+<line x1="136.5" x2="146.5" y1="292.2" y2="292.2" stroke="black" stroke-width="1.2"/>
+<line x1="136.5" x2="146.5" y1="207.9" y2="207.9" stroke="black" stroke-width="1.2"/>
+<circle cx="141.5" cy="261.5" r="6" fill="black" stroke="black" stroke-width="1.5"/>
+<line x1="296.5" x2="296.5" y1="258.7" y2="174.6" stroke="black" stroke-width="1.2"/>
+<line x1="291.5" x2="301.5" y1="258.7" y2="258.7" stroke="black" stroke-width="1.2"/>
+<line x1="291.5" x2="301.5" y1="174.6" y2="174.6" stroke="black" stroke-width="1.2"/>
+<circle cx="296.5" cy="224.8" r="6" fill="black" stroke="black" stroke-width="1.5"/>
+<line x1="451.5" x2="451.5" y1="220.1" y2="139.1" stroke="black" stroke-width="1.2"/>
+<line x1="446.5" x2="456.5" y1="220.1" y2="220.1" stroke="black" stroke-width="1.2"/>
+<line x1="446.5" x2="456.5" y1="139.1" y2="139.1" stroke="black" stroke-width="1.2"/>
+<circle cx="451.5" cy="186.7" r="6" fill="black" stroke="black" stroke-width="1.5"/>
+<line x1="606.5" x2="606.5" y1="218.4" y2="139.1" stroke="black" stroke-width="1.2"/>
+<line x1="601.5" x2="611.5" y1="218.4" y2="218.4" stroke="black" stroke-width="1.2"/>
+<line x1="601.5" x2="611.5" y1="139.1" y2="139.1" stroke="black" stroke-width="1.2"/>
+<circle cx="606.5" cy="186.7" r="6" fill="black" stroke="black" stroke-width="1.5"/>
+<polyline points="157.5,407.9 312.5,392.5 467.5,364.6" fill="none" stroke="black" stroke-width="1.5"  stroke-dasharray="6 4"/>
+<line x1="157.5" x2="157.5" y1="413.3" y2="352.6" stroke="black" stroke-width="1.2"/>
+<line x1="152.5" x2="162.5" y1="413.3" y2="413.3" stroke="black" stroke-width="1.2"/>
+<line x1="152.5" x2="162.5" y1="352.6" y2="352.6" stroke="black" stroke-width="1.2"/>
+<rect x="152.0" y="402.4" width="11" height="11" fill="white" stroke="black" stroke-width="1.5"/>
+<line x1="312.5" x2="312.5" y1="399.5" y2="326.6" stroke="black" stroke-width="1.2"/>
+<line x1="307.5" x2="317.5" y1="399.5" y2="399.5" stroke="black" stroke-width="1.2"/>
+<line x1="307.5" x2="317.5" y1="326.6" y2="326.6" stroke="black" stroke-width="1.2"/>
+<rect x="307.0" y="387.0" width="11" height="11" fill="white" stroke="black" stroke-width="1.5"/>
+<line x1="467.5" x2="467.5" y1="374.1" y2="298.2" stroke="black" stroke-width="1.2"/>
+<line x1="462.5" x2="472.5" y1="374.1" y2="374.1" stroke="black" stroke-width="1.2"/>
+<line x1="462.5" x2="472.5" y1="298.2" y2="298.2" stroke="black" stroke-width="1.2"/>
+<rect x="462.0" y="359.1" width="11" height="11" fill="white" stroke="black" stroke-width="1.5"/>
+<line x1="622.5" x2="622.5" y1="374.1" y2="298.2" stroke="black" stroke-width="1.2"/>
+<line x1="617.5" x2="627.5" y1="374.1" y2="374.1" stroke="black" stroke-width="1.2"/>
+<line x1="617.5" x2="627.5" y1="298.2" y2="298.2" stroke="black" stroke-width="1.2"/>
+<rect x="617.0" y="358.3" width="11" height="11" fill="white" stroke="black" stroke-width="1.5"/>
+<polyline points="173.5,435.4 328.5,430.2 483.5,419.9" fill="none" stroke="black" stroke-width="1.5"  stroke-dasharray="2 3"/>
+<line x1="173.5" x2="173.5" y1="442.6" y2="429.8" stroke="black" stroke-width="1.2"/>
+<line x1="168.5" x2="178.5" y1="442.6" y2="442.6" stroke="black" stroke-width="1.2"/>
+<line x1="168.5" x2="178.5" y1="429.8" y2="429.8" stroke="black" stroke-width="1.2"/>
+<polygon points="173.5,428.4 166.5,440.9 180.5,440.9" fill="#808080" stroke="black" stroke-width="1.5"/>
+<line x1="328.5" x2="328.5" y1="439.4" y2="420.5" stroke="black" stroke-width="1.2"/>
+<line x1="323.5" x2="333.5" y1="439.4" y2="439.4" stroke="black" stroke-width="1.2"/>
+<line x1="323.5" x2="333.5" y1="420.5" y2="420.5" stroke="black" stroke-width="1.2"/>
+<polygon points="328.5,423.2 321.5,435.7 335.5,435.7" fill="#808080" stroke="black" stroke-width="1.5"/>
+<line x1="483.5" x2="483.5" y1="432.5" y2="410.0" stroke="black" stroke-width="1.2"/>
+<line x1="478.5" x2="488.5" y1="432.5" y2="432.5" stroke="black" stroke-width="1.2"/>
+<line x1="478.5" x2="488.5" y1="410.0" y2="410.0" stroke="black" stroke-width="1.2"/>
+<polygon points="483.5,412.9 476.5,425.4 490.5,425.4" fill="#808080" stroke="black" stroke-width="1.5"/>
+<line x1="638.5" x2="638.5" y1="432.5" y2="410.0" stroke="black" stroke-width="1.2"/>
+<line x1="633.5" x2="643.5" y1="432.5" y2="432.5" stroke="black" stroke-width="1.2"/>
+<line x1="633.5" x2="643.5" y1="410.0" y2="410.0" stroke="black" stroke-width="1.2"/>
+<polygon points="638.5,412.9 631.5,425.4 645.5,425.4" fill="#808080" stroke="black" stroke-width="1.5"/>
+<text x="20.0" y="575.0" font-size="14" text-anchor="start" font-weight="bold">Taille :</text>
+<line x1="100" x2="136" y1="570" y2="570" stroke="black" stroke-width="1.5" />
+<circle cx="118.0" cy="570.0" r="6" fill="black" stroke="black" stroke-width="1.5"/>
+<text x="146.0" y="575.0" font-size="14" text-anchor="start">20 soutenances</text>
+<line x1="305" x2="341" y1="570" y2="570" stroke="black" stroke-width="1.5"  stroke-dasharray="6 4"/>
+<rect x="317.5" y="564.5" width="11" height="11" fill="white" stroke="black" stroke-width="1.5"/>
+<text x="351.0" y="575.0" font-size="14" text-anchor="start">50 soutenances</text>
+<line x1="510" x2="546" y1="570" y2="570" stroke="black" stroke-width="1.5"  stroke-dasharray="2 3"/>
+<polygon points="528.0,563.0 521.0,575.5 535.0,575.5" fill="#808080" stroke="black" stroke-width="1.5"/>
+<text x="556.0" y="575.0" font-size="14" text-anchor="start">100 soutenances</text>
 </svg>
