@@ -62,6 +62,11 @@
   gap: 8px 16px;
   margin-bottom: 12px;
 
+  // Bloc et non en ligne : ::first-letter ne s'applique pas à un élément en ligne (« Lundi », comme l'e-mail).
+  .jour {
+    display: block;
+  }
+
   .jour::first-letter {
     text-transform: uppercase;
   }
