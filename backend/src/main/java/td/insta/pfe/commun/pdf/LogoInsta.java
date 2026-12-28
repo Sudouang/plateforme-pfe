@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Le logo de l'INSTA des documents à afficher (US-46) : une copie réduite (400 × 400 px) du logo
- * transparent fourni par l'INSTA. S'il manque ou ne se lit pas, le document est produit sans logo.
+ * transparent de l'INSTA. S'il manque ou ne se lit pas, le document est produit sans logo.
  */
 @Component
 public class LogoInsta {

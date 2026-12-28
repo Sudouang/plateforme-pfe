@@ -532,7 +532,6 @@ export class Planning implements OnInit {
     });
   }
 
-  /** Ouvre la vérification avant publication (US-45). */
   /** « 1 soutenance non placée ne figure pas dans le PDF. » (US-46) */
   protected horsPdf(n: number): string {
     return n > 1
@@ -561,6 +560,7 @@ export class Planning implements OnInit {
     });
   }
 
+  /** Ouvre la vérification avant publication (US-45). */
   protected ouvrirPublication(f: PlanningFiliere): void {
     if (this.deplacement() !== null) {
       return;

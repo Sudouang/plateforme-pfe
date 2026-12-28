@@ -9,8 +9,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
 /**
- * Fichier retourné au navigateur, avec son nom (US-18 ; téléchargements des livrables, de l’affectation et du planning) ; deux fichiers sont égaux si leurs
- * octets le sont.
+ * Fichier retourné au navigateur, avec son nom (US-18 ; téléchargements des livrables, de
+ * l’affectation et du planning) ; deux fichiers sont égaux si leurs octets le sont.
  */
 public record Fichier(String nom, byte[] contenu) {
 
