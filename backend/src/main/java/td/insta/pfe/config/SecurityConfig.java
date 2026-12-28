@@ -100,7 +100,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/soutenances/periodes", "/api/soutenances/periodes/**")
                                 .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-41 : planning des soutenances, par filière ; US-75 : ses jurés autorisés ;
-                        // US-78 : envoi des convocations d'un planning publié.
+                        // US-78 : envoi des convocations d'un planning publié ; US-46 : son export en PDF.
                         .requestMatchers("/api/plannings", "/api/plannings/**")
                                 .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-48 : chacun consulte ses propres soutenances publiées (H-29) ; pas l'administrateur.

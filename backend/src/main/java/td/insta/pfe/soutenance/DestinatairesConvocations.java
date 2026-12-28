@@ -86,10 +86,8 @@ final class DestinatairesConvocations {
         for (Soutenance s : ordre) {
             Projet projet = s.getProjet();
             List<String> etudiants = etudiants(projet);
-            List<MembreJury> membres = s.getMembres().stream()
-                    .sorted(Comparator.comparing(MembreJury::getRole)).toList();
-            List<Membre> jury = membres.stream()
-                    .map(m -> new Membre(Place.de(m.getRole()).libelle, PlanningDtos.nom(m.getUtilisateur()))).toList();
+            List<MembreJury> membres = membres(s);
+            List<Membre> jury = jury(s);
             for (MembreJury m : membres) {
                 ajouter(personnes, lignes, m.getUtilisateur(), ligne(Place.de(m.getRole()), s, etudiants, jury));
             }
@@ -136,7 +134,18 @@ final class DestinatairesConvocations {
                 s.getProjet().getSujet().getTitre(), etudiants, jury);
     }
 
-    private static List<String> etudiants(Projet projet) {
+    /** Les membres du jury dans l'ordre des rôles : président, rapporteur, encadrant, examinateur. */
+    private static List<MembreJury> membres(Soutenance s) {
+        return s.getMembres().stream().sorted(Comparator.comparing(MembreJury::getRole)).toList();
+    }
+
+    /** Le jury tel que la convocation l'écrit ; repris par le PDF affiché (US-46). */
+    static List<Membre> jury(Soutenance s) {
+        return membres(s).stream()
+                .map(m -> new Membre(Place.de(m.getRole()).libelle, PlanningDtos.nom(m.getUtilisateur()))).toList();
+    }
+
+    static List<String> etudiants(Projet projet) {
         return projet.getGroupe().getMembres().stream().map(e -> PlanningDtos.nom(e.getEtudiant())).toList();
     }
 

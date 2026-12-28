@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import td.insta.pfe.affectation.AffectationDtos.DemandeAjustement;
 import td.insta.pfe.affectation.AffectationDtos.Filieres;
 import td.insta.pfe.affectation.AffectationDtos.ResultatAffectation;
-import td.insta.pfe.sujet.ExportSujetsService.Fichier;
+import td.insta.pfe.commun.Fichier;
 
 /** Affectation des sujets (US-23 à US-25) : responsables de filière et administrateur. */
 @RestController

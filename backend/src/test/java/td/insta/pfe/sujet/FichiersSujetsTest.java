@@ -48,6 +48,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.jayway.jsonpath.JsonPath;
 
 import td.insta.pfe.annee.AnneeDtos.DemandeAnnee;
+import td.insta.pfe.commun.Fichier;
 import td.insta.pfe.annee.AnneeService;
 import td.insta.pfe.structure.Departement;
 import td.insta.pfe.structure.DepartementRepository;
@@ -171,7 +172,8 @@ class FichiersSujetsTest {
 
         String texte = texte(octets);
         assertThat(texte).contains("Catalogue des sujets de PFE", "2025-2026", "GL – Génie logiciel",
-                "1. Suivi des stocks", "Brahim Ousmane", "1 sujet validé");
+                "1. Suivi des stocks", "Brahim Ousmane", "1 sujet validé",
+                "Plateforme PFE – INSTA · catalogue des sujets 2025-2026 · page 1 sur 1");
         assertThat(texte).doesNotContain("covoiturage", "Messagerie", "Brouillon", "Reconnaissance");
     }
 
@@ -355,14 +357,14 @@ class FichiersSujetsTest {
 
     @Test
     void deuxFichiersSontEgauxSiLeursOctetsLeSont() {
-        ExportSujetsService.Fichier a = new ExportSujetsService.Fichier("a.pdf", new byte[] {1, 2, 3});
-        ExportSujetsService.Fichier memes = new ExportSujetsService.Fichier("a.pdf", new byte[] {1, 2, 3});
+        Fichier a = new Fichier("a.pdf", new byte[] {1, 2, 3});
+        Fichier memes = new Fichier("a.pdf", new byte[] {1, 2, 3});
         assertThat(a).isEqualTo(memes).hasSameHashCodeAs(memes)
-                .isNotEqualTo(new ExportSujetsService.Fichier("a.pdf", new byte[] {1, 2}))
-                .isNotEqualTo(new ExportSujetsService.Fichier("b.pdf", new byte[] {1, 2, 3}))
+                .isNotEqualTo(new Fichier("a.pdf", new byte[] {1, 2}))
+                .isNotEqualTo(new Fichier("b.pdf", new byte[] {1, 2, 3}))
                 .isNotEqualTo("a.pdf");
         assertThat(a).hasToString("Fichier[nom=a.pdf, 3 octets]");
-        assertThat(new ExportSujetsService.Fichier("vide", null)).hasToString("Fichier[nom=vide, 0 octets]");
+        assertThat(new Fichier("vide", null)).hasToString("Fichier[nom=vide, 0 octets]");
     }
 
     // ---------- Outils ----------
