@@ -145,7 +145,11 @@ public class RetraitPublicationService {
     /** Les retraits de la filière pour l'année active, même si le planning a été généré à nouveau depuis. */
     @Transactional(readOnly = true)
     public Retraits historique(Long utilisateurId, Long filiereId) {
-        Filiere filiere = perimetre.filiere(utilisateurId, filiereId);
+        return lireHistorique(perimetre.filiere(utilisateurId, filiereId));
+    }
+
+    /** L'historique, dans la transaction de l'appelant : la reprise de l'avis le renvoie aussi. */
+    private Retraits lireHistorique(Filiere filiere) {
         AnneeUniversitaire annee = annees.findByActiveTrue().orElse(null);
         if (annee == null) {
             return new Retraits(filiere.getId(), List.of());
@@ -197,7 +201,7 @@ public class RetraitPublicationService {
             notifier(filiere, avis, aReprendre);
             expediteur.lancerApresValidation(avis.getId());
             LOG.info("Reprise de l'avis de retrait {} : {} message(s).", avis.getId(), aReprendre.size());
-            return historique(utilisateurId, filiere.getId());
+            return lireHistorique(filiere);
         }));
     }
 

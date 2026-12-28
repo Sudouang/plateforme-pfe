@@ -150,9 +150,11 @@ describe('Retraits', () => {
   });
 
   it('relit l’historique quand la version du planning change', async () => {
-    const { fixture } = await creer(vue(retrait({})));
+    const { fixture, el } = await creer(vue(retrait({})));
     fixture.componentRef.setInput('cle', 7);
     fixture.detectChanges();
     http.expectOne(URL).flush(vue(retrait({}), retrait({}, { id: 5 })));
+    fixture.detectChanges();
+    expect(el.querySelectorAll('li[data-retrait]')).toHaveLength(2);
   });
 });
