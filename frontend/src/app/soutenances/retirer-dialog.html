@@ -41,6 +41,11 @@
           </p>
         }
 
+        <p class="aide" id="aide-motif">
+          Le motif est obligatoire, de {{ min }} à {{ max }} caractères. Il est lu seulement par le
+          responsable de la filière et l'administration, et ne figure dans aucun e-mail ni aucune
+          notification.
+        </p>
         <mat-form-field class="large" hideRequiredMarker>
           <mat-label>Motif du retrait (interne)</mat-label>
           <textarea
@@ -51,10 +56,6 @@
             required
             aria-describedby="aide-motif"
           ></textarea>
-          <mat-hint id="aide-motif"
-            >Lu seulement par le responsable de la filière et l'administration ; il ne figure dans
-            aucun e-mail ni aucune notification.</mat-hint
-          >
           <mat-hint align="end">{{ longueur().length }} / {{ max }}</mat-hint>
           <mat-error>Le motif doit compter au moins {{ min }} caractères.</mat-error>
         </mat-form-field>

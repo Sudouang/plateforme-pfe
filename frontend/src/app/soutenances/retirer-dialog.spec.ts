@@ -99,12 +99,11 @@ describe('RetirerDialog', () => {
     expect(texte(el)).toContain(
       'Compte désactivé depuis la convocation, non prévenu : Ali Mahamat.',
     );
-    expect(texte(el)).toContain(
-      'Lu seulement par le responsable de la filière et l’administration ; il ne figure dans aucun e-mail ni aucune notification.'.replace(
-        '’',
-        "'",
-      ),
+    expect(texte(el.querySelector('#aide-motif')!)).toBe(
+      'Le motif est obligatoire, de 10 à 500 caractères. Il est lu seulement par le responsable de ' +
+        "la filière et l'administration, et ne figure dans aucun e-mail ni aucune notification.",
     );
+    expect(el.querySelector('textarea')!.getAttribute('aria-describedby')).toContain('aide-motif');
     expect(boutons(el)).toEqual(['Annuler', 'edit Retirer la publication']);
     expect(el.querySelector('mat-dialog-actions button.annuler')).not.toBeNull();
   });
