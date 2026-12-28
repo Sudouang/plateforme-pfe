@@ -23,6 +23,12 @@ spring:
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:1025}
+    properties:
+      # US-78 : délais en millisecondes. Sans eux, un serveur SMTP muet bloquerait l'envoi sans fin ;
+      # avec eux, le message bloqué est noté en échec et les suivants partent.
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 15000
+      mail.smtp.writetimeout: 15000
   servlet:
     multipart:
       # Formulaires multipart : seulement les imports CSV (2 Mo au plus). Les livrables (20 Mo, US-27)

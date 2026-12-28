@@ -27,6 +27,7 @@ import { Confirmation } from '../commun/confirmation';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
 import { map } from 'rxjs';
+import { Convocations } from './convocations';
 import { DeplacerDialog, DonneesDeplacerDialog, NouvellePlace } from './deplacer-dialog';
 import { hhmm } from './disponibilites';
 import { DepotSoutenance, GrillePlanning } from './grille-planning';
@@ -191,6 +192,7 @@ export const LARGEUR_ETROITE = '(max-width: 599.98px)';
     GrillePlanning,
     EnTeteCarte,
     EtatVide,
+    Convocations,
   ],
   templateUrl: './planning.html',
   styleUrls: ['../admin/structure/structure.scss', './planning.scss'],

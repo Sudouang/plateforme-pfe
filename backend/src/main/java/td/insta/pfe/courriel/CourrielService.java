@@ -49,6 +49,14 @@ public class CourrielService {
     }
 
     public void envoyer(String destinataire, String sujet, String texte) {
+        tenter(destinataire, sujet, texte);
+    }
+
+    /**
+     * Envoie un e-mail important et dit si le serveur de messagerie l'a accepté (US-78). Accepté ne
+     * veut pas dire reçu. Un échec est journalisé avec l'objet du message, sans l'adresse.
+     */
+    public boolean tenter(String destinataire, String sujet, String texte) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(adresseExpediteur);
         message.setTo(destinataire);
@@ -56,8 +64,11 @@ public class CourrielService {
         message.setText(texte);
         try {
             expediteur.send(message);
+            return true;
         } catch (MailException e) {
-            LOG.error("Échec de l'envoi de l'e-mail « {} » : {}", sujet, e.getMessage());
+            // Le type de l'erreur seulement : le message d'une erreur SMTP peut citer l'adresse.
+            LOG.error("Échec de l'envoi de l'e-mail « {} » : {}", sujet, e.getClass().getSimpleName());
+            return false;
         }
     }
 }

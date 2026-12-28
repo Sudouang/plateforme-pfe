@@ -325,6 +325,37 @@ export interface DemandePlacement {
  * (US-44), changement de jury (US-76) et placement d'une soutenance non placée (US-77), puis sa
  * publication (US-45).
  */
+/** Qui serait convoqué maintenant, en nombre de personnes (US-78). */
+export interface ApercuConvocations {
+  jures: number;
+  etudiants: number;
+  externes: number;
+  avis: number;
+  /** Personnes au compte désactivé, qui ne recevront rien. */
+  nonConvoques: string[];
+}
+
+/** L'envoi de la publication en cours (US-78). « Acceptées » ne veut pas dire « reçues ». */
+export interface EnvoiConvocations {
+  auteur: string;
+  date: string;
+  enCours: boolean;
+  /** Des messages restent à envoyer alors que plus rien ne tourne (redémarrage du serveur). */
+  interrompu: boolean;
+  acceptees: number;
+  echecs: number;
+  aEnvoyer: number;
+  nonConvoques: number;
+  nomsNonConvoques: string[];
+}
+
+export interface EtatConvocations {
+  planningId: number;
+  version: number;
+  apercu: ApercuConvocations;
+  envoi: EnvoiConvocations | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlanningApi {
   private readonly http = inject(HttpClient);
@@ -443,6 +474,26 @@ export class PlanningApi {
     return this.http.post<PlanningFiliere>(
       `/api/plannings/${planningId}/non-placees/${projetId}/placement`,
       { ...demande, version },
+    );
+  }
+
+  /** Aperçu des destinataires et état de l'envoi des convocations (US-78). */
+  convocations(planningId: number): Observable<EtatConvocations> {
+    return this.http.get<EtatConvocations>(`/api/plannings/${planningId}/convocations`);
+  }
+
+  /** Envoie les convocations d'un planning publié ; les e-mails partent ensuite en arrière-plan. */
+  envoyerConvocations(planningId: number, version: number): Observable<EtatConvocations> {
+    return this.http.post<EtatConvocations>(`/api/plannings/${planningId}/convocations`, {
+      version,
+    });
+  }
+
+  /** Renvoie les échecs et les messages restés à envoyer, convoque les comptes réactivés. */
+  reprendreConvocations(planningId: number): Observable<EtatConvocations> {
+    return this.http.post<EtatConvocations>(
+      `/api/plannings/${planningId}/convocations/reprise`,
+      {},
     );
   }
 }

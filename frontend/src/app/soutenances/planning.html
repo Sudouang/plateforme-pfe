@@ -183,6 +183,7 @@
               {{ pub.auteur }} : il est définitif et ne se modifie plus.
             </span>
           </p>
+          <app-convocations [planningId]="p.id" [code]="f.code" />
         }
         @if (!p.publication && signalRegenerer(p); as signal) {
           <p class="info a-regenerer">
