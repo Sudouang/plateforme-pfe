@@ -205,9 +205,13 @@ class ConvocationsControllerTest {
                 + " – Plateforme PFE INSTA");
         assertThat(etudiant.getText()).contains("Votre soutenance de PFE de la filière RT", "Étudiants : Abdel Mahamat "
                 + "et Fatimé Ali", "Jury : président Kaltouma Djibrine", "Pour toute question, contactez Brahim Oumar")
-                .doesNotContain("Votre rôle", "pas encore activé");
-        assertThat(messages.get(fatime.getEmail()).getText()).contains("Votre compte sur la plateforme n'est pas "
-                + "encore activé : demandez un nouveau lien d'activation à l'administrateur.");
+                .doesNotContain("Votre rôle", "pas encore connecté");
+        String phrase = "Vous ne vous êtes pas encore connecté(e) à la plateforme. Si votre lien d'activation a "
+                + "expiré, demandez-en un nouveau à l'administrateur.";
+        assertThat(messages.get(fatime.getEmail()).getText()).contains(phrase);
+        // Seule Fatimé ne s'est jamais connectée : les neuf autres, déjà connectés, n'ont pas cette phrase.
+        assertThat(messages.entrySet().stream().filter(m -> m.getValue().getText().contains("pas encore connecté"))
+                .map(Map.Entry::getKey)).containsExactly(fatime.getEmail());
 
         SimpleMailMessage externe = messages.get(nour.getEmail());
         assertThat(externe.getSubject()).startsWith("Invitation : soutenance de PFE le " + date + " à 9 h 00");

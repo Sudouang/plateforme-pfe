@@ -55,8 +55,9 @@ final class ModelesConvocations {
         t.append("Ce planning a été publié le ").append(DATE.format(ctx.publieLe())).append(".\n");
         t.append(contact(d.type(), ctx)).append('\n');
         if (jamaisConnecte) {
-            t.append("\nVotre compte sur la plateforme n'est pas encore activé : demandez un nouveau lien "
-                    + "d'activation à l'administrateur.\n");
+            // Sans connexion, rien ne dit si le mot de passe a été choisi : la phrase vaut dans les deux cas.
+            t.append("\nVous ne vous êtes pas encore connecté(e) à la plateforme. Si votre lien d'activation a "
+                    + "expiré, demandez-en un nouveau à l'administrateur.\n");
         }
         t.append('\n').append(ctx.urlPublique()).append("/\n");
         return new Message(objet(d, ctx) + SIGNATURE, t.toString());
