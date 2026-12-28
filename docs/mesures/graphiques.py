@@ -33,6 +33,10 @@ NOMS_REGLAGES = {
 }
 PENALITES = ["c07", "c08", "c09", "c10"]
 NOMS_PENALITES = {"c07": "C-07", "c08": "C-08", "c09": "C-09", "c10": "C-10"}
+# Noms courts tirés du cahier des charges (6.3) : « Équilibrer le nombre de jurys », « Réduire les
+# trous dans la journée », « … dont la spécialité correspond au domaine », « changements de salle ».
+SENS_PENALITES = {"c07": "équilibre des jurys", "c08": "trous", "c09": "spécialité",
+                  "c10": "changements de salle"}
 ESPACE = "\u00a0"
 
 
@@ -249,6 +253,13 @@ SERIES = {  # forme, remplissage et trait de chaque taille, lisibles en noir et 
 }
 
 
+def etiquette(x, y, contenu, taille=11):
+    """Un texte centré sur un fond blanc, pour que la grille ne le barre pas."""
+    largeur = 0.62 * taille * len(contenu) + 6
+    return (f'<rect x="{x - largeur / 2:.1f}" y="{y - taille:.1f}" width="{largeur:.1f}" '
+            f'height="{taille + 4:.1f}" fill="white"/>' + texte(x, y, contenu, taille))
+
+
 def tirets_svg(tirets):
     """L'attribut des tirets d'un trait, absent pour un trait plein."""
     return f' stroke-dasharray="{tirets}"' if tirets else ""
@@ -339,8 +350,8 @@ MOTIFS = {  # remplissage de chaque pénalité, lisible en noir et blanc
 
 
 def graphique_penalites(par_reglage, poids, chemin):
-    largeur, hauteur = 860, 520
-    gauche, droite, haut, bas = 90, 200, 70, 60
+    largeur, hauteur = 940, 520
+    gauche, droite, haut, bas = 90, 280, 70, 60
     medianes = {t: {c: etendue(l["variations"][c] for l in par_reglage.get((t, "timefold-25s"), []))
                     for c in PENALITES} for t in TAILLES}
     valeurs = [e[0] for d in medianes.values() for e in d.values() if e]
@@ -385,7 +396,7 @@ def graphique_penalites(par_reglage, poids, chemin):
                        f'height="{max(bas_barre - haut_barre, 1):.1f}" fill="{MOTIFS[c]}" stroke="black" '
                        f'stroke-width="1.2"/>')
             ty = haut_barre - 6 if v >= 0 else bas_barre + 15
-            svg.append(texte(bx + barre / 2, ty, nombre(v), 11))
+            svg.append(etiquette(bx + barre / 2, ty, nombre(v)))
         svg.append(texte(gauche + (g + 0.5) * groupe, hauteur - bas + 28, f"{taille} soutenances", 13))
     lx = largeur - droite + 30
     svg.append(texte(lx, haut + 10, "Pénalité (poids)", 13, "start", True))
@@ -393,7 +404,8 @@ def graphique_penalites(par_reglage, poids, chemin):
         ly = haut + 30 + k * 30
         svg.append(f'<rect x="{lx}" y="{ly}" width="22" height="16" fill="{MOTIFS[c]}" stroke="black" '
                    f'stroke-width="1.2"/>')
-        svg.append(texte(lx + 30, ly + 13, f"{NOMS_PENALITES[c]} (× {poids[c]})", 13, "start"))
+        svg.append(texte(lx + 30, ly + 13, f"{NOMS_PENALITES[c]} {SENS_PENALITES[c]} (× {poids[c]})", 13,
+                         "start"))
     svg.append("</svg>")
     Path(chemin).write_text("\n".join(svg) + "\n", encoding="utf-8")
     return True
