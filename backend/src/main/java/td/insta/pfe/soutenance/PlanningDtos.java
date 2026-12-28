@@ -275,12 +275,14 @@ public final class PlanningDtos {
      * @param horsListe membres du jury, encadrants exclus, qui ne sont pas dans la liste des jurés
      *        autorisés actifs, comptes désactivés compris (US-76)
      * @param publication auteur et date de la publication ; {@code null} pour un brouillon (US-45)
+     * @param retraits publications retirées de la filière pour cette année, même avant une nouvelle
+     *        génération (US-79)
      */
     public record PlanningVue(Algorithme algorithme, String decideur, Instant dateGeneration, long dureeMs,
             Qualite qualite, boolean aRegenerer, List<SoutenanceVue> soutenances, List<NonPlaceeVue> nonPlacees,
             Long id, long version, int ajustements, int deplacements, int placements,
             AjustementVue dernierAjustement, List<CreneauVue> creneaux, List<SalleVue> salles, int horsListe,
-            PublicationVue publication) {
+            PublicationVue publication, int retraits) {
     }
 
     /**

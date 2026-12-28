@@ -95,6 +95,7 @@ public class PlanningService {
     private final JuresAutorisesService juresAutorises;
     private final DiagnosticNonPlacees diagnostic;
     private final EnvoisFiliere envoisFiliere;
+    private final RetraitPublicationRepository retraitsPublication;
     private final TransactionTemplate transaction;
 
     public PlanningService(PlanningRepository plannings, SoutenanceRepository soutenances,
@@ -103,7 +104,7 @@ public class PlanningService {
             AnneeUniversitaireRepository annees, PerimetreFilieres perimetre, AlgorithmeGlouton glouton,
             SolveurTimefold timefold, SpecialiteRepository specialites, VerrouPlanning verrou,
             JuresAutorisesService juresAutorises, DiagnosticNonPlacees diagnostic, EnvoisFiliere envoisFiliere,
-            PlatformTransactionManager transactions) {
+            RetraitPublicationRepository retraitsPublication, PlatformTransactionManager transactions) {
         this.plannings = plannings;
         this.soutenances = soutenances;
         this.periodes = periodes;
@@ -121,6 +122,7 @@ public class PlanningService {
         this.juresAutorises = juresAutorises;
         this.diagnostic = diagnostic;
         this.envoisFiliere = envoisFiliere;
+        this.retraitsPublication = retraitsPublication;
         this.transaction = new TransactionTemplate(transactions);
     }
 
@@ -390,7 +392,8 @@ public class PlanningService {
                 p.getId(), p.getVersion(), ajustements.size(), nombreDeplacements, nombrePlacements, dernier,
                 creneauxFiliere.stream().map(CreneauVue::de).toList(),
                 sallesDe(p).stream().map(sa -> new SalleVue(sa.getId(), sa.getNom())).toList(), horsListe,
-                p.estPublie() ? new PublicationVue(PlanningDtos.nom(p.getPubliePar()), p.getPublieLe()) : null);
+                p.estPublie() ? new PublicationVue(PlanningDtos.nom(p.getPubliePar()), p.getPublieLe()) : null,
+                (int) retraitsPublication.countByFiliereIdAndAnneeId(p.getFiliere().getId(), p.getAnnee().getId()));
     }
 
     private static Set<Long> projets(List<AjustementSoutenance> ajustements, AjustementSoutenance.Type... types) {

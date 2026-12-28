@@ -197,6 +197,7 @@ class RetraitPublicationControllerTest {
 
         retirer(responsable, planning, "  " + MOTIF + "  ").andExpect(status().isOk())
                 .andExpect(jsonPath("$.planning.publication").doesNotExist())
+                .andExpect(jsonPath("$.planning.retraits").value(1))
                 .andExpect(jsonPath("$.planning.soutenances.length()").value(2));
         assertThat(jdbc.queryForList("select distinct statut from soutenance where planning_id = ?", String.class,
                 planning)).containsExactly("BROUILLON");
