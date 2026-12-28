@@ -1,5 +1,8 @@
 package td.insta.pfe.sujet;
 
+import static td.insta.pfe.commun.pdf.TextePdf.paragraphe;
+import static td.insta.pfe.commun.pdf.TextePdf.phrase;
+
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -9,13 +12,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.apache.poi.ss.usermodel.Cell;
@@ -25,22 +26,17 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.openpdf.text.Document;
-import org.openpdf.text.Element;
 import org.openpdf.text.Font;
-import org.openpdf.text.PageSize;
 import org.openpdf.text.Paragraph;
-import org.openpdf.text.Phrase;
-import org.openpdf.text.Rectangle;
-import org.openpdf.text.pdf.BaseFont;
 import org.openpdf.text.pdf.PdfPCell;
 import org.openpdf.text.pdf.PdfPTable;
-import org.openpdf.text.pdf.PdfPageEventHelper;
-import org.openpdf.text.pdf.PdfWriter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import td.insta.pfe.commun.Fuseau;
+import td.insta.pfe.commun.pdf.DocumentPdf;
+import td.insta.pfe.commun.Fichier;
+import td.insta.pfe.commun.pdf.PolicesPdf;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.sujet.PerimetreResponsable.Perimetre;
 
@@ -75,25 +71,6 @@ public class ExportSujetsService {
     public ExportSujetsService(SujetRepository sujets, PerimetreResponsable perimetres) {
         this.sujets = sujets;
         this.perimetres = perimetres;
-    }
-
-    /** Fichier retourné au navigateur, avec son nom ; deux fichiers sont égaux si leurs octets le sont. */
-    public record Fichier(String nom, byte[] contenu) {
-
-        @Override
-        public boolean equals(Object autre) {
-            return autre instanceof Fichier f && Objects.equals(nom, f.nom) && Arrays.equals(contenu, f.contenu);
-        }
-
-        @Override
-        public int hashCode() {
-            return 31 * Objects.hashCode(nom) + Arrays.hashCode(contenu);
-        }
-
-        @Override
-        public String toString() {
-            return "Fichier[nom=" + nom + ", " + (contenu == null ? 0 : contenu.length) + " octets]";
-        }
     }
 
     // ---------- Excel ----------
@@ -239,37 +216,33 @@ public class ExportSujetsService {
         Perimetre p = perimetres.de(responsableId);
         List<Sujet> valides = trier(sujets.deFilieres(p.annee().getId(), p.filiereIds()).stream()
                 .filter(s -> s.getStatut() == StatutSujet.VALIDE).toList());
-        ByteArrayOutputStream sortie = new ByteArrayOutputStream();
-        Document document = new Document(PageSize.A4, 48, 48, 56, 56);
-        PdfWriter ecrivain = PdfWriter.getInstance(document, sortie);
-        ecrivain.setPageEvent(new PiedDePage(p.annee().getLibelle()));
-        document.addTitle("Catalogue des sujets de PFE " + p.annee().getLibelle());
-        document.addCreator("Plateforme PFE – INSTA");
-        document.open();
+        String annee = p.annee().getLibelle();
+        byte[] contenu = DocumentPdf.produire("Catalogue des sujets de PFE " + annee, 56,
+                "Plateforme PFE – INSTA · catalogue des sujets " + annee, (document, ecrivain) -> {
+                    Polices f = new Polices();
+                    document.add(paragraphe("Institut National Supérieur des Sciences et Techniques d'Abéché",
+                            f.petite));
+                    Paragraph titre = paragraphe("Catalogue des sujets de PFE – année " + annee, f.titre);
+                    titre.setSpacingBefore(6);
+                    document.add(titre);
+                    String filieres = p.filieres().stream().map(fi -> fi.getCode() + " – " + fi.getNom())
+                            .collect(Collectors.joining(" ; "));
+                    Paragraph sousTitre = paragraphe("Filières : " + filieres + ". " + valides.size() + " sujet"
+                            + (valides.size() > 1 ? "s" : "") + " validé" + (valides.size() > 1 ? "s" : "") + ", au "
+                            + LocalDate.now(FUSEAU).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH))
+                            + ".", f.normale);
+                    sousTitre.setSpacingAfter(12);
+                    document.add(sousTitre);
 
-        Polices f = new Polices();
-        document.add(new Paragraph("Institut National Supérieur des Sciences et Techniques d'Abéché", f.petite));
-        Paragraph titre = new Paragraph("Catalogue des sujets de PFE – année " + p.annee().getLibelle(), f.titre);
-        titre.setSpacingBefore(6);
-        document.add(titre);
-        String filieres = p.filieres().stream().map(fi -> fi.getCode() + " – " + fi.getNom())
-                .collect(Collectors.joining(" ; "));
-        Paragraph sousTitre = new Paragraph("Filières : " + filieres + ". " + valides.size() + " sujet"
-                + (valides.size() > 1 ? "s" : "") + " validé" + (valides.size() > 1 ? "s" : "") + ", au "
-                + LocalDate.now(FUSEAU).format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.FRENCH)) + ".",
-                f.normale);
-        sousTitre.setSpacingAfter(12);
-        document.add(sousTitre);
-
-        if (valides.isEmpty()) {
-            document.add(new Paragraph("Aucun sujet n'a encore été validé pour ces filières.", f.normale));
-        }
-        int numero = 1;
-        for (Sujet s : valides) {
-            document.add(fiche(numero++, s, f));
-        }
-        document.close();
-        return new Fichier("catalogue-sujets-" + p.annee().getLibelle() + ".pdf", sortie.toByteArray());
+                    if (valides.isEmpty()) {
+                        document.add(paragraphe("Aucun sujet n'a encore été validé pour ces filières.", f.normale));
+                    }
+                    int numero = 1;
+                    for (Sujet s : valides) {
+                        document.add(fiche(numero++, s, f));
+                    }
+                });
+        return new Fichier("catalogue-sujets-" + annee + ".pdf", contenu);
     }
 
     /** Un sujet = un tableau d'une colonne, qui n'est pas coupé entre deux pages s'il tient sur une. */
@@ -279,33 +252,33 @@ public class ExportSujetsService {
         table.setSpacingAfter(10);
         table.setKeepTogether(true);
 
-        PdfPCell entete = new PdfPCell(new Phrase(numero + ". " + s.getTitre(), f.titreSujet));
+        PdfPCell entete = new PdfPCell(phrase(numero + ". " + s.getTitre(), f.titreSujet));
         entete.setBackgroundColor(new Color(0xEE, 0xF2, 0xFB));
         entete.setPadding(8);
         entete.setBorderColor(new Color(0xC9, 0xD3, 0xE8));
         table.addCell(entete);
 
         Paragraph corps = new Paragraph();
-        corps.add(new Phrase("Encadrant : ", f.gras));
-        corps.add(new Phrase(s.getAuteur().getPrenom() + " " + s.getAuteur().getNom()
+        corps.add(phrase("Encadrant : ", f.gras));
+        corps.add(phrase(s.getAuteur().getPrenom() + " " + s.getAuteur().getNom()
                 + (s.getEntreprise() == null ? "" : " (" + s.getEntreprise() + ")") + "\n", f.normale));
-        corps.add(new Phrase("Domaine : ", f.gras));
-        corps.add(new Phrase(s.getDomaine() + "    ", f.normale));
-        corps.add(new Phrase("Étudiants : ", f.gras));
-        corps.add(new Phrase((s.getNbEtudiants() == 1 ? "un étudiant seul" : "un binôme") + "    ", f.normale));
-        corps.add(new Phrase("Filières : ", f.gras));
-        corps.add(new Phrase(codes(s) + "\n", f.normale));
+        corps.add(phrase("Domaine : ", f.gras));
+        corps.add(phrase(s.getDomaine() + "    ", f.normale));
+        corps.add(phrase("Étudiants : ", f.gras));
+        corps.add(phrase((s.getNbEtudiants() == 1 ? "un étudiant seul" : "un binôme") + "    ", f.normale));
+        corps.add(phrase("Filières : ", f.gras));
+        corps.add(phrase(codes(s) + "\n", f.normale));
         if (!s.getTechnologies().isEmpty()) {
-            corps.add(new Phrase("Technologies : ", f.gras));
-            corps.add(new Phrase(String.join(", ", s.getTechnologies()) + "\n", f.normale));
+            corps.add(phrase("Technologies : ", f.gras));
+            corps.add(phrase(String.join(", ", s.getTechnologies()) + "\n", f.normale));
         }
-        corps.add(new Phrase("\nDescription\n", f.gras));
-        corps.add(new Phrase(s.getDescription() + "\n", f.normale));
-        corps.add(new Phrase("\nObjectifs\n", f.gras));
-        corps.add(new Phrase(s.getObjectifs() + "\n", f.normale));
+        corps.add(phrase("\nDescription\n", f.gras));
+        corps.add(phrase(s.getDescription() + "\n", f.normale));
+        corps.add(phrase("\nObjectifs\n", f.gras));
+        corps.add(phrase(s.getObjectifs() + "\n", f.normale));
         if (s.getPrerequis() != null) {
-            corps.add(new Phrase("\nPrérequis\n", f.gras));
-            corps.add(new Phrase(s.getPrerequis(), f.normale));
+            corps.add(phrase("\nPrérequis\n", f.gras));
+            corps.add(phrase(s.getPrerequis(), f.normale));
         }
         corps.setLeading(14);
         PdfPCell cellule = new PdfPCell();
@@ -317,47 +290,13 @@ public class ExportSujetsService {
         return table;
     }
 
-    /** Helvetica en Cp1252 : accents, « », œ et tirets français compris, sans police à embarquer. */
+    /** Les polices du catalogue, toutes en Helvetica (voir {@link PolicesPdf}). */
     private static final class Polices {
-        final Font titre = police(16, Font.BOLD, new Color(0x1F, 0x3C, 0x88));
-        final Font titreSujet = police(12, Font.BOLD, new Color(0x1F, 0x3C, 0x88));
-        final Font gras = police(10, Font.BOLD, Color.BLACK);
-        final Font normale = police(10, Font.NORMAL, Color.BLACK);
-        final Font petite = police(9, Font.NORMAL, Color.DARK_GRAY);
-
-        private static Font police(float taille, int style, Color couleur) {
-            try {
-                BaseFont base = BaseFont.createFont(style == Font.BOLD ? BaseFont.HELVETICA_BOLD : BaseFont.HELVETICA,
-                        BaseFont.CP1252, BaseFont.NOT_EMBEDDED);
-                return new Font(base, taille, Font.NORMAL, couleur);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
-            }
-        }
-    }
-
-    /** « Catalogue des sujets 2025-2026 – page 2 » en bas de chaque page. */
-    private static final class PiedDePage extends PdfPageEventHelper {
-        private final String annee;
-
-        PiedDePage(String annee) {
-            this.annee = annee;
-        }
-
-        @Override
-        public void onEndPage(PdfWriter ecrivain, Document document) {
-            Rectangle page = document.getPageSize();
-            PdfPTable pied = new PdfPTable(1);
-            pied.setTotalWidth(page.getWidth() - document.leftMargin() - document.rightMargin());
-            PdfPCell cellule = new PdfPCell(new Phrase("Plateforme PFE – INSTA · catalogue des sujets " + annee
-                    + " · page " + ecrivain.getPageNumber(), new Polices().petite));
-            cellule.setBorder(Rectangle.TOP);
-            cellule.setBorderColor(new Color(0xC9, 0xD3, 0xE8));
-            cellule.setHorizontalAlignment(Element.ALIGN_CENTER);
-            pied.addCell(cellule);
-            pied.writeSelectedRows(0, -1, document.leftMargin(), document.bottomMargin() - 10,
-                    ecrivain.getDirectContent());
-        }
+        final Font titre = PolicesPdf.police(16, true, new Color(0x1F, 0x3C, 0x88));
+        final Font titreSujet = PolicesPdf.police(12, true, new Color(0x1F, 0x3C, 0x88));
+        final Font gras = PolicesPdf.police(10, true, Color.BLACK);
+        final Font normale = PolicesPdf.police(10, false, Color.BLACK);
+        final Font petite = PolicesPdf.police(9, false, Color.DARK_GRAY);
     }
 
     // ---------- Commun ----------

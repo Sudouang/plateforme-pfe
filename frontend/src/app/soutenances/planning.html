@@ -198,6 +198,27 @@
               publication.
             </span>
           </p>
+          <div class="export-pdf">
+            <button
+              mat-stroked-button
+              type="button"
+              [attr.data-pdf]="f.filiereId"
+              (click)="exporterPdf(f)"
+              [disabled]="exportPdf() === f.filiereId"
+              [disabledInteractive]="true"
+              [attr.aria-label]="'Exporter en PDF le planning de ' + f.code"
+              [attr.aria-describedby]="p.nonPlacees.length > 0 ? 'hors-pdf-' + f.filiereId : null"
+            >
+              <mat-icon>picture_as_pdf</mat-icon>
+              {{ exportPdf() === f.filiereId ? 'Création du PDF…' : 'Exporter en PDF' }}
+            </button>
+            @if (p.nonPlacees.length > 0) {
+              <p class="meta" [id]="'hors-pdf-' + f.filiereId">
+                <mat-icon aria-hidden="true">info</mat-icon>
+                <span>{{ horsPdf(p.nonPlacees.length) }}</span>
+              </p>
+            }
+          </div>
           <app-convocations [planningId]="p.id" [code]="f.code" />
         }
         @if (p.retraits > 0) {

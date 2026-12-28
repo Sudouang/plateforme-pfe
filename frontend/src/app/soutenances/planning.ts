@@ -38,6 +38,7 @@ import { DonneesRetirerDialog, ResultatRetirerDialog, RetirerDialog } from './re
 import { Retraits } from './retraits';
 import { DonneesRemplacerJureDialog, RemplacerJureDialog } from './remplacer-jure-dialog';
 import { JuresFiliere } from './jures.api';
+import { enregistrer } from '../sujets/sujets.api';
 import { CAUSES, Conseil, conseils, trier } from './non-placees';
 import {
   A_RECHARGER,
@@ -238,6 +239,8 @@ export class Planning implements OnInit {
   protected readonly ecoule = signal(0);
   /** Filière dont un ajustement (déplacement, changement de jury) est en cours d'envoi. */
   protected readonly deplacement = signal<number | null>(null);
+  /** Filière dont le PDF est en cours de création (US-46). */
+  protected readonly exportPdf = signal<number | null>(null);
   /** L'écran est assez large pour la grille de glisser-déposer (US-44). */
   private readonly ecrans = inject(BreakpointObserver);
   protected readonly large = toSignal(
@@ -526,6 +529,34 @@ export class Planning implements OnInit {
         this.focaliser(f.filiereId, placee ? `button[data-soutenance="${placee.id}"]` : bouton);
       },
       error: (e: unknown) => this.refuser(f, e, 'Placement refusé', bouton),
+    });
+  }
+
+  /** « 1 soutenance non placée ne figure pas dans le PDF. » (US-46) */
+  protected horsPdf(n: number): string {
+    return n > 1
+      ? `${n} soutenances non placées ne figurent pas dans le PDF.`
+      : `${n} soutenance non placée ne figure pas dans le PDF.`;
+  }
+
+  /** US-46 : télécharge le planning publié en PDF ; un refus s'affiche sous la filière. */
+  protected exporterPdf(f: PlanningFiliere): void {
+    if (this.exportPdf() !== null) {
+      return;
+    }
+    const p = f.planning!;
+    this.exportPdf.set(f.filiereId);
+    this.refus.update(({ [f.filiereId]: _, ...autres }) => autres);
+    this.api.pdf(p.id, f.code).subscribe({
+      next: (fichier) => {
+        this.exportPdf.set(null);
+        enregistrer(fichier);
+        this.annonceur.announce(`PDF du planning de ${f.code} téléchargé.`, 'polite');
+      },
+      error: (e: unknown) => {
+        this.exportPdf.set(null);
+        this.refuser(f, e, 'Export en PDF impossible', `button[data-pdf="${f.filiereId}"]`);
+      },
     });
   }
 

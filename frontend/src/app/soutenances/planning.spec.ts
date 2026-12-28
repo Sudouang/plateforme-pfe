@@ -1432,6 +1432,98 @@ describe('Planning', () => {
       expect(http.match({ method: 'POST' })).toEqual([]);
     });
 
+    describe('export en PDF (US-46)', () => {
+      const exporterRt = 'Exporter en PDF le planning de RT';
+      const nonPlacee = publie.planning!.nonPlacees[0];
+      const avec = (nonPlacees: NonPlaceeVue[]): PlanningFiliere => ({
+        ...publie,
+        planning: { ...publie.planning!, nonPlacees },
+      });
+
+      it('propose « Exporter en PDF » sur un planning publié seulement', async () => {
+        const { fixture, el } = await creer(vue(avec([])));
+        await convocationsNonEnvoyees(fixture);
+        const b = bouton(el, exporterRt);
+        expect(b.getAttribute('data-pdf')).toBe('2');
+        expect(texte(b)).toBe('picture_as_pdf Exporter en PDF');
+        // Sans soutenance non placée, rien à signaler.
+        expect(b.getAttribute('aria-describedby')).toBeNull();
+        expect(el.querySelector('#hors-pdf-2')).toBeNull();
+        TestBed.resetTestingModule();
+        const brouillon = await creer(vue(rtAvec));
+        expect(brouillon.el.querySelector('button[data-pdf]')).toBeNull();
+      });
+
+      it('dit près du bouton combien de soutenances non placées manquent au PDF, au singulier', async () => {
+        const { fixture, el } = await creer(vue(avec([nonPlacee])));
+        await convocationsNonEnvoyees(fixture);
+        expect(texte(el.querySelector('#hors-pdf-2 span')!)).toBe(
+          '1 soutenance non placée ne figure pas dans le PDF.',
+        );
+        expect(el.querySelector('#hors-pdf-2 mat-icon')!.getAttribute('aria-hidden')).toBe('true');
+        expect(bouton(el, exporterRt).getAttribute('aria-describedby')).toBe('hors-pdf-2');
+      });
+
+      it('et au pluriel', async () => {
+        const { fixture, el } = await creer(
+          vue(avec([nonPlacee, { ...nonPlacee, projetId: 8 }, { ...nonPlacee, projetId: 9 }])),
+        );
+        await convocationsNonEnvoyees(fixture);
+        expect(texte(el.querySelector('#hors-pdf-2 span')!)).toBe(
+          '3 soutenances non placées ne figurent pas dans le PDF.',
+        );
+      });
+
+      it('télécharge le PDF sous le nom donné par le serveur et l’annonce', async () => {
+        URL.createObjectURL = vi.fn(() => 'blob:planning');
+        URL.revokeObjectURL = vi.fn();
+        const clic = vi
+          .spyOn(HTMLAnchorElement.prototype, 'click')
+          .mockImplementation(() => undefined);
+        const { fixture, el } = await creer(vue(avec([nonPlacee])));
+        await convocationsNonEnvoyees(fixture);
+        const annonce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+        bouton(el, exporterRt).click();
+        fixture.detectChanges();
+        // Pendant la création, le bouton le dit et ne relance rien.
+        expect(texte(bouton(el, exporterRt))).toBe('picture_as_pdf Création du PDF…');
+        bouton(el, exporterRt).click();
+
+        const req = http.expectOne({ method: 'GET', url: '/api/plannings/50/pdf' });
+        expect(req.request.responseType).toBe('blob');
+        req.flush(new Blob(['%PDF']), {
+          headers: { 'Content-Disposition': 'attachment; filename="planning-RT-2026-2027.pdf"' },
+        });
+        await rafraichir(fixture);
+        expect(clic).toHaveBeenCalledTimes(1);
+        expect((clic.mock.contexts[0] as HTMLAnchorElement).download).toBe(
+          'planning-RT-2026-2027.pdf',
+        );
+        expect(annonce).toHaveBeenCalledWith('PDF du planning de RT téléchargé.', 'polite');
+        expect(texte(bouton(el, exporterRt))).toBe('picture_as_pdf Exporter en PDF');
+        clic.mockRestore();
+      });
+
+      it('affiche la raison d’un refus et rend le focus au bouton', async () => {
+        const { fixture, el } = await creer(vue(avec([])));
+        await convocationsNonEnvoyees(fixture);
+        bouton(el, exporterRt).click();
+        const detail =
+          'Le planning de RT ne contient aucune soutenance placée : le PDF serait vide. Retirez la ' +
+          'publication pour placer des soutenances, puis publiez à nouveau.';
+        http
+          .expectOne('/api/plannings/50/pdf')
+          .flush(new Blob([JSON.stringify({ status: 409, detail })]), {
+            status: 409,
+            statusText: 'Conflict',
+          });
+        await rafraichir(fixture);
+        await rafraichir(fixture);
+        expect(texte(el.querySelector('.alerte')!)).toBe(`Export en PDF impossible. ${detail}`);
+        expect(focalise().getAttribute('data-pdf')).toBe('2');
+      });
+    });
+
     describe('retrait de la publication (US-79)', () => {
       const retirerRt = 'Retirer la publication du planning de RT';
       const motif = 'Président du jury malade le jour prévu';

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { catchError, map, Observable } from 'rxjs';
+import { erreurLisible, FichierTelecharge, nomDuFichier } from '../sujets/sujets.api';
 
 export type Algorithme = 'GLOUTON' | 'TIMEFOLD';
 
@@ -409,6 +410,19 @@ export class PlanningApi {
 
   lister(): Observable<Plannings> {
     return this.http.get<Plannings>('/api/plannings');
+  }
+
+  /** US-46 : le planning publié en PDF, à afficher, avec le nom donné par le serveur. */
+  pdf(planningId: number, code: string): Observable<FichierTelecharge> {
+    return this.http
+      .get(`/api/plannings/${planningId}/pdf`, { responseType: 'blob', observe: 'response' })
+      .pipe(
+        map((r) => ({
+          nom: nomDuFichier(r, `planning-${code}.pdf`),
+          contenu: r.body ?? new Blob(),
+        })),
+        catchError((e: unknown) => erreurLisible(e)),
+      );
   }
 
   /** remplacer : confirmation explicite quand la filière a déjà un planning brouillon. */

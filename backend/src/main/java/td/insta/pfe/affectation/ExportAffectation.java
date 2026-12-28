@@ -13,8 +13,8 @@ import td.insta.pfe.affectation.AffectationDtos.Etudiant;
 import td.insta.pfe.affectation.AffectationDtos.LigneAffectation;
 import td.insta.pfe.affectation.AffectationDtos.ResultatAffectation;
 import td.insta.pfe.affectation.AffectationDtos.SansVoeux;
+import td.insta.pfe.commun.Fichier;
 import td.insta.pfe.structure.PerimetreFilieres;
-import td.insta.pfe.sujet.ExportSujetsService.Fichier;
 
 /**
  * Export CSV du résultat de l'affectation d'une filière (US-25) : une ligne par étudiant, au format

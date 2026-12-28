@@ -1,6 +1,8 @@
 package td.insta.pfe.soutenance;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,11 +46,12 @@ public class PlanningController {
     private final PublicationPlanningService publication;
     private final ConvocationService convocations;
     private final RetraitPublicationService retraits;
+    private final ExportPlanningService exports;
 
     public PlanningController(PlanningService service, DeplacementService deplacements,
             RemplacementJureService remplacements, PlacementService placements,
             PublicationPlanningService publication, ConvocationService convocations,
-            RetraitPublicationService retraits) {
+            RetraitPublicationService retraits, ExportPlanningService exports) {
         this.service = service;
         this.deplacements = deplacements;
         this.remplacements = remplacements;
@@ -56,6 +59,7 @@ public class PlanningController {
         this.publication = publication;
         this.convocations = convocations;
         this.retraits = retraits;
+        this.exports = exports;
     }
 
     @GetMapping
@@ -154,6 +158,12 @@ public class PlanningController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public EtatConvocations reprendreConvocations(@PathVariable Long planningId, @AuthenticationPrincipal Jwt jwt) {
         return convocations.reprendre(Long.valueOf(jwt.getSubject()), planningId);
+    }
+
+    /** US-46 : le planning publié en PDF, une page par jour et par salle, à afficher. */
+    @GetMapping("/{planningId}/pdf")
+    public ResponseEntity<byte[]> pdf(@PathVariable Long planningId, @AuthenticationPrincipal Jwt jwt) {
+        return exports.pdf(Long.valueOf(jwt.getSubject()), planningId).telechargement(MediaType.APPLICATION_PDF);
     }
 
     /** US-79 : qui serait prévenu d'un retrait de la publication, et pourquoi il serait refusé. */
