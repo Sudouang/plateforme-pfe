@@ -17,14 +17,14 @@ import org.springframework.stereotype.Component;
 @Component
 public class LogoInsta {
 
-    static final String CHEMIN = "pdf/logo-insta.png";
+    static final String CHEMIN_PAR_DEFAUT = "pdf/logo-insta.png";
     private static final Logger LOG = LoggerFactory.getLogger(LogoInsta.class);
 
     private final String chemin;
 
     @Autowired
     public LogoInsta() {
-        this(CHEMIN);
+        this(CHEMIN_PAR_DEFAUT);
     }
 
     /** Pour les tests : un logo lu ailleurs dans le classpath. */
