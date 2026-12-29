@@ -1,5 +1,6 @@
 package td.insta.pfe.soutenance;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -13,4 +14,7 @@ public interface PlanningRepository extends JpaRepository<Planning, Long> {
 
     /** US-48 : les plannings publiés d'une année, toutes filières confondues. */
     List<Planning> findByAnneeIdAndPublieLeIsNotNull(Long anneeId);
+
+    /** US-51 : les plannings publiés de ces filières. */
+    List<Planning> findByAnneeIdAndFiliereIdInAndPublieLeIsNotNull(Long anneeId, Collection<Long> filiereIds);
 }

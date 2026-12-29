@@ -68,6 +68,13 @@ const GRILLE_EVALUATION: EntreeMenu = {
   icone: 'rate_review',
 };
 
+/** Avancement de la notation et notes finales (US-51) : responsable et administrateur. */
+const RESULTATS: EntreeMenu = {
+  libelle: 'Résultats',
+  lien: '/evaluation/resultats',
+  icone: 'done_all',
+};
+
 /** Ses propres disponibilités pour les jurys (US-40) : enseignant, responsable, encadrant externe. */
 const DISPONIBILITES: EntreeMenu = {
   libelle: 'Mes disponibilités',
@@ -147,7 +154,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
     CAMPAGNE,
     {
       titre: 'Soutenances',
-      entrees: [PERIODES, PLANNING, MES_SOUTENANCES, DISPONIBILITES, GRILLE_EVALUATION],
+      entrees: [PERIODES, PLANNING, MES_SOUTENANCES, DISPONIBILITES, GRILLE_EVALUATION, RESULTATS],
     },
     PILOTAGE,
     COMPTE,
@@ -164,7 +171,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
       ],
     },
     CAMPAGNE,
-    { titre: 'Soutenances', entrees: [PERIODES, PLANNING, GRILLE_EVALUATION] },
+    { titre: 'Soutenances', entrees: [PERIODES, PLANNING, GRILLE_EVALUATION, RESULTATS] },
     PILOTAGE,
     COMPTE,
   ],

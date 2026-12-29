@@ -65,6 +65,10 @@ public class Note {
                 && valeur.stripTrailingZeros().scale() <= PAS.scale() && valeur.remainder(PAS).signum() == 0;
     }
 
+    public MembreJury getMembre() {
+        return membre;
+    }
+
     public Critere getCritere() {
         return critere;
     }
