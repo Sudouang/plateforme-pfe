@@ -15,6 +15,7 @@ import td.insta.pfe.binome.BinomeDtos.Etudiant;
 import td.insta.pfe.binome.BinomeDtos.MonBinome;
 import td.insta.pfe.binome.BinomeService;
 import td.insta.pfe.commun.Fuseau;
+import td.insta.pfe.evaluation.MesResultatsService;
 import td.insta.pfe.jalon.JalonDtos.JalonVue;
 import td.insta.pfe.jalon.JalonDtos.MesJalons;
 import td.insta.pfe.jalon.JalonDtos.ProjetSuivi;
@@ -38,7 +39,7 @@ import td.insta.pfe.voeu.VoeuxService;
  * Tableau de bord de l'étudiant (US-34), assemblé à partir de ses pages : avant l'affectation, où
  * il en est de son binôme et de ses vœux ; ensuite, son sujet, le prochain jalon et l'état de son
  * livrable, les jalons en retard, les trois dernières relectures de l'encadrant et la dernière
- * réunion avec ses tâches à faire.
+ * réunion avec ses tâches à faire. Il signale aussi un résultat publié, sans la note (US-53).
  */
 @Service
 @Transactional(readOnly = true)
@@ -50,13 +51,15 @@ public class TableauEtudiantService {
     private final VoeuxService voeux;
     private final JalonService jalons;
     private final ReunionService reunions;
+    private final MesResultatsService resultats;
 
     public TableauEtudiantService(BinomeService binomes, VoeuxService voeux, JalonService jalons,
-            ReunionService reunions) {
+            ReunionService reunions, MesResultatsService resultats) {
         this.binomes = binomes;
         this.voeux = voeux;
         this.jalons = jalons;
         this.reunions = reunions;
+        this.resultats = resultats;
     }
 
     public TableauEtudiant tableau(Long etudiantId) {
@@ -65,7 +68,7 @@ public class TableauEtudiantService {
         ProjetReunions suivi = reunions.mesReunions(etudiantId).projets().stream().findFirst().orElse(null);
         if (suivi == null) {
             return new TableauEtudiant(binome.annee(), binome.filiere(), null, etapes(binome, mesVoeux, etudiantId),
-                    null, List.of(), List.of(), null);
+                    null, List.of(), List.of(), null, false);
         }
         ProjetResume projet = new ProjetResume(suivi.id(), suivi.titre(), suivi.encadrant(),
                 mesVoeux.sujetAffecte() == null ? null : mesVoeux.sujetAffecte().entreprise(), suivi.etudiants());
@@ -91,7 +94,7 @@ public class TableauEtudiantService {
                         l.reluLe()))
                 .toList();
         return new TableauEtudiant(binome.annee(), binome.filiere(), projet, null, prochaine, retards, relectures,
-                reunion(suivi));
+                reunion(suivi), resultats.publie(etudiantId));
     }
 
     static Echeance echeance(JalonVue j, LivrableVue derniere, LocalDate aujourdhui) {

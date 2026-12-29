@@ -171,8 +171,8 @@ class PublicationResultatsControllerTest {
         em.flush();
         assertThat(jdbc.queryForList("select titre || ' ' || message || ' ' || lien from notification", String.class))
                 .hasSize(2).allSatisfy(n -> assertThat(n).isEqualTo("Résultat de votre soutenance publié "
-                        + "Le résultat de la soutenance de votre projet « Annuaire » est publié. Pour connaître votre "
-                        + "note, adressez-vous au responsable de la filière RT. /soutenances/mes-soutenances"));
+                        + "Le résultat de la soutenance de votre projet « Annuaire » est publié. Consultez-le dans "
+                        + "la plateforme, page « Mes soutenances ». /soutenances/mes-soutenances"));
         assertThat(messages(journal)).anyMatch(m -> m.startsWith("Résultats de RT publiés : 1 soutenance(s), 2 "))
                 .noneMatch(m -> m.contains("13.75") || m.contains("13,75") || m.contains(abdel.getEmail()));
 
@@ -267,16 +267,26 @@ class PublicationResultatsControllerTest {
         apercu(brahim).andExpect(status().isConflict());
     }
 
-    /** Critère de la story : l'étudiant ne lit aucune note, ni avant ni après la publication (US-53). */
+    /** Critères de l'US-52 et de l'US-53 : rien avant la publication, seulement sa propre note après. */
     @Test
-    void lEtudiantNeLitAucuneNoteParLApi() throws Exception {
+    void lEtudiantNeLitRienAvantLaPublicationPuisSeulementSaNote() throws Exception {
         valider(brahim, annuaire);
-        lEtudiantNeLitRien();
+        valider(admin, capteurs);
+        lesAutresPagesNeDonnentAucuneNote();
+        assertThat(mesResultats(abdel)).isEqualTo("[]");
+
         publier(brahim, liste(brahim)).andExpect(status().isOk());
-        lEtudiantNeLitRien();
+        lesAutresPagesNeDonnentAucuneNote();
+        assertThat(mesResultats(abdel)).contains("\"noteFinale\":13.75").doesNotContain("17.25", "14.25", "13.25");
+        assertThat(mesResultats(hawa)).contains("\"noteFinale\":17.25").doesNotContain("13.75");
     }
 
-    private void lEtudiantNeLitRien() throws Exception {
+    private String mesResultats(Utilisateur u) throws Exception {
+        return envoyer(u, get("/api/soutenances/mes-resultats")).andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString();
+    }
+
+    private void lesAutresPagesNeDonnentAucuneNote() throws Exception {
         for (String refusee : List.of("/api/filieres/resultats", url(rt),
                 "/api/soutenances/" + annuaire + "/mes-notes", "/api/soutenances/" + annuaire + "/proces-verbal",
                 "/api/filieres/" + rt.getId() + "/grille-evaluation", "/api/plannings")) {
@@ -287,7 +297,8 @@ class PublicationResultatsControllerTest {
                 "/api/tableau-de-bord/etudiant")) {
             // Sans les heures : « 14:40:14.252303 » contient « 14.25 » par hasard.
             assertThat(envoyer(abdel, get(permise)).andExpect(status().isOk()).andReturn().getResponse()
-                    .getContentAsString().replaceAll("T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?", "")).doesNotContain("13.75", "13,75", "14.25", "13.25", "noteFinale");
+                    .getContentAsString().replaceAll("T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?", ""))
+                    .doesNotContain("13.75", "13,75", "14.25", "13.25", "noteFinale");
         }
     }
 

@@ -106,6 +106,8 @@ public class SecurityConfig {
                         // US-48 : chacun consulte ses propres soutenances publiées (H-29) ; pas l'administrateur.
                         .requestMatchers("/api/soutenances/mes-soutenances")
                                 .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
+                        // US-53 : l'étudiant lit ses propres résultats publiés, d'après son jeton.
+                        .requestMatchers("/api/soutenances/mes-resultats").hasRole("ETUDIANT")
                         // US-50 : un membre du jury note ; l'encadrant externe invité ne note pas (H-32).
                         .requestMatchers("/api/soutenances/*/mes-notes").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         // US-51 : procès-verbal en PDF, pour ceux qui ont la page des résultats.

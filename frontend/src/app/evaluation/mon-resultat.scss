@@ -1,0 +1,87 @@
+// US-53 : dans la carte d'une soutenance ; le tableau tient à 360 px sans défilement.
+:host {
+  display: block;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.resultat {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--pfe-bordure);
+}
+
+h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+p {
+  margin: 0;
+}
+
+.finale strong {
+  font-size: 20px;
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--pfe-texte-secondaire);
+}
+
+.alerte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--pfe-danger-fond);
+  color: var(--pfe-danger);
+
+  // La couleur primaire n'atteint pas 4,5:1 sur le fond de l'alerte (voir planning.scss).
+  .mat-mdc-button:not(:disabled) {
+    color: var(--pfe-danger);
+  }
+}
+
+table {
+  width: 100%;
+  max-width: 560px;
+  margin: 12px 0;
+  border-collapse: collapse;
+}
+
+caption {
+  padding-bottom: 4px;
+  font-weight: 600;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 8px;
+  border-top: 1px solid var(--pfe-neutre-fond);
+  text-align: right;
+  vertical-align: top;
+}
+
+th {
+  font-weight: 500;
+}
+
+td {
+  white-space: nowrap;
+}
+
+tr > :first-child {
+  padding-left: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}

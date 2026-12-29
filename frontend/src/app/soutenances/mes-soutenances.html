@@ -80,6 +80,9 @@
             <dt>Filière</dt>
             <dd>{{ s.filiereCode }} – {{ s.filiereNom }}</dd>
           </dl>
+          @if (etudiant && s.soutenanceId; as id) {
+            <app-mon-resultat [soutenanceId]="id" />
+          }
           @if (s.aNoter) {
             <p class="noter" data-noter>
               @if (s.commencee) {

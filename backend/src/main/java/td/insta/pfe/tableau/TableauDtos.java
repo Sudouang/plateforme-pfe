@@ -51,10 +51,12 @@ public final class TableauDtos {
     /**
      * {@code projet} null avant l'affectation, et {@code etapes} null après. {@code prochaine} :
      * le prochain jalon (date limite aujourd'hui ou plus tard) ; {@code retards} : jalons passés
-     * sans version validée.
+     * sans version validée. {@code resultatPublie} : le résultat de sa soutenance est publié (US-53) ; la
+     * note n'est jamais ici.
      */
     public record TableauEtudiant(String annee, String filiere, ProjetResume projet, Etapes etapes,
-            Echeance prochaine, List<Echeance> retards, List<Relecture> relectures, DerniereReunion reunion) {
+            Echeance prochaine, List<Echeance> retards, List<Relecture> relectures, DerniereReunion reunion,
+            boolean resultatPublie) {
     }
 
     /**

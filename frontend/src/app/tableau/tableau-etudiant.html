@@ -47,6 +47,18 @@
     </section>
   }
 
+  @if (v.resultatPublie) {
+    <section class="carte" aria-labelledby="titre-resultat" data-resultat>
+      <app-en-tete-carte
+        titre="Votre résultat est publié"
+        idTitre="titre-resultat"
+        icone="fact_check"
+      />
+      <p>Votre note et le détail par critère sont sur la page « Mes soutenances ».</p>
+      <a mat-button routerLink="/soutenances/mes-soutenances" class="lien">Voir mon résultat</a>
+    </section>
+  }
+
   @if (v.projet; as p) {
     <section class="carte projet" aria-labelledby="titre-projet">
       <span class="etiquette">Mon sujet</span>

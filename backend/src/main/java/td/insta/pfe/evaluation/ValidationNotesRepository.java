@@ -18,4 +18,10 @@ public interface ValidationNotesRepository extends JpaRepository<ValidationNotes
             + " left join fetch v.publieePar"
             + " where v.soutenance.planning.id in :planningIds order by v.valideeLe desc, v.id desc")
     List<ValidationNotes> desPlannings(@Param("planningIds") Collection<Long> planningIds);
+
+    /** US-53 : les résultats publiés de cet étudiant, dans les plannings publiés de l'année active. */
+    @Query("select v from ValidationNotes v join v.soutenance s join s.projet.groupe.membres m"
+            + " where m.etudiant.id = :etudiantId and v.active = true and v.publieeLe is not null"
+            + " and s.planning.publieLe is not null and s.planning.annee.active = true order by v.id")
+    List<ValidationNotes> publieesPour(@Param("etudiantId") Long etudiantId);
 }

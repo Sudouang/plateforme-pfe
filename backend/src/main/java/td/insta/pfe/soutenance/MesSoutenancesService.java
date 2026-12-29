@@ -69,8 +69,8 @@ public class MesSoutenancesService {
         boolean commencee = planifiee && !maintenant.isBefore(LocalDateTime.of(l.date(), l.debut()));
         Long aNoter = l.place().jury() ? l.soutenanceId() : null;
         List<MembreVue> jury = l.jury().stream().map(m -> new MembreVue(m.role(), m.nom())).toList();
-        return new MaSoutenance(filiere.getCode(), filiere.getNom(), planifiee, l.date(), l.debut(), l.fin(),
-                l.salle(), l.projet(), l.etudiants(), jury, l.place().libelle, aNoter, commencee,
+        return new MaSoutenance(l.soutenanceId(), filiere.getCode(), filiere.getNom(), planifiee, l.date(), l.debut(),
+                l.fin(), l.salle(), l.projet(), l.etudiants(), jury, l.place().libelle, aNoter, commencee,
                 passee);
     }
 }

@@ -40,6 +40,15 @@ final class NoteFinale {
         return complet(notes) ? sommePonderee(ponderations, notes).movePointLeft(DECALAGE_POURCENT) : null;
     }
 
+    /**
+     * La moyenne du jury pour un critère, arrondie au centième pour l'affichage (US-53). Elle n'entre jamais
+     * dans la note finale, qui part toujours des notes exactes.
+     */
+    static BigDecimal moyenneCritere(List<BigDecimal> notesDuJury) {
+        BigDecimal somme = notesDuJury.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        return somme.divide(BigDecimal.valueOf(notesDuJury.size()), DECIMALES, RoundingMode.HALF_UP);
+    }
+
     private static boolean complet(List<BigDecimal> notes) {
         return notes.stream().allMatch(Objects::nonNull);
     }

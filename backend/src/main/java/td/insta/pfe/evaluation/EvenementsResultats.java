@@ -10,6 +10,6 @@ public final class EvenementsResultats {
      * Le résultat d'un étudiant vient d'être publié. La note n'y figure pas : aucun message ne peut
      * donc la reprendre.
      */
-    public record ResultatPublie(String email, String prenom, String filiere, String projet) {
+    public record ResultatPublie(String email, String prenom, String projet) {
     }
 }

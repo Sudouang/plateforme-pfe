@@ -5,6 +5,7 @@ import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '../core/auth/auth.service';
 import { capitale, MesSoutenances } from './mes-soutenances';
 import { MaSoutenance } from './mes-soutenances.api';
 
@@ -13,6 +14,7 @@ registerLocaleData(localeFr);
 const URL = '/api/soutenances/mes-soutenances';
 
 const soutenance = (surcharge: Partial<MaSoutenance> = {}): MaSoutenance => ({
+  soutenanceId: 11,
   filiereCode: 'RT',
   filiereNom: 'Réseaux et télécommunications',
   planifiee: true,
@@ -70,7 +72,55 @@ describe('MesSoutenances', () => {
     fixture.detectChanges();
   }
 
+  function ouvrirCommeEtudiant(): HTMLElement {
+    TestBed.overrideProvider(AuthService, {
+      useValue: { aLeRole: (role: string) => role === 'ETUDIANT' },
+    });
+    return ouvrir();
+  }
+
   afterEach(() => http.verify());
+
+  it('relie le résultat de l’étudiant à sa soutenance par son identifiant, pas par le titre', () => {
+    const page = ouvrirCommeEtudiant();
+    repondre([soutenance({ soutenanceId: 11 }), soutenance({ soutenanceId: 12 })]);
+    const resultat = { noteFinale: 14.33, publieLe: '2026-12-29T10:00:00Z', criteres: [] };
+    http
+      .match('/api/soutenances/mes-resultats')
+      .forEach((q) => q.flush([{ ...resultat, soutenanceId: 12 }]));
+    fixture.detectChanges();
+
+    const cartes = [...page.querySelectorAll('[data-soutenance]')];
+    expect(cartes[0].textContent).not.toMatch(/résultat|publi/i);
+    expect(cartes[1].querySelector('[data-resultat]')?.textContent).toContain('14,33 / 20');
+  });
+
+  it('garde la date, la salle et le jury quand le résultat ne se charge pas', () => {
+    const page = ouvrirCommeEtudiant();
+    repondre([soutenance()]);
+    http
+      .expectOne('/api/soutenances/mes-resultats')
+      .flush({ detail: 'Erreur fictive.' }, { status: 500, statusText: 'Erreur' });
+    fixture.detectChanges();
+
+    const carte = page.querySelector('[data-soutenance]')!;
+    expect(carte.textContent).toContain('lundi 14 juin 2027');
+    expect(carte.textContent).toContain('Salle A');
+    expect(carte.querySelectorAll('.jury li').length).toBe(3);
+    expect(page.querySelectorAll('[role="alert"]').length).toBe(1);
+    expect(carte.querySelector('app-mon-resultat [role="alert"]')).not.toBeNull();
+  });
+
+  it('ne demande aucun résultat pour un juré ni pour un projet non placé', () => {
+    const page = ouvrir();
+    repondre([soutenance({ role: 'président', aNoter: 11 })]);
+    expect(page.querySelector('app-mon-resultat')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const etudiant = ouvrirCommeEtudiant();
+    repondre([soutenance({ soutenanceId: null, planifiee: false, date: null, jury: [] })]);
+    expect(etudiant.querySelector('app-mon-resultat')).toBeNull();
+  });
 
   it('mène le membre du jury à ses notes, en disant quand la saisie s’ouvre', () => {
     const page = ouvrir();
