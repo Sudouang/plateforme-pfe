@@ -57,7 +57,20 @@
 }
 
 .finale {
+  align-items: flex-start;
   color: var(--pfe-succes);
+
+  p {
+    margin: 0;
+  }
+
+  mat-icon {
+    flex: none;
+  }
+
+  &:focus {
+    outline: none;
+  }
 
   strong {
     font-size: 20px;
@@ -90,11 +103,11 @@
   }
 }
 
-.proces-verbal {
+.decisions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: 8px 12px;
 }
 
 .soutenances .alerte {
@@ -159,6 +172,12 @@ summary {
   font-size: 13px;
   font-weight: 400;
   color: var(--pfe-texte-secondaire);
+}
+
+.annulations ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  overflow-wrap: anywhere;
 }
 
 .reste {

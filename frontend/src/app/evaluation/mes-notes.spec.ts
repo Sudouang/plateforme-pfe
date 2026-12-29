@@ -23,6 +23,7 @@ const fiche = (surcharge: Partial<FicheNotes> = {}): FicheNotes => ({
   salle: 'Salle A',
   role: 'PRESIDENT',
   ouverte: true,
+  valideeLe: null,
   versionGrille: 3,
   criteres: [
     { id: 11, libelle: 'Rapport', ponderation: 60, note: 12.5, modifieeLe: '2027-06-14T07:20:00Z' },
@@ -198,5 +199,34 @@ describe('MesNotes', () => {
     await cliquer('Réessayer');
     await ouvrir();
     expect(cases()).toHaveLength(2);
+  });
+
+  it('passe en lecture seule une fois les notes validées', async () => {
+    await ouvrir(fiche({ valideeLe: '2027-06-15T07:20:00Z' }));
+
+    expect(texte('[data-validee]')).toContain('Notes validées le 15 juin 2027 à 08:20');
+    expect(cases()).toHaveLength(0);
+    expect(el().querySelector('form')).toBeNull();
+    expect(texte('.criteres li')).toBe('Rapport (60 % de la note) 12,5 / 20');
+  });
+
+  it('propose de recharger, puis montre la lecture seule, si la validation passe avant la saisie', async () => {
+    await ouvrir();
+    await saisir(0, '14');
+    el().querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    http
+      .expectOne(URL)
+      .flush(
+        { detail: 'Les notes de cette soutenance ont été validées.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await rendre();
+    expect(texte('.alerte')).toContain('ont été validées.');
+
+    el().querySelector<HTMLButtonElement>('.alerte button')!.click();
+    await ouvrir(fiche({ valideeLe: '2027-06-15T07:20:00Z' }));
+    expect(el().querySelector('.alerte')).toBeNull();
+    expect(cases()).toHaveLength(0);
+    expect(texte('.criteres li')).toContain('12,5 / 20');
   });
 });

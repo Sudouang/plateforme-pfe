@@ -1,0 +1,31 @@
+<h2 mat-dialog-title>Annuler la validation des notes</h2>
+<form (ngSubmit)="annuler()" novalidate>
+  <mat-dialog-content class="champs">
+    <p class="note">
+      Projet « {{ projet }} ». Les membres du jury pourront de nouveau changer leurs notes, et il
+      faudra valider la nouvelle note finale. La note validée aujourd'hui reste dans l'historique.
+    </p>
+    <p class="aide" id="aide-motif">
+      Le motif est obligatoire, de {{ min }} à {{ max }} caractères. Il est lu seulement par le
+      responsable de la filière et l'administrateur, sauf s'ils siègent dans ce jury. Il ne figure
+      dans aucun e-mail ni aucune notification.
+    </p>
+    <mat-form-field class="large" hideRequiredMarker>
+      <mat-label>Motif de l'annulation (interne)</mat-label>
+      <textarea
+        matInput
+        [formControl]="motif"
+        rows="3"
+        [maxlength]="max"
+        required
+        aria-describedby="aide-motif"
+      ></textarea>
+      <mat-hint align="end">{{ longueur().length }} / {{ max }}</mat-hint>
+      <mat-error>Le motif doit compter au moins {{ min }} caractères.</mat-error>
+    </mat-form-field>
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" class="garder" mat-dialog-close>Garder la validation</button>
+    <button mat-flat-button type="submit" class="danger">Annuler la validation</button>
+  </mat-dialog-actions>
+</form>

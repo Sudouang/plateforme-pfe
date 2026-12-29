@@ -25,6 +25,8 @@ export interface FicheNotes {
   role: RoleJury;
   /** L'heure de début est atteinte, d'après le serveur. */
   ouverte: boolean;
+  /** Date de la validation des notes (US-52) : elles ne se modifient plus. `null` sinon. */
+  valideeLe: string | null;
   /** `null` si la filière n'a pas de grille d'évaluation. */
   versionGrille: number | null;
   criteres: CritereNote[];
