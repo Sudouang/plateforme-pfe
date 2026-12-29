@@ -1,0 +1,204 @@
+package td.insta.pfe.evaluation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+import jakarta.persistence.EntityManager;
+import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.binome.Groupe;
+import td.insta.pfe.commun.Fuseau;
+import td.insta.pfe.evaluation.GrilleEvaluationDtos.DemandeCritere;
+import td.insta.pfe.evaluation.GrilleEvaluationDtos.DemandeGrille;
+import td.insta.pfe.evaluation.NotesDtos.DemandeNote;
+import td.insta.pfe.evaluation.NotesDtos.DemandeNotes;
+import td.insta.pfe.projet.Projet;
+import td.insta.pfe.soutenance.PlanningsEssai;
+import td.insta.pfe.soutenance.RoleJury;
+import td.insta.pfe.structure.Departement;
+import td.insta.pfe.structure.Filiere;
+import td.insta.pfe.structure.Niveau;
+import td.insta.pfe.sujet.Sujet;
+import td.insta.pfe.utilisateur.Role;
+import td.insta.pfe.utilisateur.Utilisateur;
+
+/**
+ * US-50 : la première note et la modification de la grille au même moment, puis deux fenêtres du même
+ * juré, sur des transactions réellement validées. Le second attend toujours la fin du premier, puis
+ * reçoit un 409. Sans transaction de test : les données sont effacées après chaque test.
+ */
+@SpringBootTest
+class NotesConcurrentesTest {
+
+    private static final String ANNEE = "(select id from annee_universitaire where libelle = '2095-2096')";
+
+    @Autowired
+    private TransactionTemplate transaction;
+
+    @Autowired
+    private NotesService notes;
+
+    @Autowired
+    private GrilleEvaluationService grilles;
+
+    @Autowired
+    private EntityManager em;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    private final ExecutorService fil = Executors.newSingleThreadExecutor();
+    private Long admin;
+    private Long jure;
+    private Long filiere;
+    private Long soutenance;
+    private Long critere;
+
+    @BeforeEach
+    void preparer() {
+        transaction.executeWithoutResult(t -> {
+            Utilisateur a = compte("admin", Role.ADMINISTRATEUR);
+            Utilisateur j = compte("jure", Role.ENSEIGNANT);
+            Utilisateur e = compte("etudiant", Role.ETUDIANT);
+            Departement d = garder(new Departement("NOTC", "Département d'essai"));
+            Filiere f = garder(new Filiere("NOTC", "Filière d'essai", Niveau.LICENCE, d, null));
+            LocalDate debut = Fuseau.aujourdhui().minusDays(30);
+            AnneeUniversitaire annee = garder(new AnneeUniversitaire("2095-2096", debut, debut.plusDays(300)));
+            em.flush();
+            jdbc.update("update annee_universitaire set active = true where libelle = '2095-2096'");
+            em.refresh(annee);
+            Sujet s = new Sujet(j, annee, new Sujet.Contenu("Annuaire", "Une description", "Des objectifs", null,
+                    "Réseaux", 2, List.of(f), List.of("Linux")));
+            s.soumettre();
+            s.valider(a);
+            Projet p = garder(new Projet(garder(new Groupe(annee, f, e)), garder(s)));
+            soutenance = PlanningsEssai.avecJury(em, f, annee, p, a, Map.of(RoleJury.ENCADRANT, j), true);
+            GrilleEvaluation g = garder(new GrilleEvaluation(f, annee, a,
+                    List.of(new LigneGrille(null, "Rapport", 100))));
+            em.flush();
+            critere = g.getCriteres().getFirst().getId();
+            admin = a.getId();
+            jure = j.getId();
+            filiere = f.getId();
+        });
+    }
+
+    @AfterEach
+    void effacer() {
+        fil.shutdownNow();
+        for (String sql : List.of("delete from note",
+                "delete from critere",
+                "delete from grille_evaluation",
+                "delete from planning where annee_id in " + ANNEE,
+                "delete from creneau where periode_id in (select id from periode_soutenance where annee_id in "
+                        + ANNEE + ")",
+                "delete from periode_soutenance where annee_id in " + ANNEE,
+                "delete from salle where nom like 'Salle d''essai %'",
+                "delete from projet where groupe_id in (select id from groupe where annee_id in " + ANNEE + ")",
+                "delete from membre_groupe where groupe_id in (select id from groupe where annee_id in " + ANNEE + ")",
+                "delete from groupe where annee_id in " + ANNEE,
+                "delete from sujet_filiere where sujet_id in (select id from sujet where annee_id in " + ANNEE + ")",
+                "delete from sujet_technologie where sujet_id in (select id from sujet where annee_id in " + ANNEE
+                        + ")",
+                "delete from sujet where annee_id in " + ANNEE,
+                "delete from filiere where code = 'NOTC'",
+                "delete from departement where code = 'NOTC'",
+                "delete from annee_universitaire where libelle = '2095-2096'",
+                "delete from utilisateur where email like '%.notes@insta.example'")) {
+            jdbc.update(sql);
+        }
+    }
+
+    @Test
+    void laNotePasseDAbordLaGrilleNeSeModifiePlus() throws Exception {
+        assertThat(enMemeTemps(() -> noter("12"), this::modifierLaGrille)).contains("Le jury a commencé à noter");
+        assertThat(jdbc.queryForList("select libelle from critere", String.class)).containsExactly("Rapport");
+        assertThat(valeurs()).containsExactly(12.0);
+    }
+
+    @Test
+    void laGrillePasseDAbordLeJureDoitRecharger() throws Exception {
+        assertThat(enMemeTemps(this::modifierLaGrille, () -> noter("12"))).contains("a été modifiée");
+        assertThat(jdbc.queryForList("select libelle from critere", String.class)).containsExactly("Oral");
+        assertThat(valeurs()).isEmpty();
+    }
+
+    @Test
+    void deuxFenetresDuMemeJureEnregistrentEnMemeTemps() throws Exception {
+        assertThat(enMemeTemps(() -> noter("12"), () -> noter("8"))).contains("a changé dans une autre fenêtre");
+        assertThat(valeurs()).containsExactly(12.0);
+    }
+
+    /** Le premier agit sans valider ; le second démarre alors, puis le premier valide. Rend le refus du second. */
+    private String enMemeTemps(Runnable premier, Runnable second) throws Exception {
+        CountDownLatch demarre = new CountDownLatch(1);
+        Future<String> refus = transaction.execute(t -> {
+            premier.run();
+            Future<String> f = fil.submit(() -> {
+                demarre.countDown();
+                try {
+                    second.run();
+                    return "accepté";
+                } catch (ResponseStatusException e) {
+                    assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+                    return e.getReason();
+                }
+            });
+            attendreLeVerrou(demarre, f);
+            return f;
+        });
+        return refus.get(10, TimeUnit.SECONDS);
+    }
+
+    private static void attendreLeVerrou(CountDownLatch demarre, Future<String> second) {
+        try {
+            assertThat(demarre.await(5, TimeUnit.SECONDS)).isTrue();
+            // Le temps qu'il se heurte à la ligne verrouillée par le premier.
+            TimeUnit.MILLISECONDS.sleep(500);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        assertThat(second.isDone()).as("le second attend le premier").isFalse();
+    }
+
+    private void noter(String valeur) {
+        notes.enregistrer(jure, soutenance,
+                new DemandeNotes(0L, List.of(new DemandeNote(critere, new BigDecimal(valeur), null))));
+    }
+
+    private void modifierLaGrille() {
+        grilles.enregistrer(admin, filiere, new DemandeGrille(0L,
+                List.of(new DemandeCritere(null, "Oral", BigDecimal.valueOf(100)))));
+    }
+
+    private List<Double> valeurs() {
+        return jdbc.queryForList("select valeur from note", Double.class);
+    }
+
+    private Utilisateur compte(String prenom, Role role) {
+        return garder(new Utilisateur("Essai", prenom, prenom + ".notes@insta.example", "x", role));
+    }
+
+    private <T> T garder(T entite) {
+        em.persist(entite);
+        return entite;
+    }
+}

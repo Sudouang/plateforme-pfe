@@ -49,6 +49,14 @@ public class MembreJury {
         this.utilisateur = utilisateur;
     }
 
+    public Long getId() {
+        return id;
+    }
+
+    public Soutenance getSoutenance() {
+        return soutenance;
+    }
+
     public Utilisateur getUtilisateur() {
         return utilisateur;
     }

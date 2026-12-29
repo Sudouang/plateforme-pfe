@@ -32,8 +32,8 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
 /**
  * Grille d'évaluation de chaque filière pour l'année active (US-49), gérée par le responsable de la
  * filière ou l'administrateur. L'INSTA n'a pas encore fourni de grille officielle (H-31) : une filière
- * sans grille reste sans grille, aucune n'est proposée. Le blocage de la grille dès la première note
- * viendra avec les notes (US-50).
+ * sans grille reste sans grille, aucune n'est proposée. Dès la première note du jury, la grille ne se
+ * modifie plus (US-50).
  */
 @Service
 @Transactional
@@ -45,13 +45,15 @@ public class GrilleEvaluationService {
     private static final BigDecimal PONDERATION_MAX = BigDecimal.valueOf(TOTAL);
 
     private final GrilleEvaluationRepository grilles;
+    private final NoteRepository notes;
     private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
 
-    public GrilleEvaluationService(GrilleEvaluationRepository grilles, PerimetreFilieres perimetre,
-            AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs) {
+    public GrilleEvaluationService(GrilleEvaluationRepository grilles, NoteRepository notes,
+            PerimetreFilieres perimetre, AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs) {
         this.grilles = grilles;
+        this.notes = notes;
         this.perimetre = perimetre;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
@@ -64,14 +66,16 @@ public class GrilleEvaluationService {
         Map<Long, GrilleEvaluation> parFiliere = grilles
                 .findByAnneeIdAndFiliereIdIn(annee.getId(), filieres.stream().map(Filiere::getId).toList()).stream()
                 .collect(Collectors.toMap(g -> g.getFiliere().getId(), Function.identity()));
+        Set<Long> notees = notes.grillesNotees(parFiliere.values().stream().map(GrilleEvaluation::getId).toList());
         return new Grilles(annee.getLibelle(),
-                filieres.stream().map(f -> vue(f, parFiliere.get(f.getId()))).toList());
+                filieres.stream().map(f -> vue(f, parFiliere.get(f.getId()), notees)).toList());
     }
 
     @Transactional(readOnly = true)
     public GrilleFiliere lire(Long utilisateurId, Long filiereId) {
         Filiere filiere = perimetre.filiere(utilisateurId, filiereId);
-        return vue(filiere, grille(filiere, anneeActive()));
+        GrilleEvaluation grille = grille(filiere, anneeActive());
+        return vue(filiere, grille, grille == null ? Set.of() : notes.grillesNotees(Set.of(grille.getId())));
     }
 
     public GrilleFiliere enregistrer(Long utilisateurId, Long filiereId, DemandeGrille demande) {
@@ -86,13 +90,13 @@ public class GrilleEvaluationService {
             throw conflit(filiere);
         }
         if (grille == null) {
-            return vue(filiere, creer(filiere, annee, auteur, lignes));
+            return vue(filiere, creer(filiere, annee, auteur, lignes), Set.of());
         }
         if (!grille.reconnait(lignes)) {
             throw refus("Un des critères envoyés ne fait pas partie de cette grille : rechargez la page.");
         }
         modifier(filiere, grille, auteur, lignes);
-        return vue(filiere, grille);
+        return vue(filiere, grille, Set.of());
     }
 
     /** Deux premiers enregistrements simultanés : le second se heurte à l'unicité (filière, année). */
@@ -117,6 +121,11 @@ public class GrilleEvaluationService {
             grilles.flush();
         } catch (ObjectOptimisticLockingFailureException _) {
             throw conflit(filiere);
+        }
+        // Après le verrou : une note en cours d'enregistrement est validée, donc visible ici.
+        if (!notes.grillesNotees(Set.of(grille.getId())).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Le jury a commencé à noter avec la grille de "
+                    + filiere.getCode() + " : elle ne se modifie plus.");
         }
         grille.retirerAbsents(lignes);
         grilles.flush();
@@ -168,14 +177,15 @@ public class GrilleEvaluationService {
         return grilles.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId()).orElse(null);
     }
 
-    private static GrilleFiliere vue(Filiere f, GrilleEvaluation g) {
+    private static GrilleFiliere vue(Filiere f, GrilleEvaluation g, Set<Long> notees) {
         if (g == null) {
-            return new GrilleFiliere(f.getId(), f.getCode(), f.getNom(), null, List.of(), null, null);
+            return new GrilleFiliere(f.getId(), f.getCode(), f.getNom(), null, List.of(), null, null, false);
         }
         return new GrilleFiliere(f.getId(), f.getCode(), f.getNom(), g.getVersion(),
                 g.getCriteres().stream().map(c -> new CritereVue(c.getId(), c.getLibelle(), c.getPonderation()))
                         .toList(),
-                g.getAuteur().getPrenom() + " " + g.getAuteur().getNom(), g.getDateModification());
+                g.getAuteur().getPrenom() + " " + g.getAuteur().getNom(), g.getDateModification(),
+                notees.contains(g.getId()));
     }
 
     private AnneeUniversitaire anneeActive() {

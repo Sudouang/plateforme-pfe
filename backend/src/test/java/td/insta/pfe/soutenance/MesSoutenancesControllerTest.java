@@ -257,6 +257,18 @@ class MesSoutenancesControllerTest {
     }
 
     @Test
+    void lesMembresDuJuryNotentDesLeDebutPasLesEtudiantsNiLEncadrantExterne() throws Exception {
+        scenario(true);
+
+        heure(lundi, LocalTime.of(7, 59, 59, 999_000_000));
+        mes(idriss).andExpect(jsonPath("$[0].aNoter").isNumber()).andExpect(jsonPath("$[0].commencee").value(false));
+        heure(lundi, LocalTime.of(8, 0));
+        mes(idriss).andExpect(jsonPath("$[0].commencee").value(true));
+        mes(abdel).andExpect(jsonPath("$[0].aNoter").value(nullValue()));
+        mes(nour).andExpect(jsonPath("$[0].aNoter").value(nullValue()));
+    }
+
+    @Test
     void unBrouillonNeMontreRienPuisLaPublicationRetireeNonPlusEtLaNouvelleSi() throws Exception {
         long planning = scenario(false);
         mes(kaltouma).andExpect(status().isOk()).andExpect(jsonPath("$[*].filiereCode", contains("IG")));

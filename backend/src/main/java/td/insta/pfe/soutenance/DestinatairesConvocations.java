@@ -45,9 +45,10 @@ final class DestinatairesConvocations {
      * Une soutenance, vue par une personne. Pour une soutenance non placée, seuls le projet et les
      * étudiants sont remplis.
      *
+     * @param soutenanceId null pour une soutenance non placée
      * @param jury membres du jury dans l'ordre des rôles
      */
-    record Ligne(Place place, LocalDate date, LocalTime debut, LocalTime fin, String salle, String projet,
+    record Ligne(Place place, Long soutenanceId, LocalDate date, LocalTime debut, LocalTime fin, String salle, String projet,
             List<String> etudiants, List<Membre> jury) {
     }
 
@@ -104,7 +105,7 @@ final class DestinatairesConvocations {
             if (projet.getEtat() == EtatProjet.ABANDONNE) {
                 continue;
             }
-            Ligne ligne = new Ligne(Place.NON_PLACEE, null, null, null, null, projet.getSujet().getTitre(),
+            Ligne ligne = new Ligne(Place.NON_PLACEE, null, null, null, null, null, projet.getSujet().getTitre(),
                     etudiants(projet), List.of());
             for (MembreGroupe e : projet.getGroupe().getMembres()) {
                 ajouter(personnes, lignes, e.getEtudiant(), ligne);
@@ -130,8 +131,8 @@ final class DestinatairesConvocations {
 
     private static Ligne ligne(Place place, Soutenance s, List<String> etudiants, List<Membre> jury) {
         Creneau c = s.getCreneau();
-        return new Ligne(place, c.getDate(), c.getHeureDebut(), c.getHeureFin(), s.getSalle().getNom(),
-                s.getProjet().getSujet().getTitre(), etudiants, jury);
+        return new Ligne(place, s.getId(), c.getDate(), c.getHeureDebut(), c.getHeureFin(),
+                s.getSalle().getNom(), s.getProjet().getSujet().getTitre(), etudiants, jury);
     }
 
     /** Les membres du jury dans l'ordre des rôles : président, rapporteur, encadrant, examinateur. */

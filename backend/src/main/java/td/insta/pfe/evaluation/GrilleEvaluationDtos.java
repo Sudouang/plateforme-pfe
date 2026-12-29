@@ -29,9 +29,12 @@ public final class GrilleEvaluationDtos {
     public record CritereVue(Long id, String libelle, int ponderation) {
     }
 
-    /** La grille d'une filière ; {@code version} est null et la liste vide tant qu'elle n'en a pas. */
+    /**
+     * La grille d'une filière ; {@code version} est null et la liste vide tant qu'elle n'en a pas.
+     * {@code bloquee} : le jury a commencé à noter, elle ne se modifie plus (US-50).
+     */
     public record GrilleFiliere(Long filiereId, String code, String nom, Long version, List<CritereVue> criteres,
-            String modifieePar, Instant modifieeLe) {
+            String modifieePar, Instant modifieeLe, boolean bloquee) {
     }
 
     public record Grilles(String annee, List<GrilleFiliere> filieres) {

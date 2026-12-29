@@ -306,10 +306,7 @@ public class RetraitPublicationService {
 
     /** Début de la première soutenance placée, à l'heure de N'Djamena. */
     static Optional<Instant> premiereSoutenance(Planning planning) {
-        return planning.getSoutenances().stream()
-                .map(s -> LocalDateTime.of(s.getCreneau().getDate(), s.getCreneau().getHeureDebut())
-                        .atZone(Fuseau.TCHAD).toInstant())
-                .min(Comparator.naturalOrder());
+        return planning.getSoutenances().stream().map(Soutenance::debut).min(Comparator.naturalOrder());
     }
 
     private static String motif(String motif) {
