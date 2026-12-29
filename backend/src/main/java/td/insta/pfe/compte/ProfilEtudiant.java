@@ -9,11 +9,13 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.HorsAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Informations d'un compte étudiant : matricule et filière d'inscription. */
 @Entity
+@HorsAnnee
 @Table(name = "profil_etudiant")
 public class ProfilEtudiant {
 

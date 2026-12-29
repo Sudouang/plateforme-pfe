@@ -18,12 +18,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Soutenance d'un projet : créneau, salle et jury (diagramme de classes, US-41). */
 @Entity
+@LieeAAnnee("planning")
 @Table(name = "soutenance")
 public class Soutenance {
 

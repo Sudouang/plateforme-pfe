@@ -12,8 +12,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import td.insta.pfe.annee.HorsAnnee;
+
 /** Compte d'une personne qui se connecte à la plateforme. */
 @Entity
+@HorsAnnee
 @Table(name = "utilisateur")
 public class Utilisateur {
 

@@ -1,9 +1,12 @@
 package td.insta.pfe.soutenance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -55,6 +58,7 @@ import td.insta.pfe.annee.AnneeDtos.DemandeAnnee;
 import td.insta.pfe.annee.AnneeService;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.annee.AnneesArchivees;
 import td.insta.pfe.binome.Groupe;
 import td.insta.pfe.binome.GroupeRepository;
 import td.insta.pfe.binome.GroupesEssai;
@@ -175,6 +179,22 @@ class RetraitPublicationControllerTest {
         lundi = debut.plusDays(7).with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
         premiere = lundi.atTime(8, 0).atZone(Fuseau.TCHAD).toInstant();
         heure(premiere.minusSeconds(3600));
+    }
+
+    @Test
+    void lAvisDeRetraitDUneAnneeArchiveeNeSeReprendPlus() throws Exception {
+        long planning = scenario(true);
+        envoyerEtTraiter(planning);
+        Mockito.reset(serveur);
+        doThrow(new MailSendException("Délai dépassé")).when(serveur).send(any(SimpleMailMessage.class));
+        retirer(responsable, planning, MOTIF).andExpect(status().isOk());
+        traiter(planning, NatureEnvoi.RETRAIT);
+        long retrait = jdbc.queryForObject("select id from retrait_publication", Long.class);
+        AnneesArchivees.archiver(em, jdbc, annee, admin);
+
+        // Hibernate écrit à la validation : elle échoue, donc aucun message ne part.
+        reprendre(responsable, retrait);
+        assertThatThrownBy(em::flush).hasStackTraceContaining(AnneesArchivees.REFUS);
     }
 
     @Test

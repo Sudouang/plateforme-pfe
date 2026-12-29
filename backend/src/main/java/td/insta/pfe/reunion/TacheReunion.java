@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
@@ -19,6 +20,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * l'encadrant la marque faite ; l'auteur et la date sont notés.
  */
 @Entity
+@LieeAAnnee("reunion")
 @Table(name = "tache_reunion")
 public class TacheReunion {
 

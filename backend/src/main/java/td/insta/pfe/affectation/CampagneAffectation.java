@@ -17,6 +17,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -26,6 +27,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * rejouer et justifier le résultat.
  */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "campagne_affectation")
 public class CampagneAffectation {
 

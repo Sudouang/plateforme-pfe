@@ -17,6 +17,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -25,6 +26,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * premier membre ; un second le rejoint en acceptant une invitation (US-21).
  */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "groupe")
 public class Groupe {
 

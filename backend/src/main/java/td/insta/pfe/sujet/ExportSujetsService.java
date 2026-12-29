@@ -58,8 +58,7 @@ public class ExportSujetsService {
             StatutSujet.VALIDE, "Validé",
             StatutSujet.REFUSE, "Refusé",
             StatutSujet.AFFECTE, "Affecté",
-            StatutSujet.NON_RETENU, "Non retenu",
-            StatutSujet.ARCHIVE, "Archivé"));
+            StatutSujet.NON_RETENU, "Non retenu"));
 
     /** Colonnes du suivi qui ne sont pas reprises à l'import. */
     private static final List<String> COLONNES_SUIVI = List.of("Statut", "Nom de l'encadrant", "Soumis le",

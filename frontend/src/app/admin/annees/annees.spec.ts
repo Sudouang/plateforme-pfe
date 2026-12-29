@@ -4,11 +4,12 @@ import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Annee } from '../../core/annee/annee-active.service';
+import { ActiverAnneeDialog } from './activer-annee-dialog';
 import { AnneeDialog, anneeSuivante } from './annee-dialog';
 import { Annees } from './annees';
-import { Confirmation } from '../../commun/confirmation';
+import { ArchiverAnneeDialog } from './archiver-annee-dialog';
 import { of } from 'rxjs';
 
 registerLocaleData(localeFr);
@@ -117,13 +118,23 @@ describe('Annees', () => {
     expect(el.querySelector('[role=status]')?.textContent).toContain("Aucune année n'est active");
   });
 
+  const bouton = (el: HTMLElement, nom: string) =>
+    el.querySelector<HTMLButtonElement>(`button[aria-label="${nom}"]`);
+
+  function repondre(reponse: unknown) {
+    return vi
+      .spyOn(MatDialog.prototype, 'open')
+      .mockReturnValue({ afterClosed: () => of(reponse) } as never);
+  }
+
   it("active une année après confirmation et met à jour l'année affichée partout", async () => {
     const { fixture, el } = await creer([a2026, a2025]);
-    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(true));
-    el.querySelector<HTMLButtonElement>(
-      'button[aria-label="Rendre active l’année 2026-2027"]',
-    )!.click();
-    expect(confirmation.mock.calls[0][0].message).toContain('2025-2026 ne le sera plus');
+    const ouvrir = repondre(true);
+    bouton(el, 'Rendre active l’année 2026-2027')!.click();
+    expect(ouvrir).toHaveBeenCalledWith(
+      ActiverAnneeDialog,
+      expect.objectContaining({ data: { nouvelle: a2026, actuelle: a2025 } }),
+    );
 
     http
       .expectOne({ method: 'POST', url: '/api/admin/annees/2/activation' })
@@ -138,12 +149,38 @@ describe('Annees', () => {
 
   it("n'active rien si l'administrateur annule", async () => {
     const { el } = await creer([a2026, a2025]);
-    const confirmation = vi.spyOn(Confirmation.prototype, 'demander').mockReturnValue(of(false));
-    el.querySelector<HTMLButtonElement>(
-      'button[aria-label="Rendre active l’année 2026-2027"]',
-    )!.click();
-    expect(confirmation).toHaveBeenCalledOnce();
+    const ouvrir = repondre(false);
+    bouton(el, 'Rendre active l’année 2026-2027')!.click();
+    expect(ouvrir).toHaveBeenCalledOnce();
     http.expectNone('/api/admin/annees/2/activation');
+  });
+
+  it("propose d'archiver une année inactive, puis recharge la liste (US-54)", async () => {
+    const { fixture, el } = await creer([a2026, a2025]);
+    expect(bouton(el, 'Archiver l’année 2025-2026')).toBeNull();
+    const ouvrir = repondre({ ...a2026, archiveeLe: '2027-08-02T08:00:00Z' });
+    bouton(el, 'Archiver l’année 2026-2027')!.click();
+    expect(ouvrir).toHaveBeenCalledWith(
+      ArchiverAnneeDialog,
+      expect.objectContaining({ data: a2026 }),
+    );
+    http
+      .expectOne('/api/admin/annees')
+      .flush([{ ...a2026, archiveeLe: '2027-08-02T08:00:00Z' }, a2025]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const ligne = el.querySelector('tbody tr')!;
+    expect(ligne.textContent).toContain('Archivée');
+    expect(ligne.textContent).toContain('le 2 août 2027');
+    expect(ligne.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it("ne recharge rien si l'archivage est abandonné", async () => {
+    const { el } = await creer([a2026, a2025]);
+    repondre(undefined);
+    bouton(el, 'Archiver l’année 2026-2027')!.click();
+    http.expectNone('/api/admin/annees');
   });
 });
 

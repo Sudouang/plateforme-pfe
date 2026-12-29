@@ -8,13 +8,16 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Annee, AnneeActive } from '../../core/annee/annee-active.service';
 import { messageErreurApi } from '../messages';
 import { AnneeDialog, anneeSuivante } from './annee-dialog';
+import { ActiverAnneeDialog, DonneesActiverAnnee } from './activer-annee-dialog';
 import { AnneesApi } from './annees.api';
+import { ArchiverAnneeDialog } from './archiver-annee-dialog';
 import { Etiquette } from '../../commun/etiquette';
 import { EnTeteCarte } from '../../commun/en-tete-carte';
 import { EtatVide } from '../../commun/etat-vide';
 import { Chargement } from '../../commun/chargement';
-import { Confirmation } from '../../commun/confirmation';
 import { ColonneTriable, Tri, trierListe } from '../../commun/colonne-triable';
+
+const LARGEUR = 'min(560px, calc(100vw - 32px))';
 
 /** Écran « Années universitaires » de l'administrateur (US-13). */
 @Component({
@@ -38,7 +41,6 @@ export class Annees implements OnInit {
   private readonly anneeActive = inject(AnneeActive);
   private readonly dialogue = inject(MatDialog);
   private readonly notification = inject(MatSnackBar);
-  private readonly confirmation = inject(Confirmation);
 
   protected readonly annees = signal<Annee[]>([]);
   protected readonly active = computed(() => this.annees().find((a) => a.active) ?? null);
@@ -49,7 +51,7 @@ export class Annees implements OnInit {
       libelle: (a) => a.libelle,
       debut: (a) => a.dateDebut,
       fin: (a) => a.dateFin,
-      statut: (a) => a.active,
+      statut: (a) => (a.active ? 2 : a.archiveeLe ? 0 : 1),
     }),
   );
   protected readonly chargement = signal(true);
@@ -92,17 +94,35 @@ export class Annees implements OnInit {
       });
   }
 
+  /** Montre d'abord ce qui reste à finir dans l'année quittée (US-54). */
   protected activer(a: Annee): void {
-    const actuelle = this.active();
-    const message = actuelle
-      ? `Rendre ${a.libelle} active ? ${actuelle.libelle} ne le sera plus : les nouveaux sujets, vœux ` +
-        `et soutenances seront rattachés à ${a.libelle}.`
-      : `Rendre ${a.libelle} active ?`;
-    this.confirmation
-      .demander({ titre: "Changer d'année active", message, action: 'Rendre active' })
+    this.dialogue
+      .open<ActiverAnneeDialog, DonneesActiverAnnee, boolean>(ActiverAnneeDialog, {
+        data: { nouvelle: a, actuelle: this.active() },
+        autoFocus: '.renoncer',
+        width: LARGEUR,
+      })
+      .afterClosed()
       .subscribe((oui) => {
         if (oui) {
           this.rendreActive(a);
+        }
+      });
+  }
+
+  /** Définitif : le dialogue contrôle l'année, fait recopier son libellé puis archive (US-54). */
+  protected archiver(a: Annee): void {
+    this.dialogue
+      .open<ArchiverAnneeDialog, Annee, Annee>(ArchiverAnneeDialog, {
+        data: a,
+        autoFocus: '.renoncer',
+        width: LARGEUR,
+      })
+      .afterClosed()
+      .subscribe((archivee) => {
+        if (archivee) {
+          this.informer(`Année ${archivee.libelle} archivée.`);
+          this.charger();
         }
       });
   }

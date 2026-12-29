@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.binome.Groupe;
 import td.insta.pfe.sujet.Sujet;
 
@@ -20,6 +21,7 @@ import td.insta.pfe.sujet.Sujet;
  * responsable peut ensuite changer le sujet à la main (US-24).
  */
 @Entity
+@LieeAAnnee("campagne")
 @Table(name = "affectation")
 public class Affectation {
 

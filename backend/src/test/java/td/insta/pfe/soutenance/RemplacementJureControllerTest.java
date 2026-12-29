@@ -46,6 +46,7 @@ import td.insta.pfe.annee.AnneeDtos.DemandeAnnee;
 import td.insta.pfe.annee.AnneeService;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.annee.AnneesArchivees;
 import td.insta.pfe.binome.GroupeRepository;
 import td.insta.pfe.binome.GroupesEssai;
 import td.insta.pfe.commun.Fuseau;
@@ -193,6 +194,18 @@ class RemplacementJureControllerTest {
         em.flush();
         em.clear();
         return ((Number) JsonPath.read(json, "$.planning.id")).longValue();
+    }
+
+    @Test
+    void leJuryDUneAnneeArchiveeNeChangePlus() throws Exception {
+        long planning = scenario();
+        long supervision = soutenance(planning, "Supervision réseau");
+        long libre = libres(planning).getFirst();
+        long version = version(planning);
+        AnneesArchivees.archiver(em, jdbc, annee, admin);
+
+        changer(responsable, planning, supervision, "PRESIDENT", libre, version).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString(AnneesArchivees.REFUS)));
     }
 
     @Test

@@ -11,11 +11,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.jalon.Jalon;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Rappel d'échéance envoyé à un étudiant pour un jalon (US-33) : jamais deux fois le même. */
 @Entity
+@LieeAAnnee("jalon")
 @Table(name = "rappel_echeance")
 public class RappelEcheance {
 

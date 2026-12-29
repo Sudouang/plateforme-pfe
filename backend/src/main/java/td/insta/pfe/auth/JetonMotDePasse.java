@@ -13,10 +13,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.HorsAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Jeton à usage unique envoyé par e-mail pour choisir un mot de passe (US-09). */
 @Entity
+@HorsAnnee
 @Table(name = "jeton_mot_de_passe")
 public class JetonMotDePasse {
 

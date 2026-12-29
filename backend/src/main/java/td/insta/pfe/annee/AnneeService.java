@@ -54,7 +54,7 @@ public class AnneeService {
     }
 
     public AnneeVue modifier(Long id, DemandeAnnee d) {
-        AnneeUniversitaire a = annee(id);
+        AnneeUniversitaire a = modifiable(annees.verrouiller(id));
         String libelle = d.libelle().trim();
         if (annees.existsByLibelleAndIdNot(libelle, id)) {
             throw conflit("L'année " + libelle + " existe déjà.");
@@ -66,9 +66,11 @@ public class AnneeService {
 
     /** Rend cette année active ; l'année active jusque-là ne l'est plus. */
     public AnneeVue activer(Long id) {
-        AnneeUniversitaire a = annee(id);
+        // Toutes les années d'abord : deux activations, ou un archivage, passent l'un après l'autre (US-54).
+        List<AnneeUniversitaire> toutes = annees.verrouillerToutes();
+        AnneeUniversitaire a = modifiable(toutes.stream().filter(x -> x.getId().equals(id)).findFirst());
         if (!a.isActive()) {
-            annees.findByActiveTrue().ifPresent(precedente -> {
+            toutes.stream().filter(AnneeUniversitaire::isActive).findFirst().ifPresent(precedente -> {
                 precedente.desactiver();
                 // Écrit tout de suite : sinon la contrainte d'unicité verrait deux années actives.
                 annees.flush();
@@ -99,9 +101,14 @@ public class AnneeService {
         }
     }
 
-    private AnneeUniversitaire annee(Long id) {
-        return annees.findById(id).orElseThrow(
+    /** Une année archivée ne se modifie plus et ne redevient jamais active (US-54). */
+    private static AnneeUniversitaire modifiable(Optional<AnneeUniversitaire> trouvee) {
+        AnneeUniversitaire a = trouvee.orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Année universitaire introuvable."));
+        if (a.isArchivee()) {
+            throw new AnneeArchiveeException(a.getLibelle());
+        }
+        return a;
     }
 
     private static ResponseStatusException conflit(String message) {

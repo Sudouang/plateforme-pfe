@@ -23,6 +23,14 @@ public interface AnneeUniversitaireRepository extends JpaRepository<AnneeUnivers
     @Query("select a from AnneeUniversitaire a where a.id = :id")
     Optional<AnneeUniversitaire> verrouiller(@Param("id") Long id);
 
+    /**
+     * Toutes les années, verrouillées dans le même ordre : deux activations ou un archivage simultanés
+     * s'attendent au lieu de se bloquer l'un l'autre (US-54).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from AnneeUniversitaire a order by a.id")
+    List<AnneeUniversitaire> verrouillerToutes();
+
     List<AnneeUniversitaire> findAllByOrderByDateDebutDesc();
 
     boolean existsByLibelle(String libelle);

@@ -14,6 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
@@ -21,6 +22,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * sa notification. Son adresse n'est pas recopiée : elle est lue sur son compte au moment d'envoyer.
  */
 @Entity
+@LieeAAnnee("envoi")
 @Table(name = "convocation")
 public class Convocation {
 

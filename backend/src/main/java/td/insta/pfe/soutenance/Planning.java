@@ -21,11 +21,13 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Planning des soutenances d'une filière pour l'année (US-41) : brouillon jusqu'à sa publication. */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "planning")
 public class Planning {
 

@@ -14,6 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.binome.Groupe;
 import td.insta.pfe.sujet.Sujet;
 import td.insta.pfe.utilisateur.Utilisateur;
@@ -23,6 +24,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * publication de l'affectation ; un ajustement ultérieur peut changer son sujet.
  */
 @Entity
+@LieeAAnnee("groupe")
 @Table(name = "projet")
 public class Projet {
 

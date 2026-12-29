@@ -44,6 +44,7 @@ import td.insta.pfe.annee.AnneeDtos.DemandeAnnee;
 import td.insta.pfe.annee.AnneeService;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.annee.AnneesArchivees;
 import td.insta.pfe.binome.GroupeRepository;
 import td.insta.pfe.binome.GroupesEssai;
 import td.insta.pfe.commun.Fuseau;
@@ -200,6 +201,17 @@ class DeplacementControllerTest {
                         + ".heureDebut", contains("08:45:00")))
                 .andReturn().getResponse().getContentAsString();
         return ((Number) JsonPath.read(json, "$.filieres[0].planning.id")).longValue();
+    }
+
+    @Test
+    void unPlanningDUneAnneeArchiveeNeSAjustePlus() throws Exception {
+        long planning = scenario();
+        long supervision = soutenance(planning, "Supervision réseau");
+        long version = version(planning);
+        AnneesArchivees.archiver(em, jdbc, annee, admin);
+
+        deplacer(responsable, planning, supervision, "09:30:00", salleB, version).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString(AnneesArchivees.REFUS)));
     }
 
     @Test

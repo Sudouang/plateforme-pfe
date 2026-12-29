@@ -1,10 +1,14 @@
 package td.insta.pfe.soutenance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.startsWith;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -50,6 +54,7 @@ import td.insta.pfe.annee.AnneeDtos.DemandeAnnee;
 import td.insta.pfe.annee.AnneeService;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.annee.AnneesArchivees;
 import td.insta.pfe.binome.Groupe;
 import td.insta.pfe.binome.GroupeRepository;
 import td.insta.pfe.binome.GroupesEssai;
@@ -163,6 +168,35 @@ class ConvocationsControllerTest {
                 debut.plusDays(300)));
         annee = annees.findByActiveTrue().orElseThrow();
         lundi = debut.plusDays(7).with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
+    }
+
+    @Test
+    void lesConvocationsDUneAnneeArchiveeNePartentPlus() throws Exception {
+        long planning = scenario(true);
+        AnneesArchivees.archiver(em, jdbc, annee, admin);
+
+        envoyer(responsable, planning).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString(AnneesArchivees.REFUS)));
+    }
+
+    /** US-54 : l'envoi écrit encore l'état de ses messages, l'archivage attend donc sa fin. */
+    @Test
+    void unEnvoiEnCoursBloqueLArchivagePuisSaRepriseEstRefusee() throws Exception {
+        long planning = scenario(true);
+        doThrow(new MailSendException("Délai dépassé")).when(serveur).send(any(SimpleMailMessage.class));
+        envoyer(responsable, planning).andExpect(status().isAccepted());
+        String envoi = "$.blocages[?(@.titre == '1 envoi d\\'e-mails est en cours')]";
+        mockMvc.perform(get("/api/admin/annees/" + annee.getId() + "/controle").with(role(admin)))
+                .andExpect(jsonPath(envoi + ".elements[0]", contains("Convocations")));
+
+        traiter(planning);
+        mockMvc.perform(get("/api/admin/annees/" + annee.getId() + "/controle").with(role(admin)))
+                .andExpect(jsonPath(envoi, hasSize(0)));
+
+        AnneesArchivees.archiver(em, jdbc, annee, admin);
+        // Hibernate écrit à la validation : elle échoue, donc aucun message ne part.
+        reprendre(responsable, planning);
+        assertThatThrownBy(em::flush).hasStackTraceContaining(AnneesArchivees.REFUS);
     }
 
     @Test

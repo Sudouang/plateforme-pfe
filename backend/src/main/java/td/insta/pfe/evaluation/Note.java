@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.soutenance.MembreJury;
 
 /**
@@ -19,6 +20,7 @@ import td.insta.pfe.soutenance.MembreJury;
  * critère pas encore noté n'a pas de note : une case vide n'est jamais un zéro.
  */
 @Entity
+@LieeAAnnee("membre")
 @Table(name = "note")
 public class Note {
 

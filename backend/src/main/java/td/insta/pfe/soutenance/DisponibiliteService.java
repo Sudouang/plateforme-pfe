@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.annee.GardeAnnee;
 import td.insta.pfe.commun.Formats;
 import td.insta.pfe.soutenance.DisponibiliteDtos.CaseCochee;
 import td.insta.pfe.soutenance.DisponibiliteDtos.DemandeDisponibilites;
@@ -45,10 +46,12 @@ public class DisponibiliteService {
     private final UtilisateurRepository utilisateurs;
     private final SoutenanceRepository soutenances;
     private final VerrouPublication verrou;
+    private final GardeAnnee garde;
 
     public DisponibiliteService(DisponibiliteRepository disponibilites, CreneauRepository creneaux,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs, SoutenanceRepository soutenances,
-            VerrouPublication verrou) {
+            VerrouPublication verrou, GardeAnnee garde) {
+        this.garde = garde;
         this.soutenances = soutenances;
         this.verrou = verrou;
         this.disponibilites = disponibilites;
@@ -84,6 +87,7 @@ public class DisponibiliteService {
         verrou.garderPendantLaTransaction();
         refuserSiSoutenancePubliee(utilisateurId, annee, grille, cochees);
         if (!grille.isEmpty()) {
+            garde.exiger(annee.getId());
             disponibilites.supprimerLesJours(utilisateurId, annee.getId(), grille.keySet());
         }
         cochees.forEach((jour, debuts) -> Grille.fusionner(jour, debuts)

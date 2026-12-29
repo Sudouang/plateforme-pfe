@@ -3,7 +3,7 @@
     <h1>Années universitaires</h1>
     <p>
       Les sujets, vœux, soutenances et notes sont rattachés à l'année active. Une seule année est
-      active à la fois.
+      active à la fois. Une année terminée peut être archivée : ses données ne changent alors plus.
     </p>
   </div>
   <div class="actions">
@@ -47,21 +47,26 @@
             <td>
               @if (a.active) {
                 <app-etiquette etat="succes">Active</app-etiquette>
+              } @else if (a.archiveeLe) {
+                <app-etiquette>Archivée</app-etiquette>
+                <span class="archivage">le {{ a.archiveeLe | date: 'd MMMM y' : '+0100' }}</span>
               } @else {
                 <app-etiquette>Inactive</app-etiquette>
               }
             </td>
             <td class="boutons">
-              <button
-                mat-icon-button
-                type="button"
-                (click)="editer(a)"
-                [attr.aria-label]="'Modifier ' + a.libelle"
-                matTooltip="Modifier"
-              >
-                <mat-icon>edit</mat-icon>
-              </button>
-              @if (!a.active) {
+              @if (!a.archiveeLe) {
+                <button
+                  mat-icon-button
+                  type="button"
+                  (click)="editer(a)"
+                  [attr.aria-label]="'Modifier ' + a.libelle"
+                  matTooltip="Modifier"
+                >
+                  <mat-icon>edit</mat-icon>
+                </button>
+              }
+              @if (!a.active && !a.archiveeLe) {
                 <button
                   mat-stroked-button
                   type="button"
@@ -69,6 +74,14 @@
                   [attr.aria-label]="'Rendre active l’année ' + a.libelle"
                 >
                   Rendre active
+                </button>
+                <button
+                  mat-stroked-button
+                  type="button"
+                  (click)="archiver(a)"
+                  [attr.aria-label]="'Archiver l’année ' + a.libelle"
+                >
+                  Archiver
                 </button>
               }
             </td>

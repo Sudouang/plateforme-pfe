@@ -94,6 +94,7 @@ public class PublicationService {
     /** Donne au groupe le sujet demandé, ou lui retire le sien ({@code sujetId} null). */
     public ResultatAffectation ajuster(Long utilisateurId, Long filiereId, Long groupeId, DemandeAjustement demande) {
         Filiere filiere = perimetre.filiere(utilisateurId, filiereId);
+        verrouPublication.garderPendantLaTransaction();
         AnneeUniversitaire annee = annees.verrouiller(affectation.anneeActive().getId()).orElseThrow();
         CampagneAffectation campagne = campagne(filiere, annee);
         Affectation a = affectations.findByCampagneIdAndGroupeId(campagne.getId(), groupeId)
@@ -110,6 +111,7 @@ public class PublicationService {
     public ResultatAffectation attribuer(Long utilisateurId, Long filiereId, Long etudiantId,
             DemandeAjustement demande) {
         Filiere filiere = perimetre.filiere(utilisateurId, filiereId);
+        verrouPublication.garderPendantLaTransaction();
         AnneeUniversitaire annee = annees.verrouiller(affectation.anneeActive().getId()).orElseThrow();
         CampagneAffectation campagne = campagne(filiere, annee);
         ProfilEtudiant profil = profils.findById(etudiantId)
@@ -167,9 +169,11 @@ public class PublicationService {
      * US-45 : le sujet d'un groupe dont la soutenance est publiée ne se change pas et ne se retire
      * pas, car l'encadrant du sujet siège dans le jury (H-26). Tant que le planning est un brouillon,
      * rien ne change : la publication signalera l'encadrant changé.
+     *
+     * <p>Le verrou de publication est déjà pris, avant celui de l'année : la publication du planning les
+     * prend dans cet ordre, et l'ordre inverse ferait attendre l'une l'autre (US-54).
      */
     private void refuserSiSoutenancePubliee(Groupe groupe, Filiere filiere) {
-        verrouPublication.garderPendantLaTransaction();
         Projet projet = projets.findByGroupeId(groupe.getId()).orElse(null);
         if (projet != null && soutenances.existsByProjetIdAndStatut(projet.getId(), StatutSoutenance.PLANIFIEE)) {
             throw AffectationService.conflit("La soutenance de ce groupe est publiée dans le planning de "

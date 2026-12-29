@@ -13,11 +13,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Date limite des vœux d'une filière pour une année, fixée par son responsable (US-22). */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "calendrier_voeux")
 public class CalendrierVoeux {
 

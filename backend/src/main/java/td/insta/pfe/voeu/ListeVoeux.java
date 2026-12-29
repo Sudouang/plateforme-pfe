@@ -18,6 +18,7 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.binome.Groupe;
 import td.insta.pfe.sujet.Sujet;
 import td.insta.pfe.utilisateur.Utilisateur;
@@ -27,6 +28,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * la version refuse l'enregistrement de celui qui n'a pas vu la dernière modification de l'autre.
  */
 @Entity
+@LieeAAnnee("groupe")
 @Table(name = "liste_voeux")
 public class ListeVoeux {
 

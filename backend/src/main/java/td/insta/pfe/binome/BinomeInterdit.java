@@ -12,11 +12,13 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Décision d'une filière : pas de binôme cette année, chaque étudiant réalise son PFE seul. */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "binome_interdit")
 public class BinomeInterdit {
 

@@ -9,11 +9,13 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.HorsAnnee;
 import td.insta.pfe.structure.Departement;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Informations d'un compte enseignant : grade, département et capacité d'encadrement. */
 @Entity
+@HorsAnnee
 @Table(name = "profil_enseignant")
 public class ProfilEnseignant {
 

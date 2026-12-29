@@ -23,6 +23,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -32,6 +33,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * {@link GrilleEvaluationService}.
  */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "grille_evaluation")
 public class GrilleEvaluation {
 

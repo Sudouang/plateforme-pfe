@@ -7,7 +7,10 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import td.insta.pfe.annee.HorsAnnee;
+
 @Entity
+@HorsAnnee
 @Table(name = "departement")
 public class Departement {
 

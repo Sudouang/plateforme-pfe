@@ -7,11 +7,14 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import td.insta.pfe.annee.HorsAnnee;
+
 /**
  * Salle où une soutenance peut avoir lieu (US-38, BF-16). La capacité est enregistrée mais
  * n'est pas une contrainte du planning (hypothèse H-04 du backlog).
  */
 @Entity
+@HorsAnnee
 @Table(name = "salle")
 public class Salle {
 

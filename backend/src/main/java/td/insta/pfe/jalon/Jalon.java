@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -21,6 +22,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * intermédiaire » au 15 mars. Chaque projet de la filière la suit, y compris ceux créés après coup.
  */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "jalon")
 public class Jalon {
 
