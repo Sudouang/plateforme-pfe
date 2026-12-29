@@ -50,10 +50,11 @@ public class Note {
     Note(MembreJury membre, Critere critere, BigDecimal valeur, Instant date) {
         this.membre = membre;
         this.critere = critere;
-        modifier(valeur, date);
+        this.valeur = valeur;
+        this.dateModification = date;
     }
 
-    final void modifier(BigDecimal valeur, Instant date) {
+    void modifier(BigDecimal valeur, Instant date) {
         this.valeur = valeur;
         this.dateModification = date;
     }
