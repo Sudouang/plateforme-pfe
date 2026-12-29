@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable } from 'rxjs';
 import { RoleJury } from '../soutenances/planning.api';
@@ -103,8 +103,17 @@ export interface PublicationFaite {
   nonPrevenus: string[];
 }
 
+/** Une année proposée à la lecture ; seuls les résultats de l'année active se modifient (US-54). */
+export interface AnneeLue {
+  id: number;
+  libelle: string;
+  etat: 'ACTIVE' | 'NON_ACTIVE' | 'ARCHIVEE';
+}
+
 export interface Resultats {
-  annee: string;
+  /** `null` si aucune année n'est choisie ni active. */
+  annee: AnneeLue | null;
+  annees: AnneeLue[];
   filieres: ResultatsFiliere[];
 }
 
@@ -113,8 +122,10 @@ export interface Resultats {
 export class ResultatsApi {
   private readonly http = inject(HttpClient);
 
-  resultats(): Observable<Resultats> {
-    return this.http.get<Resultats>('/api/filieres/resultats');
+  /** Sans année choisie, le serveur répond pour l'année active. */
+  resultats(anneeId: number | null): Observable<Resultats> {
+    const params = anneeId === null ? new HttpParams() : new HttpParams().set('anneeId', anneeId);
+    return this.http.get<Resultats>('/api/filieres/resultats', { params });
   }
 
   /** Fige la note finale affichée ; refusé si une note a changé depuis. */

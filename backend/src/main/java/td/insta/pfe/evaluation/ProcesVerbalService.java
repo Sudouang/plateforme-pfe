@@ -37,7 +37,8 @@ import td.insta.pfe.structure.Filiere;
 /**
  * Le procès-verbal d'une soutenance en PDF (US-51), avec un modèle provisoire : celui de l'INSTA n'est
  * pas encore connu. Il n'existe que si la note finale existe, et la note vient de {@link ResultatsService} :
- * le PDF et la page « Résultats » ne peuvent pas se contredire. Rien n'est enregistré.
+ * le PDF et la page « Résultats » ne peuvent pas se contredire. Rien n'est enregistré : il reste donc
+ * disponible pour une année passée ou archivée (US-54).
  *
  * <p>Il ne montre ni les notes de chaque juré, ni adresse e-mail, ni mention (« Bien »…), qu'aucune règle
  * de l'INSTA ne définit.
@@ -70,8 +71,8 @@ public class ProcesVerbalService {
     public Fichier pdf(Long utilisateurId, Long soutenanceId) {
         Soutenance soutenance = resultats.soutenance(utilisateurId, soutenanceId);
         Planning planning = soutenance.getPlanning();
-        if (!planning.estPublie() || !planning.getAnnee().isActive()) {
-            throw refus("le planning de la soutenance n'est pas publié pour l'année active.");
+        if (!planning.estPublie()) {
+            throw refus("le planning de la soutenance n'est pas publié.");
         }
         ResultatSoutenance resultat = resultats.resultat(utilisateurId, soutenance);
         if (resultat.notesAttendues() == 0) {

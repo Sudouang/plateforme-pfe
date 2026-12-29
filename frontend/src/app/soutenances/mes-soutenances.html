@@ -1,6 +1,6 @@
 <div class="entete">
   <div>
-    <h1>Mes soutenances</h1>
+    <h1 tabindex="-1">Mes soutenances</h1>
     <p>
       Vos soutenances de PFE de l’année, dès la publication du planning de la filière : date, heure,
       salle et jury, comme dans votre convocation.
@@ -27,84 +27,133 @@
   }
 
   @for (s of nonPlanifiees(); track s.filiereCode + s.projet) {
-    <section class="carte non-planifiee" [attr.aria-labelledby]="'np-' + $index">
-      <h2 [id]="'np-' + $index">{{ s.projet }}</h2>
-      <p class="info" data-non-planifiee>
-        <mat-icon aria-hidden="true">info</mat-icon>
-        <span>
-          Votre soutenance n’est pas encore planifiée. Le responsable de la filière
-          {{ s.filiereCode }} vous informera dès qu’elle le sera.
-        </span>
-      </p>
-      <dl>
-        <dt>Étudiant{{ s.etudiants.length > 1 ? 's' : '' }}</dt>
-        <dd>{{ s.etudiants.join(' et ') }}</dd>
-        <dt>Filière</dt>
-        <dd>{{ s.filiereCode }} – {{ s.filiereNom }}</dd>
-      </dl>
-    </section>
+    <ng-container
+      *ngTemplateOutlet="nonPlanifiee; context: { $implicit: s, id: 'np-' + $index, niveau: null }"
+    />
   }
 
   @if (planifiees().length > 0) {
     <ul class="liste" aria-label="Vos soutenances, par date">
       @for (s of planifiees(); track s.filiereCode + s.projet) {
-        <li class="carte" [class.passee]="s.passee" data-soutenance>
-          <div class="tete">
-            <h2>
-              <span class="jour">{{ s.date | date: 'EEEE d MMMM y' }}</span>
-              <span class="heures">{{ hhmm(s.heureDebut!) }} – {{ hhmm(s.heureFin!) }}</span>
-            </h2>
-            @if (s.passee) {
-              <app-etiquette etat="neutre" icone="check">Passée</app-etiquette>
-            }
-          </div>
-          <dl>
-            <dt>Salle</dt>
-            <dd>{{ s.salle }}</dd>
-            <dt>Projet</dt>
-            <dd>« {{ s.projet }} »</dd>
-            <dt>Étudiant{{ s.etudiants.length > 1 ? 's' : '' }}</dt>
-            <dd>{{ s.etudiants.join(' et ') }}</dd>
-            @if (s.role) {
-              <dt>Votre rôle</dt>
-              <dd data-role>{{ capitale(s.role) }}</dd>
-            }
-            <dt>Jury</dt>
-            <dd>
-              <ul class="jury">
-                @for (m of s.jury; track m.role) {
-                  <li>{{ capitale(m.role) }} : {{ m.nom }}</li>
-                }
-              </ul>
-            </dd>
-            <dt>Filière</dt>
-            <dd>{{ s.filiereCode }} – {{ s.filiereNom }}</dd>
-          </dl>
-          @if (etudiant && s.soutenanceId; as id) {
-            <app-mon-resultat [soutenanceId]="id" />
-          }
-          @if (s.aNoter) {
-            <p class="noter" data-noter>
-              @if (s.commencee) {
-                <a
-                  mat-flat-button
-                  [routerLink]="[s.aNoter, 'notes']"
-                  [attr.aria-label]="'Saisir mes notes : ' + s.projet"
-                  >Saisir mes notes</a
-                >
-              } @else {
-                <a
-                  mat-button
-                  [routerLink]="[s.aNoter, 'notes']"
-                  [attr.aria-label]="'Voir les critères de notation : ' + s.projet"
-                  >Voir les critères de notation</a
-                >
-                <span>Saisie des notes ouverte dès {{ hhmm(s.heureDebut!) }} ce jour-là.</span>
-              }
-            </p>
-          }
-        </li>
+        <ng-container *ngTemplateOutlet="carte; context: { $implicit: s, niveau: null }" />
       }
     </ul>
   }
 }
+
+@if (erreurPrecedentes(); as message) {
+  <p class="alerte" role="alert">
+    Vos années précédentes n’ont pas pu être chargées : {{ message }}
+    <button mat-button type="button" data-reessayer-precedentes (click)="chargerPrecedentes()">
+      Réessayer
+    </button>
+  </p>
+}
+
+@if (precedentes().length > 0) {
+  <section class="precedentes" aria-labelledby="precedentes" data-precedentes>
+    <h2 id="precedentes" tabindex="-1">Années précédentes</h2>
+    @for (a of precedentes(); track a.annee; let i = $index) {
+      <h3 [id]="'annee-' + i">Année {{ a.annee }}</h3>
+      <ul class="liste" [attr.aria-labelledby]="'annee-' + i">
+        @for (s of a.soutenances; track s.filiereCode + s.projet) {
+          @if (s.planifiee) {
+            <ng-container *ngTemplateOutlet="carte; context: { $implicit: s, niveau: 4 }" />
+          } @else {
+            <li>
+              <ng-container
+                *ngTemplateOutlet="
+                  nonPlanifiee;
+                  context: { $implicit: s, id: 'np-' + i + '-' + $index, niveau: 4 }
+                "
+              />
+            </li>
+          }
+        }
+      </ul>
+    }
+  </section>
+}
+
+<!-- « niveau » : celui du titre pour un lecteur d'écran, sous « Années précédentes » (US-54). -->
+<ng-template #nonPlanifiee let-s let-id="id" let-niveau="niveau">
+  <section class="carte non-planifiee" [attr.aria-labelledby]="id">
+    <h2 [id]="id" [attr.aria-level]="niveau">{{ s.projet }}</h2>
+    <p class="info" data-non-planifiee>
+      <mat-icon aria-hidden="true">info</mat-icon>
+      <span>
+        @if (niveau) {
+          Aucune soutenance n’a été planifiée pour ce projet dans le planning publié.
+        } @else {
+          Votre soutenance n’est pas encore planifiée. Le responsable de la filière
+          {{ s.filiereCode }} vous informera dès qu’elle le sera.
+        }
+      </span>
+    </p>
+    <dl>
+      <dt>Étudiant{{ s.etudiants.length > 1 ? 's' : '' }}</dt>
+      <dd>{{ s.etudiants.join(' et ') }}</dd>
+      <dt>Filière</dt>
+      <dd>{{ s.filiereCode }} – {{ s.filiereNom }}</dd>
+    </dl>
+  </section>
+</ng-template>
+
+<ng-template #carte let-s let-niveau="niveau">
+  <li class="carte" [class.passee]="s.passee" data-soutenance>
+    <div class="tete">
+      <h2 [attr.aria-level]="niveau">
+        <span class="jour">{{ s.date | date: 'EEEE d MMMM y' }}</span>
+        <span class="heures">{{ hhmm(s.heureDebut!) }} – {{ hhmm(s.heureFin!) }}</span>
+      </h2>
+      @if (s.passee) {
+        <app-etiquette etat="neutre" icone="check">Passée</app-etiquette>
+      }
+    </div>
+    <dl>
+      <dt>Salle</dt>
+      <dd>{{ s.salle }}</dd>
+      <dt>Projet</dt>
+      <dd>« {{ s.projet }} »</dd>
+      <dt>Étudiant{{ s.etudiants.length > 1 ? 's' : '' }}</dt>
+      <dd>{{ s.etudiants.join(' et ') }}</dd>
+      @if (s.role) {
+        <dt>Votre rôle</dt>
+        <dd data-role>{{ capitale(s.role) }}</dd>
+      }
+      <dt>Jury</dt>
+      <dd>
+        <ul class="jury">
+          @for (m of s.jury; track m.role) {
+            <li>{{ capitale(m.role) }} : {{ m.nom }}</li>
+          }
+        </ul>
+      </dd>
+      <dt>Filière</dt>
+      <dd>{{ s.filiereCode }} – {{ s.filiereNom }}</dd>
+    </dl>
+    @if (etudiant && s.soutenanceId; as id) {
+      <app-mon-resultat [soutenanceId]="id" [niveau]="niveau && niveau + 1" />
+    }
+    @if (s.aNoter) {
+      <p class="noter" data-noter>
+        @if (s.commencee) {
+          <a
+            mat-flat-button
+            [routerLink]="[s.aNoter, 'notes']"
+            [attr.aria-label]="'Saisir mes notes : ' + s.projet"
+            >Saisir mes notes</a
+          >
+        } @else {
+          <a
+            mat-button
+            [routerLink]="[s.aNoter, 'notes']"
+            [attr.aria-label]="'Voir les critères de notation : ' + s.projet"
+            >Voir les critères de notation</a
+          >
+          <span>Saisie des notes ouverte dès {{ hhmm(s.heureDebut!) }} ce jour-là.</span>
+        }
+      </p>
+    }
+  </li>
+</ng-template>

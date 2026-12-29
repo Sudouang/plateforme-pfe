@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, share } from 'rxjs';
 
 /** La moyenne du jury pour un critère, sur 20, déjà arrondie au centième par le serveur. */
 export interface MoyenneCritere {
@@ -23,8 +23,13 @@ export interface ResultatEtudiant {
 export class MesResultatsApi {
   private readonly http = inject(HttpClient);
 
-  /** Vide avant la publication. L'identité vient du jeton : aucun paramètre. */
+  /** Partagé entre les cartes affichées ensemble : un seul appel, quel que soit leur nombre. */
+  private readonly appel = this.http
+    .get<ResultatEtudiant[]>('/api/soutenances/mes-resultats')
+    .pipe(share());
+
+  /** Années passées comprises (US-54). Vide avant la publication. L'identité vient du jeton : aucun paramètre. */
   mes(): Observable<ResultatEtudiant[]> {
-    return this.http.get<ResultatEtudiant[]>('/api/soutenances/mes-resultats');
+    return this.appel;
   }
 }

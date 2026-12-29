@@ -33,6 +33,14 @@ public final class MesSoutenancesDtos {
             List<MembreVue> jury, String role, Long aNoter, boolean commencee, boolean passee) {
     }
 
+    /**
+     * Les soutenances d'un étudiant pendant une année qui n'est plus active (US-54).
+     *
+     * @param annee libellé, « 2025-2026 »
+     */
+    public record AnneePrecedente(String annee, List<MaSoutenance> soutenances) {
+    }
+
     /** Un membre du jury : son rôle en minuscules et son nom. */
     public record MembreVue(String role, String nom) {
     }

@@ -19,9 +19,9 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
     @Query("select n from Note n where n.membre.soutenance.planning.id in :planningIds")
     List<Note> desPlannings(@Param("planningIds") Collection<Long> planningIds);
 
-    /** US-53 : les notes données à cette soutenance, avec leur critère. */
-    @Query("select n from Note n join fetch n.critere where n.membre.soutenance.id = :soutenanceId")
-    List<Note> deLaSoutenance(@Param("soutenanceId") Long soutenanceId);
+    /** US-53 : les notes données à ces soutenances, avec leur critère et leur juré, en une requête. */
+    @Query("select n from Note n join fetch n.critere join fetch n.membre m where m.soutenance.id in :soutenanceIds")
+    List<Note> desSoutenances(@Param("soutenanceIds") Collection<Long> soutenanceIds);
 
     /** Parmi ces grilles, celles dont au moins un critère est déjà noté : elles ne se modifient plus. */
     @Query("select distinct n.critere.grille.id from Note n where n.critere.grille.id in :grilleIds")

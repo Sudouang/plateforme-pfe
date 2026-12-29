@@ -36,6 +36,8 @@ export class MonResultat implements OnInit {
   private readonly titre = viewChild<ElementRef<HTMLElement>>('titre');
 
   readonly soutenanceId = input.required<number>();
+  /** Niveau du titre pour un lecteur d'écran, si la carte n'est pas sous un titre de niveau 2. */
+  readonly niveau = input<number | null>(null);
 
   protected readonly resultat = signal<ResultatEtudiant | null>(null);
   protected readonly erreur = signal<string | null>(null);

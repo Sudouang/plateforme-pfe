@@ -36,6 +36,12 @@ export interface MaSoutenance {
   passee: boolean;
 }
 
+/** US-54 : les soutenances de l'étudiant pendant une année qui n'est plus active. */
+export interface AnneePrecedente {
+  annee: string;
+  soutenances: MaSoutenance[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class MesSoutenancesApi {
   private readonly http = inject(HttpClient);
@@ -43,5 +49,10 @@ export class MesSoutenancesApi {
   /** L'identité vient du jeton : aucun paramètre. */
   mes(): Observable<MaSoutenance[]> {
     return this.http.get<MaSoutenance[]>('/api/soutenances/mes-soutenances');
+  }
+
+  /** Réservé à l'étudiant ; la plus récente d'abord. */
+  anneesPrecedentes(): Observable<AnneePrecedente[]> {
+    return this.http.get<AnneePrecedente[]>('/api/soutenances/mes-soutenances/annees-precedentes');
   }
 }

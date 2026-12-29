@@ -195,9 +195,9 @@ class MesResultatsControllerTest {
         mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
     }
 
-    /** Comme « Mes soutenances » : seulement un planning publié de l'année active (jusqu'à l'US-54). */
+    /** Seulement un planning publié ; le résultat reste lisible quand l'année n'est plus active (US-54). */
     @Test
-    void sansPlanningPublieOuSansAnneeActiveIlNYARien() throws Exception {
+    void sansPlanningPublieIlNYARienEtLeResultatResteApresLAnnee() throws Exception {
         toutNoter();
         valider();
         publier();
@@ -206,7 +206,7 @@ class MesResultatsControllerTest {
         jdbc.update("update planning set publie_le = current_timestamp, publie_par_id = ?", brahim.getId());
         assertThat(corps(abdel, URL)).contains("14.33");
         jdbc.update("update annee_universitaire set active = null");
-        assertThat(corps(abdel, URL)).isEqualTo("[]");
+        assertThat(corps(abdel, URL)).contains("14.33");
     }
 
     // ---------------------------------------------------------------------------------------------

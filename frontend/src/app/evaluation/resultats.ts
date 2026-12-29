@@ -3,16 +3,22 @@ import { DatePipe, DecimalPipe, formatNumber } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
+  DestroyRef,
   ElementRef,
   inject,
   Injector,
   OnInit,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { Observable } from 'rxjs';
+import { MatSelectModule } from '@angular/material/select';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
+import { distinctUntilChanged, map, Observable, Subscription } from 'rxjs';
 import { messageErreurApi } from '../admin/messages';
 import { Chargement } from '../commun/chargement';
 import { Confirmation } from '../commun/confirmation';
@@ -25,6 +31,7 @@ import { enregistrer } from '../sujets/sujets.api';
 import { AnnulerValidationDialog } from './annuler-validation-dialog';
 import { DonneesPublierResultats, PublierResultatsDialog } from './publier-resultats-dialog';
 import {
+  AnneeLue,
   PublicationFaite,
   ResultatJure,
   Resultats,
@@ -33,10 +40,19 @@ import {
   ResultatSoutenance,
 } from './resultats.api';
 
+/** L'année demandée dans l'adresse (`?annee=3`) ; `null` pour l'année active. */
+function anneeDe(parametres: ParamMap): number | null {
+  const valeur = parametres.get('annee') ?? '';
+  return /^\d{1,15}$/.test(valeur) ? Number(valeur) : null;
+}
+
 /**
  * « Résultats » (US-51) : le responsable de la filière, ou l'administrateur, suit la notation de chaque
  * soutenance et lit sa note finale une fois tout noté. Il la valide ensuite, ou annule sa validation
  * (US-52), sauf s'il siège, puis publie en une fois les résultats validés de la filière. Les règles sont provisoires (H-35 à H-42).
+ *
+ * Une année passée se choisit et se lit sans rien modifier (US-54). Le choix est dans l'adresse : il reste
+ * après un rechargement, et « Précédent » y revient.
  */
 @Component({
   selector: 'app-resultats',
@@ -44,7 +60,9 @@ import {
     DatePipe,
     DecimalPipe,
     MatButtonModule,
+    MatFormFieldModule,
     MatIconModule,
+    MatSelectModule,
     Chargement,
     EnTeteCarte,
     EtatVide,
@@ -60,8 +78,36 @@ export class PageResultats implements OnInit {
   private readonly dialogue = inject(MatDialog);
   private readonly injector = inject(Injector);
   private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly routeur = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  /** Une seule lecture à la fois : celle d'une autre année n'écrase jamais celle affichée. */
+  private lectureEnCours?: Subscription;
+
+  protected readonly demandee = toSignal(this.route.queryParamMap.pipe(map(anneeDe)), {
+    requireSync: true,
+  });
+  protected readonly annees = signal<AnneeLue[]>([]);
 
   protected readonly resultats = signal<Resultats | null>(null);
+  protected readonly choisie = computed(
+    () => this.demandee() ?? this.annees().find((a) => a.etat === 'ACTIVE')?.id ?? null,
+  );
+  /** Pourquoi rien ne se modifie pour l'année affichée ; `null` pour l'année active. */
+  protected readonly lecture = computed(() => {
+    const annee = this.resultats()?.annee;
+    if (!annee || annee.etat === 'ACTIVE') {
+      return null;
+    }
+    return annee.etat === 'ARCHIVEE'
+      ? `L'année ${annee.libelle} est archivée : ses résultats se consultent, mais ne se modifient plus.`
+      : `L'année ${annee.libelle} n'est pas active : ses résultats se consultent, mais ne se modifient pas.`;
+  });
+  protected readonly etats = {
+    ACTIVE: 'active',
+    NON_ACTIVE: 'non active',
+    ARCHIVEE: 'archivée',
+  };
   protected readonly chargement = signal(false);
   protected readonly erreur = signal<string | null>(null);
   /** Soutenance dont le procès-verbal est en cours de création. */
@@ -81,16 +127,36 @@ export class PageResultats implements OnInit {
   protected readonly roles = ROLES_JURY;
 
   ngOnInit(): void {
-    this.charger();
+    this.route.queryParamMap
+      .pipe(map(anneeDe), distinctUntilChanged(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.charger());
+    this.destroyRef.onDestroy(() => this.lectureEnCours?.unsubscribe());
+  }
+
+  /** L'année active n'est pas écrite dans l'adresse : un favori suit le changement d'année. */
+  protected choisir(id: number | null): void {
+    const active = this.annees().find((a) => a.etat === 'ACTIVE')?.id;
+    void this.routeur.navigate([], {
+      relativeTo: this.route,
+      queryParams: { annee: id === active ? null : id },
+      queryParamsHandling: 'merge',
+    });
   }
 
   protected charger(): void {
+    const changement = this.annees().length > 0;
     this.chargement.set(true);
     this.erreur.set(null);
-    this.api.resultats().subscribe({
+    this.refus.set(null);
+    this.publication.set(null);
+    this.resultats.set(null);
+    this.lire({
       next: (r) => {
         this.chargement.set(false);
-        this.resultats.set(r);
+        this.afficher(r);
+        if (changement && r.annee) {
+          this.annonceur.announce(`Résultats de l'année ${r.annee.libelle} affichés.`, 'polite');
+        }
       },
       error: (e: unknown) => {
         this.chargement.set(false);
@@ -232,10 +298,20 @@ export class PageResultats implements OnInit {
   }
 
   private relire(): void {
-    this.api.resultats().subscribe({
-      next: (r) => this.resultats.set(r),
+    this.lire({
+      next: (r) => this.afficher(r),
       error: (e: unknown) => this.erreur.set(messageErreurApi(e)),
     });
+  }
+
+  private lire(suite: { next: (r: Resultats) => void; error: (e: unknown) => void }): void {
+    this.lectureEnCours?.unsubscribe();
+    this.lectureEnCours = this.api.resultats(this.demandee()).subscribe(suite);
+  }
+
+  private afficher(r: Resultats): void {
+    this.annees.set(r.annees);
+    this.resultats.set(r);
   }
 
   private remplacer(maj: ResultatSoutenance): void {

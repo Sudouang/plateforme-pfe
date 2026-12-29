@@ -4,19 +4,41 @@
     <p>
       La note finale est la moyenne des membres du jury, à poids égal, arrondie au centième. Tant
       qu'il manque une note, par exemple celle d'un juré absent, il n'y a pas de note finale. Règles
-      provisoires, à confirmer par l'INSTA. Valider les notes les fige : les membres du jury ne
-      peuvent plus les changer. Publier les résultats validés d'une filière prévient ses étudiants
-      et ne s'annule pas.
-      @if (resultats(); as r) {
-        Année {{ r.annee }}.
+      provisoires, à confirmer par l'INSTA.
+      @if (!lecture()) {
+        Valider les notes les fige : les membres du jury ne peuvent plus les changer. Publier les
+        résultats validés d'une filière prévient ses étudiants et ne s'annule pas.
       }
     </p>
   </div>
 </div>
 
+@if (annees().length > 0) {
+  <mat-form-field class="annee" subscriptSizing="dynamic">
+    <mat-label>Année universitaire</mat-label>
+    <mat-select [value]="choisie()" (valueChange)="choisir($event)">
+      @for (a of annees(); track a.id) {
+        <mat-option [value]="a.id">{{ a.libelle }} ({{ etats[a.etat] }})</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+}
+
+@if (lecture(); as raison) {
+  <p class="lecture" data-lecture>
+    <mat-icon aria-hidden="true">lock</mat-icon>
+    <span>{{ raison }}</span>
+  </p>
+}
+
 @if (erreur(); as message) {
   <p class="alerte" role="alert">
     {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+    @if (demandee() !== null) {
+      <button mat-button type="button" class="retour" (click)="choisir(null)">
+        Voir l'année active
+      </button>
+    }
   </p>
 }
 
@@ -25,13 +47,21 @@
 }
 
 @if (resultats(); as r) {
+  @if (r.annee === null) {
+    <app-etat-vide>
+      Aucune année universitaire n'est active.
+      @if (r.annees.length > 0) {
+        Choisissez une année pour lire ses résultats.
+      }
+    </app-etat-vide>
+  }
   @for (f of r.filieres; track f.filiereId) {
     <section class="bloc" [attr.aria-labelledby]="'titre-' + f.filiereId">
       <app-en-tete-carte [titre]="f.nom" [code]="f.code" [idTitre]="'titre-' + f.filiereId">
         @if (f.soutenances.length > 0) {
           <span class="meta">{{ bilan(f) }}</span>
         }
-        @if (f.publie && f.grille) {
+        @if (f.publie && f.grille && !lecture()) {
           <button
             mat-stroked-button
             type="button"
@@ -63,15 +93,22 @@
 
       @if (!f.publie) {
         <app-etat-vide compact>
-          Le planning des soutenances de {{ f.code }} n'est pas publié : il n'y a pas encore de
-          résultats.
-          @if (!f.grille) {
-            La filière n'a pas non plus de grille d'évaluation.
+          @if (lecture()) {
+            Le planning des soutenances de {{ f.code }} n'est pas publié pour cette année : il n'y a
+            pas de résultats.
+          } @else {
+            Le planning des soutenances de {{ f.code }} n'est pas publié : il n'y a pas encore de
+            résultats.
+            @if (!f.grille) {
+              La filière n'a pas non plus de grille d'évaluation.
+            }
           }
         </app-etat-vide>
       } @else if (!f.grille) {
         <app-etat-vide compact>
-          La filière {{ f.code }} n'a pas de grille d'évaluation : le jury ne peut pas noter.
+          La filière {{ f.code }} n'a pas de grille d'évaluation{{
+            lecture() ? ' pour cette année.' : ' : le jury ne peut pas noter.'
+          }}
         </app-etat-vide>
       } @else {
         <ul class="soutenances" [attr.aria-label]="'Soutenances de ' + f.code">
@@ -106,10 +143,10 @@
                             {{ v.publieePar }}
                           </p>
                         } @else {
-                          <p class="meta">Pas encore publiée</p>
+                          <p class="meta">{{ lecture() ? 'Non publiée' : 'Pas encore publiée' }}</p>
                         }
                       } @else {
-                        <p class="meta">Pas encore validée</p>
+                        <p class="meta">{{ lecture() ? 'Non validée' : 'Pas encore validée' }}</p>
                       }
                     </div>
                   </div>
@@ -128,7 +165,7 @@
 
               @if (s.noteFinale === null && s.commencee) {
                 <div class="attente">
-                  <p>Notes attendues de :</p>
+                  <p>{{ lecture() ? 'Notes manquantes de' : 'Notes attendues de' }} :</p>
                   <ul>
                     @for (j of attendus(s, f); track j.role) {
                       <li>
@@ -150,6 +187,11 @@
                       >Vous faites partie de ce jury. Le résultat est publié : vous voyez maintenant
                       les notes de tous ses membres.</span
                     >
+                  } @else if (lecture()) {
+                    <span
+                      >Vous faites partie de ce jury : vous voyez seulement vos propres notes, car
+                      le résultat n'est pas publié.</span
+                    >
                   } @else {
                     <span
                       >Vous faites partie de ce jury : vous voyez seulement vos propres notes.
@@ -163,7 +205,7 @@
 
               @if (s.noteFinale !== null) {
                 <div class="decisions">
-                  @if (!s.vousSiegez) {
+                  @if (!s.vousSiegez && !lecture()) {
                     @if (s.validation && !s.validation.publieeLe) {
                       <button
                         mat-stroked-button
@@ -301,6 +343,8 @@
       }
     </section>
   } @empty {
-    <app-etat-vide>Aucune filière active.</app-etat-vide>
+    @if (r.annee) {
+      <app-etat-vide>Aucune filière active.</app-etat-vide>
+    }
   }
 }

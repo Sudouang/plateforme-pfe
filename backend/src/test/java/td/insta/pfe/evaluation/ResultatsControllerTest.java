@@ -290,8 +290,9 @@ class ResultatsControllerTest {
                 .andExpect(jsonPath("$.filieres[0].soutenances", empty()));
 
         jdbc.update("update annee_universitaire set active = null");
-        lire(brahim).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value("Aucune année universitaire n'est active."));
+        lire(brahim).andExpect(status().isOk()).andExpect(jsonPath("$.annee").value(nullValue()))
+                .andExpect(jsonPath("$.annees[*].etat", contains("NON_ACTIVE")))
+                .andExpect(jsonPath("$.filieres", empty()));
     }
 
     @Test
@@ -402,12 +403,7 @@ class ResultatsControllerTest {
 
         jdbc.update("update planning set publie_le = null, publie_par_id = null");
         procesVerbal(brahim, annuaire).andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value(
-                "Le procès-verbal n'est pas disponible : le planning de la soutenance n'est pas publié pour l'année "
-                        + "active."));
-
-        jdbc.update("update planning set publie_le = current_timestamp, publie_par_id = ?", brahim.getId());
-        jdbc.update("update annee_universitaire set active = null");
-        procesVerbal(brahim, annuaire).andExpect(status().isConflict());
+                "Le procès-verbal n'est pas disponible : le planning de la soutenance n'est pas publié."));
     }
 
     @Test
