@@ -137,8 +137,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/statistiques").hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-49 : grille d'évaluation, par filière.
                         // US-51 : avancement de la notation et note finale (H-38).
+                        // US-52 : publication des résultats, par filière.
                         .requestMatchers("/api/filieres/grilles-evaluation", "/api/filieres/*/grille-evaluation",
-                                "/api/filieres/resultats")
+                                "/api/filieres/resultats", "/api/filieres/*/publication-resultats")
                                 .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-34 : tableau de bord de l'étudiant.
                         .requestMatchers("/api/tableau-de-bord/etudiant").hasRole("ETUDIANT")

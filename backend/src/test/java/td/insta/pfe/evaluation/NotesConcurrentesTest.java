@@ -30,6 +30,7 @@ import td.insta.pfe.evaluation.GrilleEvaluationDtos.DemandeCritere;
 import td.insta.pfe.evaluation.GrilleEvaluationDtos.DemandeGrille;
 import td.insta.pfe.evaluation.NotesDtos.DemandeNote;
 import td.insta.pfe.evaluation.NotesDtos.DemandeNotes;
+import td.insta.pfe.evaluation.PublicationResultatsDtos.DemandePublication;
 import td.insta.pfe.evaluation.ResultatsDtos.DemandeAnnulation;
 import td.insta.pfe.evaluation.ResultatsDtos.DemandeValidation;
 import td.insta.pfe.projet.Projet;
@@ -44,7 +45,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
  * US-50 : la première note et la modification de la grille au même moment, puis deux fenêtres du même
- * juré. US-52 : la saisie et la validation, deux validations, deux annulations. Tout se passe sur des transactions réellement validées. Le second attend toujours la fin du premier, puis
+ * juré. US-52 : la saisie et la validation, deux validations, deux annulations, la publication. Tout se passe sur des transactions réellement validées. Le second attend toujours la fin du premier, puis
  * reçoit un 409. Sans transaction de test : les données sont effacées après chaque test.
  */
 @SpringBootTest
@@ -63,6 +64,9 @@ class NotesConcurrentesTest {
 
     @Autowired
     private ValidationNotesService validations;
+
+    @Autowired
+    private PublicationResultatsService publications;
 
     @Autowired
     private EntityManager em;
@@ -109,7 +113,9 @@ class NotesConcurrentesTest {
     @AfterEach
     void effacer() {
         fil.shutdownNow();
-        for (String sql : List.of("delete from validation_notes",
+        for (String sql : List.of("delete from notification where destinataire_id in (select id from utilisateur where email like "
+                + "'%.notes@insta.example')",
+                "delete from validation_notes",
                 "delete from note",
                 "delete from critere",
                 "delete from grille_evaluation",
@@ -199,6 +205,54 @@ class NotesConcurrentesTest {
         assertThat(valeurs()).containsExactly(8.0);
         assertThat(jdbc.queryForObject("select version_notes from soutenance where id = ?", Long.class, soutenance))
                 .isEqualTo(2);
+    }
+
+    @Test
+    void laPublicationPasseDAbordLAnnulationEstRefusee() throws Exception {
+        Long id = notesValidees();
+        String liste = publications.apercu(admin, filiere).liste();
+        assertThat(enMemeTemps(() -> publier(liste), () -> annuler(id, "Motif fictif assez long")))
+                .contains("ne s'annule plus");
+        // L'e-mail part après la validation et échoue (serveur injoignable) : la publication reste.
+        assertThat(publiees()).isOne();
+    }
+
+    @Test
+    void lAnnulationPasseDAbordRienNEstPublie() throws Exception {
+        Long id = notesValidees();
+        String liste = publications.apercu(admin, filiere).liste();
+        assertThat(enMemeTemps(() -> annuler(id, "Motif fictif assez long"), () -> publier(liste)))
+                .contains("a changé depuis votre affichage");
+        assertThat(publiees()).isZero();
+        assertThat(notifications()).isZero();
+    }
+
+    @Test
+    void deuxPublicationsEnMemeTempsNePreviennentQuUneFois() throws Exception {
+        notesValidees();
+        String liste = publications.apercu(admin, filiere).liste();
+        assertThat(enMemeTemps(() -> publier(liste), () -> publier(liste))).contains("a changé depuis votre");
+        assertThat(publiees()).isOne();
+        assertThat(notifications()).isOne();
+    }
+
+    private Long notesValidees() {
+        noter("12");
+        valider(1);
+        return jdbc.queryForObject("select id from validation_notes", Long.class);
+    }
+
+    private void publier(String liste) {
+        publications.publier(admin, filiere, new DemandePublication(liste));
+    }
+
+    private Long publiees() {
+        return jdbc.queryForObject("select count(*) from validation_notes where publiee_le is not null", Long.class);
+    }
+
+    private Long notifications() {
+        return jdbc.queryForObject("select count(*) from notification where titre like 'Résultat de votre%'",
+                Long.class);
     }
 
     /** Le premier agit sans valider ; le second démarre alors, puis le premier valide. Rend le refus du second. */

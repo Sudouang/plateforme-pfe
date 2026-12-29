@@ -10,6 +10,8 @@ import td.insta.pfe.binome.BinomeService.InvitationEnvoyee;
 import td.insta.pfe.binome.BinomeService.ReponseInvitation;
 import td.insta.pfe.binome.RegleBinomeService.InvitationAnnulee;
 import td.insta.pfe.commun.Formats;
+import td.insta.pfe.evaluation.CourrielsResultats;
+import td.insta.pfe.evaluation.EvenementsResultats.ResultatPublie;
 import td.insta.pfe.jalon.EvenementsJalons.AvisJalons;
 import td.insta.pfe.livrable.LivrableDtos.LivrableDepose;
 import td.insta.pfe.livrable.LivrableDtos.LivrableRelu;
@@ -179,5 +181,12 @@ public class NotificationsEvenements {
     @EventListener
     public void convocation(ConvocationNotifiee c) {
         service.notifier(c.email(), c.titre(), c.message(), MES_SOUTENANCES);
+    }
+
+    /** US-52 : sans la note ; le lien mène à la soutenance. */
+    @EventListener
+    public void resultat(ResultatPublie r) {
+        service.notifier(r.email(), "Résultat de votre soutenance publié", CourrielsResultats.annonce(r),
+                MES_SOUTENANCES);
     }
 }

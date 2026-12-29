@@ -45,7 +45,8 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
  *
  * <p>Le responsable de la filière et l'administrateur voient le détail par juré une fois tout noté (H-38).
  * S'ils siègent eux-mêmes, les notes des autres ne leur sont jamais envoyées : ils pourraient sinon
- * changer les leurs après les avoir lues, même après la validation, puisqu'elle peut être annulée.
+ * changer les leurs après les avoir lues, même après la validation, puisqu'elle peut être annulée. Seule la
+ * publication, qui ne s'annule pas, leur ouvre le détail.
  */
 @Service
 @Transactional(readOnly = true)
@@ -105,6 +106,14 @@ public class ResultatsService {
                         "Cette soutenance n'existe pas, ou elle n'est pas dans vos filières."));
     }
 
+    /** Les résultats d'un planning publié, dans l'ordre de la page. */
+    List<ResultatSoutenance> duPlanning(Long utilisateurId, Planning planning) {
+        Filiere filiere = planning.getFiliere();
+        return lecture(utilisateurId, List.of(planning)).filiere(filiere, planning,
+                grilles.findByFiliereIdAndAnneeId(filiere.getId(), planning.getAnnee().getId()).orElse(null))
+                .soutenances();
+    }
+
     /** Le résultat d'une seule soutenance publiée, tel que la page l'affiche : le procès-verbal en reprend la note. */
     ResultatSoutenance resultat(Long utilisateurId, Soutenance soutenance) {
         Planning planning = soutenance.getPlanning();
@@ -151,12 +160,13 @@ public class ResultatsService {
             ValidationNotes active = toutes.stream().filter(ValidationNotes::estActive).findFirst().orElse(null);
             BigDecimal finale = active == null ? NoteFinale.calculer(ponderations, parJure) : active.getNoteFinale();
             boolean siege = membres.stream().anyMatch(this::estLecteur);
+            boolean masque = siege && (active == null || active.getPublieeLe() == null);
 
             List<ResultatJure> jury = new ArrayList<>();
             for (int i = 0; i < membres.size(); i++) {
                 MembreJury m = membres.get(i);
-                // Celui qui siège ne reçoit que les siennes ; les autres lecteurs, tout ou rien.
-                boolean visibles = siege ? estLecteur(m) : finale != null;
+                // Avant la publication, celui qui siège ne reçoit que les siennes ; les autres, tout ou rien.
+                boolean visibles = masque ? estLecteur(m) : finale != null;
                 jury.add(jure(m, ponderations, parJure.get(i), visibles));
             }
             return new ResultatSoutenance(s.getId(), s.getProjet().getSujet().getTitre(),
@@ -165,18 +175,19 @@ public class ResultatsService {
                     s.getSalle().getNom(), s.estCommencee(maintenant), siege,
                     jury.stream().mapToInt(ResultatJure::notesSaisies).sum(), membres.size() * criteres.size(),
                     finale, jury, s.getVersionNotes(), validation(active),
-                    toutes.stream().filter(v -> !v.estActive()).map(v -> annulation(v, siege)).toList(),
-                    siege ? quiValide(s) : null);
+                    toutes.stream().filter(v -> !v.estActive()).map(v -> annulation(v, masque)).toList(),
+                    masque ? quiValide(s) : null);
         }
 
         private static ValidationVue validation(ValidationNotes v) {
-            return v == null ? null : new ValidationVue(v.getId(), v.getValideeLe(), nom(v.getValideePar()));
+            return v == null ? null : new ValidationVue(v.getId(), v.getValideeLe(), nom(v.getValideePar()),
+                    v.getPublieeLe(), v.getPublieePar() == null ? null : nom(v.getPublieePar()));
         }
 
         /** Le motif peut citer les notes des autres jurés : celui qui siège ne le reçoit pas. */
-        private static AnnulationVue annulation(ValidationNotes v, boolean siege) {
+        private static AnnulationVue annulation(ValidationNotes v, boolean masque) {
             return new AnnulationVue(v.getNoteFinale(), v.getValideeLe(), nom(v.getValideePar()), v.getAnnuleeLe(),
-                    nom(v.getAnnuleePar()), siege ? null : v.getMotif());
+                    nom(v.getAnnuleePar()), masque ? null : v.getMotif());
         }
 
         /** Le lecteur siège : qui d'autre peut valider, d'après les comptes actifs du moment. */
