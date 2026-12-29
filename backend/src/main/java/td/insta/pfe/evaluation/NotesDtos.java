@@ -33,10 +33,11 @@ public final class NotesDtos {
     /**
      * @param date date de la soutenance, à l'heure de N'Djamena, comme les heures
      * @param ouverte l'heure de début est atteinte : la saisie est possible
+     * @param valideeLe date de la validation des notes (US-52), qui ferme la saisie ; null si elles sont modifiables
      * @param versionGrille null si la filière n'a pas de grille ; la liste des critères est alors vide
      */
     public record FicheNotes(Long soutenanceId, String filiereCode, String projet, List<String> etudiants,
             LocalDate date, LocalTime heureDebut, LocalTime heureFin, String salle, RoleJury role, boolean ouverte,
-            Long versionGrille, List<CritereNote> criteres) {
+            Instant valideeLe, Long versionGrille, List<CritereNote> criteres) {
     }
 }

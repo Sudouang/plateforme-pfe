@@ -5,9 +5,10 @@
     </a>
     <h1 tabindex="-1">Mes notes</h1>
     <p>
-      Notez chaque critère de 0 à 20, au quart de point. Vos notes restent modifiables. Les autres
-      membres du jury ne les voient pas. Le responsable de la filière et l'administrateur les voient
-      quand tout est noté, sauf s'ils siègent dans ce jury.
+      Notez chaque critère de 0 à 20, au quart de point. Vos notes restent modifiables jusqu'à leur
+      validation par le responsable de la filière ou l'administrateur. Les autres membres du jury ne
+      les voient pas. Le responsable de la filière et l'administrateur les voient quand tout est
+      noté, sauf s'ils siègent dans ce jury.
     </p>
   </div>
 </div>
@@ -59,6 +60,23 @@
             <span class="libelle">{{ c.libelle }}</span>&ngsp;<span class="meta"
               >{{ c.ponderation }} %</span
             >
+          </li>
+        }
+      </ul>
+    } @else if (f.valideeLe) {
+      <div class="info" data-validee>
+        <mat-icon aria-hidden="true">lock</mat-icon>
+        <p>
+          Notes validées le {{ f.valideeLe | date: "d MMMM y 'à' HH:mm" : '+0100' }} : vous ne
+          pouvez plus les changer. En cas d'erreur, contactez le responsable de la filière.
+        </p>
+      </div>
+      <ul class="criteres" aria-label="Vos notes validées">
+        @for (c of f.criteres; track c.id) {
+          <li>
+            <span class="libelle"
+              >{{ c.libelle }} <span class="meta">({{ c.ponderation }} % de la note)</span></span
+            >&ngsp;<span>{{ c.note | number: '1.0-2' }} / 20</span>
           </li>
         }
       </ul>

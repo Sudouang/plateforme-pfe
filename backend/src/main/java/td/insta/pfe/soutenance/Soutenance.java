@@ -51,6 +51,10 @@ public class Soutenance {
     @Column(nullable = false, length = 20)
     private StatutSoutenance statut = StatutSoutenance.BROUILLON;
 
+    /** Augmente à chaque enregistrement qui change une note : la validation s'y fie (US-52). */
+    @Column(name = "version_notes", nullable = false)
+    private long versionNotes;
+
     @OneToMany(mappedBy = "soutenance", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<MembreJury> membres = new ArrayList<>();
 
@@ -79,6 +83,11 @@ public class Soutenance {
     /** Après le retrait de la publication (US-79). */
     void remettreEnBrouillon() {
         this.statut = StatutSoutenance.BROUILLON;
+    }
+
+    /** Une note vient de changer (US-52) ; à appeler sous le verrou du planning, soutenance relue. */
+    public void notesModifiees() {
+        versionNotes++;
     }
 
     void ajouterMembre(Utilisateur utilisateur, RoleJury role) {
@@ -122,6 +131,10 @@ public class Soutenance {
 
     public StatutSoutenance getStatut() {
         return statut;
+    }
+
+    public long getVersionNotes() {
+        return versionNotes;
     }
 
     public List<MembreJury> getMembres() {

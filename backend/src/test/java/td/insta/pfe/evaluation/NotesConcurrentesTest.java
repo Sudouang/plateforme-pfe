@@ -30,6 +30,8 @@ import td.insta.pfe.evaluation.GrilleEvaluationDtos.DemandeCritere;
 import td.insta.pfe.evaluation.GrilleEvaluationDtos.DemandeGrille;
 import td.insta.pfe.evaluation.NotesDtos.DemandeNote;
 import td.insta.pfe.evaluation.NotesDtos.DemandeNotes;
+import td.insta.pfe.evaluation.ResultatsDtos.DemandeAnnulation;
+import td.insta.pfe.evaluation.ResultatsDtos.DemandeValidation;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.soutenance.PlanningsEssai;
 import td.insta.pfe.soutenance.RoleJury;
@@ -42,7 +44,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
  * US-50 : la première note et la modification de la grille au même moment, puis deux fenêtres du même
- * juré, sur des transactions réellement validées. Le second attend toujours la fin du premier, puis
+ * juré. US-52 : la saisie et la validation, deux validations, deux annulations. Tout se passe sur des transactions réellement validées. Le second attend toujours la fin du premier, puis
  * reçoit un 409. Sans transaction de test : les données sont effacées après chaque test.
  */
 @SpringBootTest
@@ -58,6 +60,9 @@ class NotesConcurrentesTest {
 
     @Autowired
     private GrilleEvaluationService grilles;
+
+    @Autowired
+    private ValidationNotesService validations;
 
     @Autowired
     private EntityManager em;
@@ -104,7 +109,8 @@ class NotesConcurrentesTest {
     @AfterEach
     void effacer() {
         fil.shutdownNow();
-        for (String sql : List.of("delete from note",
+        for (String sql : List.of("delete from validation_notes",
+                "delete from note",
                 "delete from critere",
                 "delete from grille_evaluation",
                 "delete from planning where annee_id in " + ANNEE,
@@ -147,6 +153,54 @@ class NotesConcurrentesTest {
         assertThat(valeurs()).containsExactly(12.0);
     }
 
+    /** La note passe d'abord : la validation porte sur un affichage dépassé, elle est refusée. */
+    @Test
+    void laNotePasseDAbordLaValidationEstRefusee() throws Exception {
+        noter("12");
+        assertThat(enMemeTemps(() -> noter("8", "12"), () -> valider(1))).contains("Une note a changé");
+        assertThat(valeurs()).containsExactly(8.0);
+        assertThat(notesFinales()).isEmpty();
+    }
+
+    @Test
+    void laValidationPasseDAbordLaSaisieEstRefusee() throws Exception {
+        noter("12");
+        assertThat(enMemeTemps(() -> valider(1), () -> noter("8", "12"))).contains("ont été validées le");
+        assertThat(valeurs()).containsExactly(12.0);
+        assertThat(notesFinales()).containsExactly(12.0);
+    }
+
+    @Test
+    void deuxValidationsEnMemeTempsNEnGardentQuUne() throws Exception {
+        noter("12");
+        assertThat(enMemeTemps(() -> valider(1), () -> valider(1))).contains("déjà validées");
+        assertThat(notesFinales()).containsExactly(12.0);
+    }
+
+    @Test
+    void deuxAnnulationsEnMemeTempsNEnGardentQuUne() throws Exception {
+        noter("12");
+        valider(1);
+        Long id = jdbc.queryForObject("select id from validation_notes", Long.class);
+        assertThat(enMemeTemps(() -> annuler(id, "Premier motif fictif"), () -> annuler(id, "Second motif fictif")))
+                .contains("déjà été annulée");
+        assertThat(jdbc.queryForList("select motif from validation_notes", String.class))
+                .containsExactly("Premier motif fictif");
+    }
+
+    /** L'annulation passe d'abord : la saisie, qui attendait, est acceptée. */
+    @Test
+    void lAnnulationPasseDAbordLaSaisieRouvre() throws Exception {
+        noter("12");
+        valider(1);
+        Long id = jdbc.queryForObject("select id from validation_notes", Long.class);
+        assertThat(enMemeTemps(() -> annuler(id, "Erreur de saisie fictive"), () -> noter("8", "12")))
+                .isEqualTo("accepté");
+        assertThat(valeurs()).containsExactly(8.0);
+        assertThat(jdbc.queryForObject("select version_notes from soutenance where id = ?", Long.class, soutenance))
+                .isEqualTo(2);
+    }
+
     /** Le premier agit sans valider ; le second démarre alors, puis le premier valide. Rend le refus du second. */
     private String enMemeTemps(Runnable premier, Runnable second) throws Exception {
         CountDownLatch demarre = new CountDownLatch(1);
@@ -180,8 +234,24 @@ class NotesConcurrentesTest {
     }
 
     private void noter(String valeur) {
-        notes.enregistrer(jure, soutenance,
-                new DemandeNotes(0L, List.of(new DemandeNote(critere, new BigDecimal(valeur), null))));
+        noter(valeur, null);
+    }
+
+    private void noter(String valeur, String precedente) {
+        notes.enregistrer(jure, soutenance, new DemandeNotes(0L, List.of(new DemandeNote(critere,
+                new BigDecimal(valeur), precedente == null ? null : new BigDecimal(precedente)))));
+    }
+
+    private void valider(long versionNotes) {
+        validations.valider(admin, soutenance, new DemandeValidation(versionNotes));
+    }
+
+    private void annuler(Long id, String motif) {
+        validations.annuler(admin, soutenance, new DemandeAnnulation(id, motif));
+    }
+
+    private List<Double> notesFinales() {
+        return jdbc.queryForList("select note_finale from validation_notes", Double.class);
     }
 
     private void modifierLaGrille() {

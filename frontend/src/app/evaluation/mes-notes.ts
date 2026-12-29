@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   afterNextRender,
@@ -41,11 +41,20 @@ const ecrire = (note: number | null) => (note === null ? '' : String(note).repla
 
 /**
  * « Mes notes » (US-50) : un membre du jury note chaque critère de la grille, dès l'heure de début de
- * la soutenance. Il peut enregistrer des notes partielles ; une case vide n'est jamais un zéro.
+ * la soutenance. Il peut enregistrer des notes partielles ; une case vide n'est jamais un zéro. Après
+ * la validation des notes (US-52), la page passe en lecture seule.
  */
 @Component({
   selector: 'app-mes-notes',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, Chargement, EtatVide],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    Chargement,
+    EtatVide,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mes-notes.html',
   styleUrls: ['../admin/structure/structure.scss', './mes-notes.scss'],

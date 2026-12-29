@@ -33,6 +33,29 @@ export interface ResultatSoutenance {
   /** Sur 20, au centième ; `null` tant qu'une seule note manque. */
   noteFinale: number | null;
   jury: ResultatJure[];
+  /** À renvoyer pour valider : elle révèle une note changée depuis l'affichage. */
+  versionNotes: number;
+  /** `null` tant que les notes ne sont pas validées, ou si la validation a été annulée. */
+  validation: Validation | null;
+  annulations: Annulation[];
+  /** Qui peut valider, en une phrase, si la personne connectée siège ; `null` sinon. */
+  quiValide: string | null;
+}
+
+export interface Validation {
+  id: number;
+  valideeLe: string;
+  valideePar: string;
+}
+
+/** Une validation annulée ; le motif n'est pas envoyé à une personne qui siège. */
+export interface Annulation {
+  noteFinale: number;
+  valideeLe: string;
+  valideePar: string;
+  annuleeLe: string;
+  annuleePar: string;
+  motif: string | null;
 }
 
 export interface ResultatsFiliere {
@@ -53,13 +76,27 @@ export interface Resultats {
   filieres: ResultatsFiliere[];
 }
 
-/** Avancement de la notation et notes finales (US-51), calculés par le serveur à chaque lecture. */
+/** Avancement de la notation, notes finales (US-51) et validation (US-52), calculés par le serveur. */
 @Injectable({ providedIn: 'root' })
 export class ResultatsApi {
   private readonly http = inject(HttpClient);
 
   resultats(): Observable<Resultats> {
     return this.http.get<Resultats>('/api/filieres/resultats');
+  }
+
+  /** Fige la note finale affichée ; refusé si une note a changé depuis. */
+  valider(s: ResultatSoutenance): Observable<ResultatSoutenance> {
+    return this.http.post<ResultatSoutenance>(`/api/soutenances/${s.id}/validation`, {
+      versionNotes: s.versionNotes,
+    });
+  }
+
+  annulerValidation(s: ResultatSoutenance, motif: string): Observable<ResultatSoutenance> {
+    return this.http.post<ResultatSoutenance>(`/api/soutenances/${s.id}/validation/annulation`, {
+      validationId: s.validation?.id,
+      motif,
+    });
   }
 
   /** Le procès-verbal provisoire en PDF, avec le nom donné par le serveur. */

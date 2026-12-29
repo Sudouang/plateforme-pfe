@@ -4,7 +4,8 @@
     <p>
       La note finale est la moyenne des membres du jury, à poids égal, arrondie au centième. Tant
       qu'il manque une note, par exemple celle d'un juré absent, il n'y a pas de note finale. Règles
-      provisoires, à confirmer par l'INSTA.
+      provisoires, à confirmer par l'INSTA. Valider les notes les fige : les membres du jury ne
+      peuvent plus les changer.
       @if (resultats(); as r) {
         Année {{ r.annee }}.
       }
@@ -57,13 +58,24 @@
                   </p>
                 </div>
                 @if (s.noteFinale !== null) {
-                  <p class="etat finale">
-                    <mat-icon aria-hidden="true">check_circle</mat-icon>
-                    <span
-                      >Note finale : <strong>{{ s.noteFinale | number: '1.2-2' }}</strong> /
-                      20</span
-                    >
-                  </p>
+                  <div class="etat finale" [id]="'etat-' + s.id" tabindex="-1">
+                    <mat-icon aria-hidden="true">{{
+                      s.validation ? 'lock' : 'check_circle'
+                    }}</mat-icon>
+                    <div>
+                      <p>
+                        Note finale : <strong>{{ s.noteFinale | number: '1.2-2' }}</strong> / 20
+                      </p>
+                      @if (s.validation; as v) {
+                        <p class="meta">
+                          Validée le {{ v.valideeLe | date: "d MMMM y 'à' HH:mm" : '+0100' }} par
+                          {{ v.valideePar }}
+                        </p>
+                      } @else {
+                        <p class="meta">Pas encore validée</p>
+                      }
+                    </div>
+                  </div>
                 } @else if (!s.commencee) {
                   <p class="etat">
                     <mat-icon aria-hidden="true">event</mat-icon> Pas encore commencée
@@ -96,16 +108,47 @@
                   <mat-icon aria-hidden="true">lock</mat-icon>
                   <span
                     >Vous faites partie de ce jury : vous voyez seulement vos propres notes. Celles
-                    des autres membres restent masquées tant que les notes peuvent changer.</span
+                    des autres membres restent masquées jusqu'à la publication des résultats. Vous
+                    ne pouvez ni valider la note finale, ni annuler sa validation.
+                    {{ s.quiValide }}</span
                   >
                 </p>
               }
 
               @if (s.noteFinale !== null) {
-                <div class="proces-verbal">
+                <div class="decisions">
+                  @if (!s.vousSiegez) {
+                    @if (s.validation) {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        class="annuler"
+                        (click)="annuler(s)"
+                        [disabled]="enDecision() !== null"
+                        [disabledInteractive]="true"
+                      >
+                        {{ enDecision() === s.id ? 'Annulation…' : 'Annuler la validation' }}
+                        <span class="invisible">de {{ s.projet }}</span>
+                      </button>
+                    } @else {
+                      <button
+                        mat-flat-button
+                        type="button"
+                        class="valider"
+                        (click)="valider(s)"
+                        [disabled]="enDecision() !== null"
+                        [disabledInteractive]="true"
+                      >
+                        <mat-icon>lock</mat-icon>
+                        {{ enDecision() === s.id ? 'Validation…' : 'Valider les notes' }}
+                        <span class="invisible">de {{ s.projet }}</span>
+                      </button>
+                    }
+                  }
                   <button
                     mat-stroked-button
                     type="button"
+                    class="proces-verbal"
                     (click)="procesVerbal(s)"
                     [disabled]="enCreation() === s.id"
                     [disabledInteractive]="true"
@@ -114,16 +157,49 @@
                     {{ enCreation() === s.id ? 'Création du PDF…' : 'Procès-verbal provisoire' }}
                     <span class="invisible">pour {{ s.projet }}</span>
                   </button>
-                  <span class="meta">PDF, notes non validées</span>
+                  <span class="meta"
+                    >PDF, notes {{ s.validation ? 'validées' : 'non validées' }}</span
+                  >
                 </div>
               }
               @if (refus()?.id === s.id) {
-                <p class="alerte" role="alert">{{ refus()?.message }}</p>
+                <p class="alerte" role="alert" [id]="'refus-' + s.id" tabindex="-1">
+                  {{ refus()?.message }}
+                </p>
+              }
+
+              @if (s.annulations.length > 0) {
+                <details class="annulations">
+                  <summary>
+                    {{
+                      s.annulations.length > 1
+                        ? s.annulations.length + ' validations annulées'
+                        : '1 validation annulée'
+                    }}
+                    <span class="invisible">pour {{ s.projet }}</span>
+                  </summary>
+                  <ul>
+                    @for (a of s.annulations; track a.annuleeLe) {
+                      <li>
+                        Note finale {{ a.noteFinale | number: '1.2-2' }} / 20, validée le
+                        {{ a.valideeLe | date: "d MMMM y 'à' HH:mm" : '+0100' }} par
+                        {{ a.valideePar }}, annulée le
+                        {{ a.annuleeLe | date: "d MMMM y 'à' HH:mm" : '+0100' }} par
+                        {{ a.annuleePar }}.
+                        {{
+                          a.motif
+                            ? 'Motif : ' + a.motif
+                            : 'Motif masqué, car vous faites partie de ce jury.'
+                        }}
+                      </li>
+                    }
+                  </ul>
+                </details>
               }
 
               @if (detail(s); as jures) {
                 @if (jures.length > 0 && s.commencee) {
-                  <details>
+                  <details class="detail">
                     <summary>
                       {{ s.vousSiegez ? 'Vos notes' : 'Détail par juré' }}
                       <span class="invisible">pour {{ s.projet }}</span>

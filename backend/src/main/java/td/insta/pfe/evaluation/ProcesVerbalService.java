@@ -32,9 +32,7 @@ import td.insta.pfe.evaluation.ResultatsDtos.ResultatSoutenance;
 import td.insta.pfe.soutenance.Planning;
 import td.insta.pfe.soutenance.RoleJury;
 import td.insta.pfe.soutenance.Soutenance;
-import td.insta.pfe.soutenance.SoutenanceRepository;
 import td.insta.pfe.structure.Filiere;
-import td.insta.pfe.structure.PerimetreFilieres;
 
 /**
  * Le procès-verbal d'une soutenance en PDF (US-51), avec un modèle provisoire : celui de l'INSTA n'est
@@ -49,7 +47,7 @@ import td.insta.pfe.structure.PerimetreFilieres;
 public class ProcesVerbalService {
 
     static final String MODELE_PROVISOIRE = "Modèle provisoire";
-    /** Vrai jusqu'à la validation des notes, qui retirera cette mention (US-52). */
+    /** Absente du PDF tant que les notes sont validées (US-52) ; de retour si la validation est annulée. */
     static final String NON_VALIDEES = "Projet – notes non validées";
 
     private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH);
@@ -59,28 +57,18 @@ public class ProcesVerbalService {
     private static final Color GRIS_CLAIR = new Color(0xE6, 0xE6, 0xE6);
     private static final Color BORDURE = new Color(0x70, 0x70, 0x70);
 
-    private final SoutenanceRepository soutenances;
-    private final PerimetreFilieres perimetre;
     private final ResultatsService resultats;
     private final LogoInsta logo;
     private final Clock horloge;
 
-    public ProcesVerbalService(SoutenanceRepository soutenances, PerimetreFilieres perimetre,
-            ResultatsService resultats, LogoInsta logo, Clock horloge) {
-        this.soutenances = soutenances;
-        this.perimetre = perimetre;
+    public ProcesVerbalService(ResultatsService resultats, LogoInsta logo, Clock horloge) {
         this.resultats = resultats;
         this.logo = logo;
         this.horloge = horloge;
     }
 
     public Fichier pdf(Long utilisateurId, Long soutenanceId) {
-        List<Long> filieres = perimetre.de(utilisateurId).stream().map(Filiere::getId).toList();
-        // La même réponse pour une soutenance inconnue et pour celle d'une autre filière : rien n'est révélé.
-        Soutenance soutenance = soutenances.findById(soutenanceId)
-                .filter(s -> filieres.contains(s.getPlanning().getFiliere().getId()))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Cette soutenance n'existe pas, ou elle n'est pas dans vos filières."));
+        Soutenance soutenance = resultats.soutenance(utilisateurId, soutenanceId);
         Planning planning = soutenance.getPlanning();
         if (!planning.estPublie() || !planning.getAnnee().isActive()) {
             throw refus("le planning de la soutenance n'est pas publié pour l'année active.");
@@ -96,7 +84,7 @@ public class ProcesVerbalService {
         }
         Filiere filiere = planning.getFiliere();
         String annee = planning.getAnnee().getLibelle();
-        String pied = MODELE_PROVISOIRE + " · " + NON_VALIDEES + " · édité le " + Formats.dateHeure(horloge.instant());
+        String pied = String.join(" · ", mentions(resultat)) + " · édité le " + Formats.dateHeure(horloge.instant());
         byte[] contenu = DocumentPdf.produire("Procès-verbal de soutenance " + filiere.getCode() + " " + annee,
                 MARGE_HAUTE, pied, (document, ecrivain) -> ecrire(document, filiere, annee, resultat));
         return new Fichier("proces-verbal-" + Fichier.nomSur(filiere.getCode(), "filiere") + "-" + annee
@@ -109,9 +97,7 @@ public class ProcesVerbalService {
         entete.setWidthPercentage(100);
         document.add(entete);
 
-        Phrase mentions = phrase(MODELE_PROVISOIRE + "\n", police(14, true));
-        mentions.add(phrase(NON_VALIDEES, police(14, true)));
-        document.add(centre(mentions, true));
+        document.add(centre(phrase(String.join("\n", mentions(r)), police(14, true)), true));
 
         document.add(centre(phrase("Procès-verbal de soutenance", police(20, true)), false));
 
@@ -144,6 +130,11 @@ public class ProcesVerbalService {
             }
         }
         document.add(jury);
+    }
+
+    /** Le modèle reste provisoire même après la validation (H-39). */
+    private static List<String> mentions(ResultatSoutenance r) {
+        return r.validation() == null ? List.of(MODELE_PROVISOIRE, NON_VALIDEES) : List.of(MODELE_PROVISOIRE);
     }
 
     /** « 13,50 » : toujours deux décimales, comme sur la page. */

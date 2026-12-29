@@ -4,6 +4,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialog } from '@angular/material/dialog';
+import { of } from 'rxjs';
+import { Confirmation } from '../commun/confirmation';
+import { AnnulerValidationDialog } from './annuler-validation-dialog';
 import { PageResultats } from './resultats';
 import { ResultatJure, Resultats, ResultatsFiliere, ResultatSoutenance } from './resultats.api';
 
@@ -35,6 +39,10 @@ const soutenance = (surcharge: Partial<ResultatSoutenance> = {}): ResultatSouten
   notesAttendues: 4,
   noteFinale: null,
   jury: [jure(), jure({ role: 'RAPPORTEUR', nom: 'Mariam Moussa', notesSaisies: 1 })],
+  versionNotes: 4,
+  validation: null,
+  annulations: [],
+  quiValide: null,
   ...surcharge,
 });
 
@@ -93,7 +101,7 @@ describe('PageResultats', () => {
     expect(cellules('.attente li')).toEqual(['Mariam Moussa (Rapporteur) : 1 sur 2']);
     expect(racine().querySelector('details')).toBeNull();
     expect(texte('.soutenances')).not.toContain('Note finale');
-    expect(texte('app-en-tete-carte')).toContain('0 note finale sur 1 soutenance');
+    expect(texte('app-en-tete-carte')).toContain('0 note finale sur 1 soutenance, 0 validée');
     expect(texte('.entete')).toContain("il n'y a pas de note finale");
   });
 
@@ -137,28 +145,28 @@ describe('PageResultats', () => {
     await afficher(
       filiere({ soutenances: [soutenance({ noteFinale: 13.69 }), soutenance({ id: 8 })] }),
     );
-    const boutons = racine().querySelectorAll<HTMLButtonElement>('.proces-verbal button');
+    const boutons = racine().querySelectorAll<HTMLButtonElement>('.proces-verbal');
     expect(boutons).toHaveLength(1);
     expect(texte('.proces-verbal')).toContain('Procès-verbal provisoire pour Annuaire LDAP');
-    expect(texte('.proces-verbal')).toContain('notes non validées');
+    expect(texte('.decisions')).toContain('notes non validées');
 
     boutons[0].click();
     boutons[0].click();
     fixture.detectChanges();
-    expect(texte('.proces-verbal button')).toContain('Création du PDF…');
+    expect(texte('.proces-verbal')).toContain('Création du PDF…');
     http.expectOne('/api/soutenances/7/proces-verbal').flush(new Blob(['%PDF']));
     fixture.detectChanges();
 
     expect(creer).toHaveBeenCalledOnce();
     expect(clic).toHaveBeenCalledOnce();
-    expect(texte('.proces-verbal button')).toContain('Procès-verbal provisoire');
+    expect(texte('.proces-verbal')).toContain('Procès-verbal provisoire');
     vi.restoreAllMocks();
   });
 
-  it('affiche le refus du serveur si une note a été effacée entre-temps', async () => {
+  it('affiche le refus si une note a été effacée entre-temps, et retire l’ancienne note finale', async () => {
     await afficher(filiere({ soutenances: [soutenance({ noteFinale: 13.69 })] }));
 
-    racine().querySelector<HTMLButtonElement>('.proces-verbal button')!.click();
+    racine().querySelector<HTMLButtonElement>('.proces-verbal')!.click();
     http
       .expectOne('/api/soutenances/7/proces-verbal')
       .flush(new Blob([JSON.stringify({ detail: "Le procès-verbal n'est pas disponible." })]), {
@@ -169,6 +177,10 @@ describe('PageResultats', () => {
       fixture.detectChanges();
       expect(texte('.soutenances [role="alert"]')).toBe("Le procès-verbal n'est pas disponible.");
     });
+    await afficher(filiere());
+    expect(texte('.soutenances [role="alert"]')).toBe("Le procès-verbal n'est pas disponible.");
+    expect(texte('.soutenances')).not.toContain('13,69');
+    expect(racine().querySelector('.proces-verbal')).toBeNull();
   });
 
   it('explique au responsable qui siège pourquoi il ne voit que ses propres notes', async () => {
@@ -177,6 +189,7 @@ describe('PageResultats', () => {
         soutenances: [
           soutenance({
             vousSiegez: true,
+            quiValide: 'Un administrateur doit la valider.',
             jury: [
               jure({ vous: true, notesSaisies: 1, notes: [10, null] }),
               jure({ role: 'RAPPORTEUR', nom: 'Mariam Moussa' }),
@@ -187,6 +200,8 @@ describe('PageResultats', () => {
     );
 
     expect(texte('.info')).toContain('vous voyez seulement vos propres notes');
+    expect(texte('.info')).toContain("masquées jusqu'à la publication des résultats");
+    expect(texte('.info')).toContain('Un administrateur doit la valider.');
     expect(texte('summary')).toContain('Vos notes');
     expect(cellules('.notes thead th')).toEqual(['Critère', 'Président Kaltouma Djibrine']);
     expect(cellules('.notes tbody td')).toEqual(['10', 'Pas notée']);
@@ -231,5 +246,124 @@ describe('PageResultats', () => {
     await afficher(filiere());
     expect(racine().querySelector('.alerte')).toBeNull();
     expect(texte('h3')).toBe('Annuaire LDAP');
+  });
+
+  const VALIDEE = {
+    noteFinale: 13.5,
+    versionNotes: 4,
+    validation: { id: 21, valideeLe: '2027-06-15T07:20:00Z', valideePar: 'Brahim Oumar' },
+  };
+
+  it('valide après confirmation la note affichée, puis propose d’annuler', async () => {
+    const demander = vi.spyOn(TestBed.inject(Confirmation), 'demander').mockReturnValue(of(true));
+    document.body.append(racine());
+    await afficher(filiere({ soutenances: [soutenance({ noteFinale: 13.5 })] }));
+    expect(texte('.finale')).toContain('Pas encore validée');
+
+    racine().querySelector<HTMLButtonElement>('.valider')!.click();
+    expect(demander.mock.calls[0][0].message).toContain('note finale : 13,50 / 20');
+    const envoi = http.expectOne('/api/soutenances/7/validation');
+    expect(envoi.request.body).toEqual({ versionNotes: 4 });
+    fixture.detectChanges();
+    expect(texte('.valider')).toContain('Validation…');
+    envoi.flush(soutenance(VALIDEE));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(texte('.finale')).toContain('Validée le 15 juin 2027 à 08:20 par Brahim Oumar');
+    expect(texte('.decisions')).toContain('PDF, notes validées');
+    expect(texte('app-en-tete-carte')).toContain('1 note finale sur 1 soutenance, 1 validée');
+    expect(racine().querySelector('.valider')).toBeNull();
+    expect(racine().querySelector('.annuler')).not.toBeNull();
+    expect(document.activeElement?.id).toBe('etat-7');
+    racine().remove();
+  });
+
+  it('ne valide rien sans confirmation', async () => {
+    vi.spyOn(TestBed.inject(Confirmation), 'demander').mockReturnValue(of(false));
+    await afficher(filiere({ soutenances: [soutenance({ noteFinale: 13.5 })] }));
+    racine().querySelector<HTMLButtonElement>('.valider')!.click();
+    http.expectNone('/api/soutenances/7/validation');
+    expect(texte('.finale')).toContain('Pas encore validée');
+  });
+
+  it('montre la nouvelle note finale quand la validation est refusée', async () => {
+    vi.spyOn(TestBed.inject(Confirmation), 'demander').mockReturnValue(of(true));
+    await afficher(filiere({ soutenances: [soutenance({ noteFinale: 13.5 })] }));
+    racine().querySelector<HTMLButtonElement>('.valider')!.click();
+    http
+      .expectOne('/api/soutenances/7/validation')
+      .flush({ detail: 'Une note a changé.' }, { status: 409, statusText: 'Conflict' });
+    await afficher(filiere({ soutenances: [soutenance({ noteFinale: 14.25, versionNotes: 5 })] }));
+
+    expect(texte('.soutenances [role="alert"]')).toBe('Une note a changé.');
+    expect(texte('.finale')).toContain('14,25');
+    racine().querySelector<HTMLButtonElement>('.valider')!.click();
+    expect(http.expectOne('/api/soutenances/7/validation').request.body).toEqual({
+      versionNotes: 5,
+    });
+  });
+
+  it('propose de réessayer si la page ne peut pas se mettre à jour après un refus', async () => {
+    vi.spyOn(TestBed.inject(Confirmation), 'demander').mockReturnValue(of(true));
+    await afficher(filiere({ soutenances: [soutenance({ noteFinale: 13.5 })] }));
+    racine().querySelector<HTMLButtonElement>('.valider')!.click();
+    http
+      .expectOne('/api/soutenances/7/validation')
+      .flush({ detail: 'Une note a changé.' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne(ADRESSE).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(texte('.alerte button')).toBe('Réessayer');
+  });
+
+  it('annule la validation avec le motif saisi, puis montre l’historique', async () => {
+    const ouvrir = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of('Deux notes inversées') } as never);
+    await afficher(filiere({ soutenances: [soutenance(VALIDEE)] }));
+    racine().querySelector<HTMLButtonElement>('.annuler')!.click();
+    expect(ouvrir.mock.calls[0][0]).toBe(AnnulerValidationDialog);
+    const envoi = http.expectOne('/api/soutenances/7/validation/annulation');
+    expect(envoi.request.body).toEqual({ validationId: 21, motif: 'Deux notes inversées' });
+    const annulation = {
+      noteFinale: 13.5,
+      valideeLe: '2027-06-15T07:20:00Z',
+      valideePar: 'Brahim Oumar',
+      annuleeLe: '2027-06-15T08:00:00Z',
+      annuleePar: 'Achta Abakar',
+      motif: 'Deux notes inversées',
+    };
+    envoi.flush(
+      soutenance({
+        noteFinale: 13.5,
+        annulations: [
+          annulation,
+          { ...annulation, annuleeLe: '2027-06-14T08:00:00Z', motif: null },
+        ],
+      }),
+    );
+    fixture.detectChanges();
+
+    expect(texte('.finale')).toContain('Pas encore validée');
+    expect(texte('.annulations summary')).toContain('2 validations annulées');
+    const lignes = cellules('.annulations li');
+    expect(lignes[0]).toBe(
+      'Note finale 13,50 / 20, validée le 15 juin 2027 à 08:20 par Brahim Oumar, annulée le ' +
+        '15 juin 2027 à 09:00 par Achta Abakar. Motif : Deux notes inversées',
+    );
+    expect(lignes[1]).toContain('Motif masqué, car vous faites partie de ce jury.');
+  });
+
+  it('ne laisse ni valider ni annuler une personne qui siège', async () => {
+    await afficher(
+      filiere({
+        soutenances: [
+          soutenance({ noteFinale: 13.5, vousSiegez: true }),
+          soutenance({ id: 8, vousSiegez: true, ...VALIDEE }),
+        ],
+      }),
+    );
+    expect(racine().querySelector('.valider, .annuler')).toBeNull();
+    expect(racine().querySelectorAll('.proces-verbal')).toHaveLength(2);
   });
 });
