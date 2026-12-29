@@ -15,6 +15,7 @@ public interface ValidationNotesRepository extends JpaRepository<ValidationNotes
 
     /** Toutes les validations de ces plannings, annulées comprises, les plus récentes d'abord. */
     @Query("select v from ValidationNotes v join fetch v.valideePar left join fetch v.annuleePar"
+            + " left join fetch v.publieePar"
             + " where v.soutenance.planning.id in :planningIds order by v.valideeLe desc, v.id desc")
     List<ValidationNotes> desPlannings(@Param("planningIds") Collection<Long> planningIds);
 }

@@ -30,13 +30,15 @@ public final class ResultatsDtos {
 
     /**
      * @param commencee l'heure de début est atteinte, à l'heure de N'Djamena : le jury peut noter
-     * @param vousSiegez la personne connectée est membre de ce jury : les notes des autres ne sont pas envoyées
+     * @param vousSiegez la personne connectée est membre de ce jury : les notes des autres ne sont envoyées
+     *        qu'après la publication
      * @param noteFinale sur 20, au centième ; {@code null} tant qu'une seule note manque ;
      *        une fois validée, celle enregistrée, qui ne se recalcule plus
      * @param versionNotes à renvoyer pour valider : elle révèle une note changée depuis l'affichage
      * @param validation la validation en cours, ou {@code null}
      * @param annulations les validations annulées, la plus récente d'abord
-     * @param quiValide qui peut valider à la place de la personne connectée, si elle siège ; {@code null} sinon
+     * @param quiValide qui peut valider à la place de la personne connectée, si elle siège ; {@code null} sinon,
+     *        ou une fois le résultat publié
      */
     public record ResultatSoutenance(Long id, String projet, List<String> etudiants, LocalDate date,
             LocalTime heureDebut, LocalTime heureFin, String salle, boolean commencee, boolean vousSiegez,
@@ -44,10 +46,12 @@ public final class ResultatsDtos {
             long versionNotes, ValidationVue validation, List<AnnulationVue> annulations, String quiValide) {
     }
 
-    public record ValidationVue(Long id, Instant valideeLe, String valideePar) {
+    /** @param publieeLe date de la publication, avec son auteur ; {@code null} si elle reste à faire */
+    public record ValidationVue(Long id, Instant valideeLe, String valideePar, Instant publieeLe,
+            String publieePar) {
     }
 
-    /** @param motif {@code null} pour une personne qui siège : il peut parler des notes des autres jurés */
+    /** @param motif {@code null} pour une personne qui siège, avant la publication : il peut citer les autres */
     public record AnnulationVue(BigDecimal noteFinale, Instant valideeLe, String valideePar, Instant annuleeLe,
             String annuleePar, String motif) {
     }

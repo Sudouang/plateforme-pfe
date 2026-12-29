@@ -18,7 +18,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
 /**
  * La validation des notes d'une soutenance (US-52) : la note finale figée, son auteur et sa date. Une
  * validation annulée est gardée avec l'auteur, la date et le motif de l'annulation ; une nouvelle
- * validation crée une autre ligne.
+ * validation crée une autre ligne. Une fois publiée, elle ne s'annule plus.
  */
 @Entity
 @Table(name = "validation_notes")
@@ -56,6 +56,13 @@ public class ValidationNotes {
     @Column(length = 500)
     private String motif;
 
+    @Column(name = "publiee_le")
+    private Instant publieeLe;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "publiee_par_id")
+    private Utilisateur publieePar;
+
     protected ValidationNotes() {
         // requis par JPA
     }
@@ -72,6 +79,11 @@ public class ValidationNotes {
         this.annuleePar = auteur;
         this.annuleeLe = date;
         this.motif = motif;
+    }
+
+    void publier(Utilisateur auteur, Instant date) {
+        this.publieePar = auteur;
+        this.publieeLe = date;
     }
 
     public Long getId() {
@@ -96,6 +108,14 @@ public class ValidationNotes {
 
     public boolean estActive() {
         return Boolean.TRUE.equals(active);
+    }
+
+    public Instant getPublieeLe() {
+        return publieeLe;
+    }
+
+    public Utilisateur getPublieePar() {
+        return publieePar;
     }
 
     public Instant getAnnuleeLe() {

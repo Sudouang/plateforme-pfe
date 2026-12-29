@@ -8,6 +8,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { of } from 'rxjs';
 import { Confirmation } from '../commun/confirmation';
 import { AnnulerValidationDialog } from './annuler-validation-dialog';
+import { PublierResultatsDialog } from './publier-resultats-dialog';
 import { PageResultats } from './resultats';
 import { ResultatJure, Resultats, ResultatsFiliere, ResultatSoutenance } from './resultats.api';
 
@@ -101,7 +102,9 @@ describe('PageResultats', () => {
     expect(cellules('.attente li')).toEqual(['Mariam Moussa (Rapporteur) : 1 sur 2']);
     expect(racine().querySelector('details')).toBeNull();
     expect(texte('.soutenances')).not.toContain('Note finale');
-    expect(texte('app-en-tete-carte')).toContain('0 note finale sur 1 soutenance, 0 validée');
+    expect(texte('app-en-tete-carte')).toContain(
+      '0 note finale sur 1 soutenance, 0 validée, 0 publiée',
+    );
     expect(texte('.entete')).toContain("il n'y a pas de note finale");
   });
 
@@ -251,7 +254,13 @@ describe('PageResultats', () => {
   const VALIDEE = {
     noteFinale: 13.5,
     versionNotes: 4,
-    validation: { id: 21, valideeLe: '2027-06-15T07:20:00Z', valideePar: 'Brahim Oumar' },
+    validation: {
+      id: 21,
+      valideeLe: '2027-06-15T07:20:00Z',
+      valideePar: 'Brahim Oumar',
+      publieeLe: null,
+      publieePar: null,
+    },
   };
 
   it('valide après confirmation la note affichée, puis propose d’annuler', async () => {
@@ -272,7 +281,9 @@ describe('PageResultats', () => {
 
     expect(texte('.finale')).toContain('Validée le 15 juin 2027 à 08:20 par Brahim Oumar');
     expect(texte('.decisions')).toContain('PDF, notes validées');
-    expect(texte('app-en-tete-carte')).toContain('1 note finale sur 1 soutenance, 1 validée');
+    expect(texte('app-en-tete-carte')).toContain(
+      '1 note finale sur 1 soutenance, 1 validée, 0 publiée',
+    );
     expect(racine().querySelector('.valider')).toBeNull();
     expect(racine().querySelector('.annuler')).not.toBeNull();
     expect(document.activeElement?.id).toBe('etat-7');
@@ -365,5 +376,82 @@ describe('PageResultats', () => {
     );
     expect(racine().querySelector('.valider, .annuler')).toBeNull();
     expect(racine().querySelectorAll('.proces-verbal')).toHaveLength(2);
+  });
+
+  const PUBLIEE = {
+    ...VALIDEE,
+    validation: {
+      ...VALIDEE.validation,
+      publieeLe: '2027-06-16T09:00:00Z',
+      publieePar: 'Brahim Oumar',
+    },
+  };
+
+  /** Clique sur « Publier les résultats » ; le dialogue renvoie cette liste. */
+  function publier(liste: string | undefined) {
+    const ouvrir = vi
+      .spyOn(TestBed.inject(MatDialog), 'open')
+      .mockReturnValue({ afterClosed: () => of(liste) } as never);
+    racine().querySelector<HTMLButtonElement>('.publier')!.click();
+    return ouvrir;
+  }
+
+  it('publie la liste vue, relit la page et signale les comptes désactivés', async () => {
+    document.body.append(racine());
+    await afficher(filiere({ soutenances: [soutenance(VALIDEE)] }));
+    expect(texte('.finale')).toContain('Pas encore publiée');
+    const ouvrir = publier('v21');
+    expect(ouvrir.mock.calls[0][0]).toBe(PublierResultatsDialog);
+    expect(ouvrir.mock.calls[0][1]!.data).toEqual({ filiereId: 1, code: 'RT' });
+    fixture.detectChanges();
+    expect(texte('.publier')).toContain('Publication…');
+    const envoi = http.expectOne('/api/filieres/1/publication-resultats');
+    expect(envoi.request.body).toEqual({ liste: 'v21' });
+    envoi.flush({ publies: 1, prevenus: 1, nonPrevenus: ['Fatimé Ali'] });
+    await afficher(filiere({ soutenances: [soutenance(PUBLIEE)] }));
+
+    expect(texte('.publication[role="status"] span')).toBe(
+      '1 résultat publié. 1 étudiant prévenu par notification et par e-mail. ' +
+        'Compte désactivé, à prévenir autrement : Fatimé Ali.',
+    );
+    expect(document.activeElement?.id).toBe('publication-1');
+    expect(texte('.finale')).toContain('Publiée le 16 juin 2027 à 10:00 par Brahim Oumar');
+    expect(texte('app-en-tete-carte')).toContain('1 validée, 1 publiée');
+    // Une publication ne s'annule pas.
+    expect(racine().querySelector('.annuler, .valider')).toBeNull();
+    racine().remove();
+  });
+
+  it('explique le refus d’une liste dépassée, et ne publie rien si on renonce', async () => {
+    await afficher(filiere({ soutenances: [soutenance(VALIDEE)] }));
+    publier(undefined);
+    http.expectNone('/api/filieres/1/publication-resultats');
+
+    publier('v21');
+    http
+      .expectOne('/api/filieres/1/publication-resultats')
+      .flush({ detail: 'La liste a changé.' }, { status: 409, statusText: 'Conflict' });
+    await afficher(filiere({ soutenances: [soutenance({ noteFinale: 13.5 })] }));
+    expect(texte('.publication[role="alert"] span')).toBe('La liste a changé.');
+    expect(texte('.finale')).toContain('Pas encore validée');
+  });
+
+  it('ouvre le détail à celui qui siège après la publication', async () => {
+    const jury = [
+      jure({ vous: true, notes: [10, 12], moyenne: 10.8 }),
+      jure({ role: 'RAPPORTEUR', nom: 'Mariam Moussa', notes: [14, 15], moyenne: 14.4 }),
+    ];
+    await afficher(filiere({ soutenances: [soutenance({ ...PUBLIEE, vousSiegez: true, jury })] }));
+    expect(texte('.info')).toContain('vous voyez maintenant les notes de tous ses membres');
+    expect(texte('summary')).toBe('Détail par juré pour Annuaire LDAP');
+    expect(cellules('.notes tbody td')).toEqual(['10', '14', '12', '15']);
+  });
+
+  it('ne propose pas de publier sans planning publié ou sans grille', async () => {
+    await afficher(
+      filiere({ publie: false, soutenances: [] }),
+      filiere({ filiereId: 2, grille: false, soutenances: [] }),
+    );
+    expect(racine().querySelector('.publier')).toBeNull();
   });
 });

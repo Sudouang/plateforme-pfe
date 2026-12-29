@@ -23,7 +23,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
 /**
  * Validation des notes d'une soutenance et son annulation (US-52, BF-24). Le responsable de la filière
  * ou l'administrateur fige la note finale ; plus aucun juré ne modifie alors ses notes. Une erreur se
- * corrige en annulant la validation, avec un motif interne.
+ * corrige en annulant la validation, avec un motif interne, tant que le résultat n'est pas publié.
  *
  * <p>Celui qui siège dans le jury ne décide pas pour cette soutenance. La règle regarde le jury, pas le
  * rôle : un enseignant déjà juré peut devenir administrateur.
@@ -79,6 +79,10 @@ public class ValidationNotesService {
                 .filter(v -> v.getId().equals(demande.validationId()))
                 .orElseThrow(() -> conflit("Cette validation a déjà été annulée depuis votre affichage : rien n'a "
                         + "changé."));
+        if (validation.getPublieeLe() != null) {
+            throw conflit("Le résultat de cette soutenance a été publié le "
+                    + Formats.dateHeure(validation.getPublieeLe()) + " : la validation ne s'annule plus.");
+        }
         validation.annuler(auteur(utilisateurId), motif, horloge.instant());
         validations.flush();
         // Le motif n'est jamais journalisé : il est interne.

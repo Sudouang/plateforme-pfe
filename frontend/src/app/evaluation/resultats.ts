@@ -23,7 +23,9 @@ import { hhmm } from '../soutenances/disponibilites';
 import { ROLES_JURY } from '../soutenances/planning.api';
 import { enregistrer } from '../sujets/sujets.api';
 import { AnnulerValidationDialog } from './annuler-validation-dialog';
+import { DonneesPublierResultats, PublierResultatsDialog } from './publier-resultats-dialog';
 import {
+  PublicationFaite,
   ResultatJure,
   Resultats,
   ResultatsApi,
@@ -34,7 +36,7 @@ import {
 /**
  * « Résultats » (US-51) : le responsable de la filière, ou l'administrateur, suit la notation de chaque
  * soutenance et lit sa note finale une fois tout noté. Il la valide ensuite, ou annule sa validation
- * (US-52), sauf s'il siège. Les règles sont provisoires (H-35 à H-42).
+ * (US-52), sauf s'il siège, puis publie en une fois les résultats validés de la filière. Les règles sont provisoires (H-35 à H-42).
  */
 @Component({
   selector: 'app-resultats',
@@ -67,6 +69,14 @@ export class PageResultats implements OnInit {
   /** Soutenance dont la validation, ou son annulation, est en cours d'envoi. */
   protected readonly enDecision = signal<number | null>(null);
   protected readonly refus = signal<{ id: number; message: string } | null>(null);
+  /** Filière dont les résultats sont en cours de publication. */
+  protected readonly enPublication = signal<number | null>(null);
+  /** Issue de la dernière publication, affichée sous le titre de la filière. */
+  protected readonly publication = signal<{
+    filiereId: number;
+    message: string;
+    refusee: boolean;
+  } | null>(null);
   protected readonly hhmm = hhmm;
   protected readonly roles = ROLES_JURY;
 
@@ -118,7 +128,8 @@ export class PageResultats implements OnInit {
         message:
           `Projet « ${s.projet} », note finale : ${note} / 20.\n\n` +
           'Après la validation, les membres du jury ne pourront plus changer leurs notes. ' +
-          'En cas d’erreur, vous pourrez annuler la validation avec un motif.',
+          'En cas d’erreur, vous pourrez annuler la validation avec un motif, jusqu’à la ' +
+          'publication des résultats.',
         action: 'Valider les notes',
       })
       .subscribe((oui) => {
@@ -146,6 +157,43 @@ export class PageResultats implements OnInit {
           );
         }
       });
+  }
+
+  /** Le dialogue montre ce qui sera publié, et renvoie la liste que l'utilisateur a vue. */
+  protected publier(f: ResultatsFiliere): void {
+    if (this.enPublication() !== null) {
+      return;
+    }
+    this.dialogue
+      .open<PublierResultatsDialog, DonneesPublierResultats, string>(PublierResultatsDialog, {
+        data: { filiereId: f.filiereId, code: f.code },
+        maxWidth: '640px',
+        width: '95vw',
+        autoFocus: '.renoncer',
+      })
+      .afterClosed()
+      .subscribe((liste) => {
+        if (liste) {
+          this.envoyerPublication(f.filiereId, liste);
+        }
+      });
+  }
+
+  private envoyerPublication(filiereId: number, liste: string): void {
+    this.enPublication.set(filiereId);
+    this.publication.set(null);
+    this.api.publier(filiereId, liste).subscribe({
+      next: (p) => this.terminerPublication(filiereId, bilanPublication(p), false),
+      error: (e: unknown) => this.terminerPublication(filiereId, messageErreurApi(e), true),
+    });
+  }
+
+  /** Publiés ou refusés, les résultats sont relus : la page montre leur état réel. */
+  private terminerPublication(filiereId: number, message: string, refusee: boolean): void {
+    this.enPublication.set(null);
+    this.publication.set({ filiereId, message, refusee });
+    this.relire();
+    this.focaliser(`#publication-${filiereId}`);
   }
 
   /** Le bouton cliqué disparaît après un succès : le focus va sur l'état de la soutenance. */
@@ -179,11 +227,15 @@ export class PageResultats implements OnInit {
    */
   private refuser(s: ResultatSoutenance, e: unknown): void {
     this.refus.set({ id: s.id, message: messageErreurApi(e) });
+    this.relire();
+    this.focaliser(`#refus-${s.id}`);
+  }
+
+  private relire(): void {
     this.api.resultats().subscribe({
       next: (r) => this.resultats.set(r),
-      error: (autre: unknown) => this.erreur.set(messageErreurApi(autre)),
+      error: (e: unknown) => this.erreur.set(messageErreurApi(e)),
     });
-    this.focaliser(`#refus-${s.id}`);
   }
 
   private remplacer(maj: ResultatSoutenance): void {
@@ -206,14 +258,15 @@ export class PageResultats implements OnInit {
     );
   }
 
-  /** « 2 notes finales sur 5 soutenances, 1 validée », pour situer la filière d'un coup d'œil. */
+  /** « 2 notes finales sur 5 soutenances, 1 validée, 0 publiée », pour situer la filière d'un coup d'œil. */
   protected bilan(f: ResultatsFiliere): string {
     const total = f.soutenances.length;
     const faites = f.soutenances.filter((s) => s.noteFinale !== null).length;
     const validees = f.soutenances.filter((s) => s.validation !== null).length;
+    const publiees = f.soutenances.filter((s) => s.validation?.publieeLe).length;
     return (
       `${faites} ${faites > 1 ? 'notes finales' : 'note finale'} sur ${total} soutenance${total > 1 ? 's' : ''}` +
-      `, ${validees} validée${validees > 1 ? 's' : ''}`
+      `, ${validees} validée${validees > 1 ? 's' : ''}, ${publiees} publiée${publiees > 1 ? 's' : ''}`
     );
   }
 
@@ -226,4 +279,15 @@ export class PageResultats implements OnInit {
   protected detail(s: ResultatSoutenance): ResultatJure[] {
     return s.jury.filter((j) => j.notes !== null);
   }
+}
+
+/** « 2 résultats publiés. 3 étudiants prévenus… », et les étudiants à prévenir autrement. */
+function bilanPublication(p: PublicationFaite): string {
+  const s = (n: number) => (n > 1 ? 's' : '');
+  const bilan =
+    `${p.publies} résultat${s(p.publies)} publié${s(p.publies)}. ` +
+    `${p.prevenus} étudiant${s(p.prevenus)} prévenu${s(p.prevenus)} par notification et par e-mail.`;
+  return p.nonPrevenus.length === 0
+    ? bilan
+    : `${bilan} Compte désactivé, à prévenir autrement : ${p.nonPrevenus.join(', ')}.`;
 }
