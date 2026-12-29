@@ -7,12 +7,17 @@ COPY mvnw pom.xml ./
 RUN ./mvnw -B -q org.apache.maven.plugins:maven-dependency-plugin:3.11.0:go-offline
 COPY src src
 RUN ./mvnw -B -q package -DskipTests
+# Le jar est extrait : les bibliothèques deviennent de vrais fichiers dans lib/, chargés par Java
+# lui-même et non par le chargeur de jars imbriqués de Spring Boot.
+RUN java -Djarmode=tools -jar target/backend-*.jar extract --destination extrait --application-filename app.jar
 
 # Étape 2 : image d'exécution légère
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 RUN useradd --system --uid 1001 pfe
-COPY --from=build /app/target/backend-*.jar app.jar
+# Les bibliothèques d'abord : elles changent rarement, leur couche reste en cache.
+COPY --from=build /app/extrait/lib lib
+COPY --from=build /app/extrait/app.jar app.jar
 USER pfe
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]
