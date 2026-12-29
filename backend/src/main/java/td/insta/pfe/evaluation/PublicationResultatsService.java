@@ -109,7 +109,7 @@ public class PublicationResultatsService {
             enCours.get(s.getId()).publier(auteur, maintenant);
             Projet projet = s.getProjet();
             etudiants(projet).filter(Utilisateur::isActif).forEach(e -> evenements.publishEvent(
-                    new ResultatPublie(e.getEmail(), e.getPrenom(), code, projet.getSujet().getTitre())));
+                    new ResultatPublie(e.getEmail(), e.getPrenom(), projet.getSujet().getTitre())));
         }
         validations.flush();
         LOG.info("Résultats de {} publiés : {} soutenance(s), {} étudiant(s) à prévenir.", code,

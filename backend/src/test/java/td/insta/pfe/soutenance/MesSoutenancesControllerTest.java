@@ -171,6 +171,7 @@ class MesSoutenancesControllerTest {
 
         mes(abdel).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].soutenanceId").isNumber())
                 .andExpect(jsonPath("$[0].filiereCode").value("RT"))
                 .andExpect(jsonPath("$[0].filiereNom").value("Réseaux et télécommunications"))
                 .andExpect(jsonPath("$[0].planifiee").value(true))
@@ -228,6 +229,7 @@ class MesSoutenancesControllerTest {
 
         String corps = mes(hawa).andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].soutenanceId").value(nullValue()))
                 .andExpect(jsonPath("$[0].planifiee").value(false))
                 .andExpect(jsonPath("$[0].projet").value("Capteurs"))
                 .andExpect(jsonPath("$[0].etudiants", contains("Hawa Ahmat")))

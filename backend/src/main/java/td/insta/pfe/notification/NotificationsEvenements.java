@@ -183,7 +183,7 @@ public class NotificationsEvenements {
         service.notifier(c.email(), c.titre(), c.message(), MES_SOUTENANCES);
     }
 
-    /** US-52 : sans la note ; le lien mène à la soutenance. */
+    /** US-52 : sans la note ; le lien mène à « Mes soutenances », où l'étudiant la lit (US-53). */
     @EventListener
     public void resultat(ResultatPublie r) {
         service.notifier(r.email(), "Résultat de votre soutenance publié", CourrielsResultats.annonce(r),

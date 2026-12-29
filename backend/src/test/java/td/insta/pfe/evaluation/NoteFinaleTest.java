@@ -56,6 +56,29 @@ class NoteFinaleTest {
         assertThat(NoteFinale.calculer(GRILLE, List.of())).isNull();
     }
 
+    /** US-53 : la moyenne d'un critère s'arrondit pour l'affichage, sans toucher à la note finale. */
+    @Test
+    void recalculerAvecLesMoyennesArrondiesPeutDonnerUnCentiemeDEcart() {
+        List<Integer> grille = List.of(30, 40, 30);
+        List<List<BigDecimal>> jury = List.of(notes("11.5", "17.75", "10.25"), notes("16", "16.75", "10"),
+                notes("17", "14.25", "13.5"));
+        List<BigDecimal> moyennes = List.of(0, 1, 2).stream()
+                .map(i -> NoteFinale.moyenneCritere(jury.stream().map(n -> n.get(i)).toList())).toList();
+
+        assertThat(moyennes).containsExactly(new BigDecimal("14.83"), new BigDecimal("16.25"),
+                new BigDecimal("11.25"));
+        assertThat(NoteFinale.calculer(grille, jury)).isEqualTo("14.33");
+        assertThat(NoteFinale.calculer(grille, List.of(moyennes))).isEqualTo("14.32");
+    }
+
+    /** Deux jurés : 12,125 exactement, la moitié va vers le haut, comme pour la note finale (H-36). */
+    @Test
+    void laMoyenneDUnCritereArronditLaMoitieVersLeHaut() {
+        assertThat(NoteFinale.moyenneCritere(notes("12", "12.25"))).isEqualTo("12.13");
+        assertThat(NoteFinale.moyenneCritere(notes("20", "20", "20"))).isEqualTo("20.00");
+        assertThat(NoteFinale.moyenneCritere(notes("0", "0", "0"))).isEqualTo("0.00");
+    }
+
     private static BigDecimal finale(List<Integer> grille, List<BigDecimal> notes, int jures) {
         return NoteFinale.calculer(grille, Collections.nCopies(jures, notes));
     }

@@ -13,6 +13,8 @@ export interface MembreVue {
  * `date` et les heures sont déjà à l'heure du Tchad : elles s'affichent telles quelles.
  */
 export interface MaSoutenance {
+  /** Relie la soutenance à son résultat (US-53) ; `null` pour un projet non placé. */
+  soutenanceId: number | null;
   filiereCode: string;
   filiereNom: string;
   /** `false` : projet non placé dans un planning publié ; date, heures, salle et jury sont vides. */

@@ -14,6 +14,8 @@ import { messageErreurApi } from '../admin/messages';
 import { Chargement } from '../commun/chargement';
 import { EtatVide } from '../commun/etat-vide';
 import { Etiquette } from '../commun/etiquette';
+import { AuthService } from '../core/auth/auth.service';
+import { MonResultat } from '../evaluation/mon-resultat';
 import { hhmm } from './disponibilites';
 import { MaSoutenance, MesSoutenancesApi } from './mes-soutenances.api';
 
@@ -25,11 +27,21 @@ export function capitale(texte: string): string {
 /**
  * « Mes soutenances » (US-48, H-29) : les soutenances de la personne connectée dans les plannings
  * publiés, avec les mêmes informations que sa convocation. Un brouillon ou une publication retirée
- * n'apparaît jamais, et la page ne dit pas qu'ils existent.
+ * n'apparaît jamais, et la page ne dit pas qu'ils existent. L'étudiant y lit aussi son résultat, une
+ * fois publié (US-53) ; il est chargé à part, pour ne jamais empêcher d'afficher la soutenance.
  */
 @Component({
   selector: 'app-mes-soutenances',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, Chargement, EtatVide, Etiquette],
+  imports: [
+    DatePipe,
+    RouterLink,
+    MatButtonModule,
+    MatIconModule,
+    Chargement,
+    EtatVide,
+    Etiquette,
+    MonResultat,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mes-soutenances.html',
   styleUrl: './mes-soutenances.scss',
@@ -46,6 +58,7 @@ export class MesSoutenances implements OnInit {
   protected readonly nonPlanifiees = computed(() =>
     (this.soutenances() ?? []).filter((s) => !s.planifiee),
   );
+  protected readonly etudiant = inject(AuthService).aLeRole('ETUDIANT');
   protected readonly hhmm = hhmm;
   protected readonly capitale = capitale;
 

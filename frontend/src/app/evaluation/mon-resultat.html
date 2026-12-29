@@ -1,0 +1,51 @@
+@if (erreur(); as message) {
+  <section class="resultat" [attr.aria-labelledby]="'resultat-' + soutenanceId()">
+    <h3 [id]="'resultat-' + soutenanceId()">Mon résultat</h3>
+    <p class="alerte" role="alert">
+      Cette partie n’a pas pu être chargée : {{ message }}
+      <button
+        mat-button
+        type="button"
+        data-reessayer-resultat
+        [disabled]="enCours()"
+        disabledInteractive
+        (click)="reessayer()"
+      >
+        Réessayer
+      </button>
+    </p>
+  </section>
+} @else if (resultat(); as r) {
+  <section class="resultat" [attr.aria-labelledby]="'resultat-' + r.soutenanceId" data-resultat>
+    <h3 #titre [id]="'resultat-' + r.soutenanceId" tabindex="-1">Mon résultat</h3>
+    <p class="finale">
+      Note finale : <strong>{{ r.noteFinale | number: '1.2-2' }} / 20</strong>
+    </p>
+    <p class="meta">Publiée le {{ r.publieLe | date: 'd MMMM y' }}</p>
+    <table>
+      <caption>
+        Détail par critère
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Critère</th>
+          <th scope="col">Poids</th>
+          <th scope="col">Moyenne du jury, sur 20</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of r.criteres; track c.libelle) {
+          <tr>
+            <th scope="row">{{ c.libelle }}</th>
+            <td>{{ c.ponderation }} %</td>
+            <td>{{ c.moyenne | number: '1.2-2' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p class="meta">
+      La note finale est calculée avec les notes exactes du jury, puis arrondie une seule fois. Les
+      moyennes affichées sont arrondies : les recalculer peut donner un écart de 0,01 point.
+    </p>
+  </section>
+}

@@ -127,7 +127,7 @@ export function etatVoeux(e: Etapes): string {
  * Tableau de bord de l'étudiant (US-34), sur sa page d'accueil. Avant l'affectation : son binôme et
  * ses vœux. Ensuite : son sujet, le prochain jalon et l'état de son livrable, les jalons en retard,
  * les trois dernières relectures de l'encadrant et la dernière réunion avec ses tâches à faire.
- * Cartes indicateurs de la charte : US-66.
+ * Cartes indicateurs de la charte : US-66. Un résultat publié est signalé sans la note (US-53).
  */
 @Component({
   selector: 'app-tableau-etudiant',

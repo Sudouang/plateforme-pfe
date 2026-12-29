@@ -16,6 +16,8 @@ public final class MesSoutenancesDtos {
     /**
      * Une soutenance de la personne connectée.
      *
+     * @param soutenanceId {@code null} pour un projet non placé ; le même avant et après la publication des
+     *        résultats, pour ne donner aucun indice (US-53)
      * @param planifiee {@code false} pour un projet non placé dans un planning publié : date, heures,
      *        salle et jury sont alors vides
      * @param date date de la soutenance, à l'heure du Tchad, comme les heures
@@ -26,8 +28,8 @@ public final class MesSoutenancesDtos {
      * @param commencee l'heure de début est atteinte : la saisie des notes est ouverte
      * @param passee l'heure de fin est atteinte, à l'heure de N'Djamena
      */
-    public record MaSoutenance(String filiereCode, String filiereNom, boolean planifiee, LocalDate date,
-            LocalTime heureDebut, LocalTime heureFin, String salle, String projet, List<String> etudiants,
+    public record MaSoutenance(Long soutenanceId, String filiereCode, String filiereNom, boolean planifiee,
+            LocalDate date, LocalTime heureDebut, LocalTime heureFin, String salle, String projet, List<String> etudiants,
             List<MembreVue> jury, String role, Long aNoter, boolean commencee, boolean passee) {
     }
 

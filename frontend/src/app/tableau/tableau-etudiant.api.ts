@@ -68,6 +68,8 @@ export interface TableauEtudiant {
   retards: Echeance[];
   relectures: Relecture[];
   reunion: DerniereReunion | null;
+  /** Le résultat de la soutenance est publié (US-53) ; la note n'est jamais dans cette réponse. */
+  resultatPublie: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -80,6 +80,14 @@ describe('Authentification', () => {
     expect((resultat as UrlTree).toString()).toBe('/connexion?retour=%2Fsujets');
   });
 
+  it('le lien de l’e-mail d’un résultat garde « Mes soutenances » pour après la connexion (US-53)', () => {
+    configurer();
+    const resultat = TestBed.runInInjectionContext(() =>
+      roleGuard('ETUDIANT')({} as never, { url: '/soutenances/mes-soutenances' } as never),
+    );
+    expect((resultat as UrlTree).queryParams).toEqual({ retour: '/soutenances/mes-soutenances' });
+  });
+
   it("le guard de rôle refuse un rôle non autorisé", () => {
     sessionStorage.setItem('pfe.session', JSON.stringify(session()));
     configurer();

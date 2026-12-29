@@ -89,6 +89,7 @@ const avecProjet: TableauEtudiant = {
       { id: 3, libelle: 'Installer le banc de test', echeance: '2027-01-16', enRetard: true },
     ],
   },
+  resultatPublie: false,
 };
 
 describe('quand, libelleEtat, etatBinome, etatVoeux', () => {
@@ -212,6 +213,20 @@ describe('TableauEtudiantComponent', () => {
       'En retard',
     );
     expect(fixture.nativeElement.querySelector('.carte .etapes')).toBeNull();
+  });
+
+  it('signale le résultat publié par un lien, sans note, et ne dit rien avant (US-53)', () => {
+    charger(avecProjet);
+    expect(fixture.nativeElement.querySelector('[data-resultat]')).toBeNull();
+    expect(texte()).not.toMatch(/résultat|note/i);
+
+    fixture = TestBed.createComponent(TableauEtudiantComponent);
+    fixture.detectChanges();
+    charger({ ...avecProjet, resultatPublie: true });
+    const carte = fixture.nativeElement.querySelector('[data-resultat]') as HTMLElement;
+    expect(carte.textContent).toContain('Votre résultat est publié');
+    expect(carte.textContent).not.toMatch(/\d/);
+    expect(carte.querySelector('a')?.getAttribute('href')).toBe('/soutenances/mes-soutenances');
   });
 
   it('résume le projet en cartes indicateurs (US-66)', () => {
