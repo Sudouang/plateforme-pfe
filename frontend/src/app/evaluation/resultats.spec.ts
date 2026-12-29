@@ -284,6 +284,7 @@ describe('PageResultats', () => {
     await afficher(filiere({ soutenances: [soutenance({ noteFinale: 13.5 })] }));
     racine().querySelector<HTMLButtonElement>('.valider')!.click();
     http.expectNone('/api/soutenances/7/validation');
+    expect(texte('.finale')).toContain('Pas encore validée');
   });
 
   it('montre la nouvelle note finale quand la validation est refusée', async () => {
