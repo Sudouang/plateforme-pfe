@@ -1,9 +1,11 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
+  Injector,
   OnInit,
   signal,
 } from '@angular/core';
@@ -14,10 +16,11 @@ import { messageErreurApi } from '../admin/messages';
 import { Chargement } from '../commun/chargement';
 import { EtatVide } from '../commun/etat-vide';
 import { Etiquette } from '../commun/etiquette';
+import { focaliserApresRendu } from '../commun/focus';
 import { AuthService } from '../core/auth/auth.service';
 import { MonResultat } from '../evaluation/mon-resultat';
 import { hhmm } from './disponibilites';
-import { MaSoutenance, MesSoutenancesApi } from './mes-soutenances.api';
+import { AnneePrecedente, MaSoutenance, MesSoutenancesApi } from './mes-soutenances.api';
 
 /** « invité(e), encadrant du projet » → « Invité(e), encadrant du projet ». */
 export function capitale(texte: string): string {
@@ -28,12 +31,14 @@ export function capitale(texte: string): string {
  * « Mes soutenances » (US-48, H-29) : les soutenances de la personne connectée dans les plannings
  * publiés, avec les mêmes informations que sa convocation. Un brouillon ou une publication retirée
  * n'apparaît jamais, et la page ne dit pas qu'ils existent. L'étudiant y lit aussi son résultat, une
- * fois publié (US-53) ; il est chargé à part, pour ne jamais empêcher d'afficher la soutenance.
+ * fois publié (US-53) ; il est chargé à part, pour ne jamais empêcher d'afficher la soutenance. Ses
+ * années précédentes suivent, avec les mêmes règles (US-54).
  */
 @Component({
   selector: 'app-mes-soutenances',
   imports: [
     DatePipe,
+    NgTemplateOutlet,
     RouterLink,
     MatButtonModule,
     MatIconModule,
@@ -48,10 +53,14 @@ export function capitale(texte: string): string {
 })
 export class MesSoutenances implements OnInit {
   private readonly api = inject(MesSoutenancesApi);
+  private readonly injector = inject(Injector);
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly soutenances = signal<MaSoutenance[] | null>(null);
   protected readonly chargement = signal(false);
   protected readonly erreur = signal<string | null>(null);
+  protected readonly precedentes = signal<AnneePrecedente[]>([]);
+  protected readonly erreurPrecedentes = signal<string | null>(null);
   protected readonly planifiees = computed(() =>
     (this.soutenances() ?? []).filter((s) => s.planifiee),
   );
@@ -64,6 +73,30 @@ export class MesSoutenances implements OnInit {
 
   ngOnInit(): void {
     this.charger();
+    if (this.etudiant) {
+      this.lirePrecedentes();
+    }
+  }
+
+  /** Après « Réessayer », qui disparaît, le focus va sur ce qui l'a remplacé. */
+  protected chargerPrecedentes(): void {
+    this.lirePrecedentes(() =>
+      focaliserApresRendu(this.injector, () => {
+        const page = this.hote.nativeElement;
+        return page.querySelector<HTMLElement>('#precedentes') ?? page.querySelector('h1')!;
+      }),
+    );
+  }
+
+  private lirePrecedentes(ensuite?: () => void): void {
+    this.api.anneesPrecedentes().subscribe({
+      next: (liste) => {
+        this.erreurPrecedentes.set(null);
+        this.precedentes.set(liste);
+        ensuite?.();
+      },
+      error: (e: unknown) => this.erreurPrecedentes.set(messageErreurApi(e)),
+    });
   }
 
   protected charger(): void {

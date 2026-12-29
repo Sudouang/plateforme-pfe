@@ -4,6 +4,26 @@
   color: var(--pfe-texte-secondaire);
 }
 
+.annee {
+  width: min(100%, 320px);
+  margin-bottom: 16px;
+}
+
+.lecture {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--pfe-info-fond);
+  color: var(--pfe-info);
+
+  mat-icon {
+    flex: none;
+  }
+}
+
 .alerte .mat-mdc-button:not(:disabled) {
   // La couleur primaire n'atteint pas 4,5:1 sur ce fond (voir planning.scss).
   color: var(--pfe-danger);

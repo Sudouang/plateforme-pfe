@@ -119,6 +119,18 @@ dl {
   color: var(--pfe-texte-secondaire);
 }
 
+.precedentes {
+  margin-top: 32px;
+
+  > h2 {
+    margin: 0 0 8px;
+  }
+
+  > h3 {
+    margin: 16px 0 8px;
+  }
+}
+
 .jury {
   margin: 0;
   padding: 0;

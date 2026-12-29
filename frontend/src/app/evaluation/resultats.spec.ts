@@ -5,16 +5,26 @@ import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { Confirmation } from '../commun/confirmation';
 import { AnnulerValidationDialog } from './annuler-validation-dialog';
 import { PublierResultatsDialog } from './publier-resultats-dialog';
 import { PageResultats } from './resultats';
-import { ResultatJure, Resultats, ResultatsFiliere, ResultatSoutenance } from './resultats.api';
+import {
+  AnneeLue,
+  ResultatJure,
+  Resultats,
+  ResultatsFiliere,
+  ResultatSoutenance,
+} from './resultats.api';
 
 registerLocaleData(localeFr);
 
 const ADRESSE = '/api/filieres/resultats';
+
+const ACTIVE: AnneeLue = { id: 2, libelle: '2026-2027', etat: 'ACTIVE' };
+const PASSEE: AnneeLue = { id: 1, libelle: '2025-2026', etat: 'NON_ACTIVE' };
 
 const jure = (surcharge: Partial<ResultatJure> = {}): ResultatJure => ({
   role: 'PRESIDENT',
@@ -71,6 +81,7 @@ describe('PageResultats', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: LOCALE_ID, useValue: 'fr' },
       ],
     });
@@ -81,10 +92,21 @@ describe('PageResultats', () => {
   afterEach(() => http.verify());
 
   async function afficher(...filieres: ResultatsFiliere[]): Promise<void> {
-    const reponse: Resultats = { annee: '2026-2027', filieres };
-    http.expectOne(ADRESSE).flush(reponse);
+    await repondre(ADRESSE, { annee: ACTIVE, annees: [ACTIVE, PASSEE], filieres });
+  }
+
+  async function repondre(adresse: string, reponse: Resultats): Promise<void> {
+    http.expectOne(adresse).flush(reponse);
     fixture.detectChanges();
     await fixture.whenStable();
+    // La liste des années n'affiche son choix qu'après coup.
+    fixture.detectChanges();
+  }
+
+  /** L'année demandée par l'adresse, comme après un choix, un rechargement ou « Précédent ». */
+  async function aller(annee: number | string | null): Promise<void> {
+    await TestBed.inject(Router).navigate([], { queryParams: { annee } });
+    fixture.detectChanges();
   }
 
   const racine = () => fixture.nativeElement as HTMLElement;
@@ -453,5 +475,112 @@ describe('PageResultats', () => {
       filiere({ filiereId: 2, grille: false, soutenances: [] }),
     );
     expect(racine().querySelector('.publier')).toBeNull();
+  });
+
+  const boutonsQuiModifient = '.publier, .valider, .annuler';
+
+  it('choisit une année passée : lecture seule, dite en toutes lettres, et choix gardé dans l’adresse', async () => {
+    await afficher(filiere({ soutenances: [soutenance({ noteFinale: 13.5 })] }));
+    expect(racine().querySelectorAll(boutonsQuiModifient)).toHaveLength(2);
+    expect(racine().querySelector('[data-lecture]')).toBeNull();
+    expect(texte('mat-select')).toContain('2026-2027 (active)');
+
+    racine().querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+    fixture.detectChanges();
+    const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
+    expect(options.map((o) => o.textContent?.trim())).toEqual([
+      '2026-2027 (active)',
+      '2025-2026 (non active)',
+    ]);
+    options[1].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(TestBed.inject(Router).url).toBe('/?annee=1');
+    // En attendant la réponse, rien de l'autre année ne reste affiché.
+    expect(racine().querySelector('.soutenances')).toBeNull();
+
+    await repondre(ADRESSE + '?anneeId=1', {
+      annee: PASSEE,
+      annees: [ACTIVE, PASSEE],
+      filieres: [
+        filiere({
+          soutenances: [
+            soutenance({ noteFinale: 13.5 }),
+            soutenance({ ...VALIDEE, id: 8 }),
+            soutenance({ id: 9 }),
+          ],
+        }),
+      ],
+    });
+    expect(racine().querySelectorAll(boutonsQuiModifient)).toHaveLength(0);
+    expect(racine().querySelectorAll('.proces-verbal')).toHaveLength(2);
+    expect(texte('[data-lecture]')).toContain("L'année 2025-2026 n'est pas active");
+    expect(texte('.soutenances')).toContain('Non validée');
+    expect(texte('.soutenances')).toContain('Non publiée');
+    expect(texte('.attente')).toContain('Notes manquantes de :');
+    expect(texte('.entete')).not.toContain('Publier');
+  });
+
+  it('dit qu’une année est archivée et revient à l’année active avec l’adresse', async () => {
+    await afficher(filiere());
+    await aller(1);
+    const archivee: AnneeLue = { ...PASSEE, etat: 'ARCHIVEE' };
+    await repondre(ADRESSE + '?anneeId=1', {
+      annee: archivee,
+      annees: [ACTIVE, archivee],
+      filieres: [
+        filiere({ soutenances: [soutenance({ vousSiegez: true, noteFinale: 13.5 })] }),
+        filiere({ filiereId: 2, publie: false, soutenances: [] }),
+        filiere({ filiereId: 3, grille: false, soutenances: [] }),
+      ],
+    });
+    expect(texte('[data-lecture]')).toContain('est archivée');
+    expect(texte('.info')).toContain("car le résultat n'est pas publié");
+    expect(cellules('app-etat-vide').join()).toContain("n'est pas publié pour cette année");
+    expect(cellules('app-etat-vide').join()).toContain(
+      "n'a pas de grille d'évaluation pour cette année.",
+    );
+
+    await aller(null);
+    await afficher(filiere());
+    expect(racine().querySelector('[data-lecture]')).toBeNull();
+  });
+
+  it('abandonne la lecture d’une année si une autre est choisie avant la réponse', async () => {
+    await afficher(filiere());
+    await aller(1);
+    const lente = http.expectOne(ADRESSE + '?anneeId=1');
+    await aller(null);
+    expect(lente.cancelled).toBe(true);
+    await afficher(filiere());
+    expect(texte('mat-select')).toContain('2026-2027 (active)');
+  });
+
+  it('propose l’année active quand l’adresse demande une année introuvable, et ignore une adresse mal formée', async () => {
+    await afficher(filiere());
+    await aller(99);
+    http
+      .expectOne(ADRESSE + '?anneeId=99')
+      .flush(
+        { detail: 'Année universitaire introuvable.' },
+        { status: 404, statusText: 'Absente' },
+      );
+    fixture.detectChanges();
+    expect(texte('[role="alert"]')).toContain('Année universitaire introuvable.');
+    racine().querySelector<HTMLButtonElement>('.retour')!.click();
+    await fixture.whenStable();
+    await afficher(filiere());
+    expect(racine().querySelector('[role="alert"]')).toBeNull();
+
+    await aller('abc');
+    http.expectNone(() => true);
+  });
+
+  it('laisse choisir une année quand aucune n’est active', async () => {
+    await repondre(ADRESSE, { annee: null, annees: [PASSEE], filieres: [] });
+    expect(texte('app-etat-vide')).toContain("Aucune année universitaire n'est active.");
+    expect(texte('app-etat-vide')).toContain('Choisissez une année');
+    expect(racine().querySelector('mat-select')).not.toBeNull();
+    expect(racine().textContent).not.toContain('Aucune filière active');
   });
 });

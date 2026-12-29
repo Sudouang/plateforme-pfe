@@ -3,6 +3,7 @@ package td.insta.pfe.evaluation;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -20,7 +21,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.evaluation.GrilleEvaluationDtos.CritereVue;
+import td.insta.pfe.evaluation.ResultatsDtos.AnneeLue;
 import td.insta.pfe.evaluation.ResultatsDtos.AnnulationVue;
 import td.insta.pfe.evaluation.ResultatsDtos.ResultatJure;
 import td.insta.pfe.evaluation.ResultatsDtos.ResultatSoutenance;
@@ -39,8 +42,8 @@ import td.insta.pfe.utilisateur.Utilisateur;
 import td.insta.pfe.utilisateur.UtilisateurRepository;
 
 /**
- * Avancement de la notation et note finale de chaque soutenance publiée de l'année active (US-51). La
- * note est recalculée à chaque lecture tant que les notes restent modifiables ; une fois validée (US-52),
+ * Avancement de la notation et note finale de chaque soutenance publiée (US-51), pour l'année active ou,
+ * en lecture seule, pour une année passée (US-54). La note est recalculée à chaque lecture tant que les notes restent modifiables ; une fois validée (US-52),
  * c'est celle enregistrée qui est lue. Un juré absent laisse la soutenance sans note finale (H-37).
  *
  * <p>Le responsable de la filière et l'administrateur voient le détail par juré une fois tout noté (H-38).
@@ -81,11 +84,26 @@ public class ResultatsService {
         this.horloge = horloge;
     }
 
-    /** Une seule requête par sorte de données, pour toutes les filières de l'utilisateur. */
-    public Resultats resultats(Long utilisateurId) {
-        AnneeUniversitaire annee = annees.findByActiveTrue().orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.CONFLICT, "Aucune année universitaire n'est active."));
+    /**
+     * Une seule requête par sorte de données, pour toutes les filières de l'utilisateur. Une année qui n'a
+     * pas commencé n'est proposée que si elle est active.
+     *
+     * @param anneeId {@code null} pour l'année active ; sans année active, seul le choix est renvoyé
+     */
+    public Resultats resultats(Long utilisateurId, Long anneeId) {
         List<Filiere> filieres = perimetre.de(utilisateurId);
+        LocalDate aujourdhui = LocalDate.ofInstant(horloge.instant(), Fuseau.TCHAD);
+        List<AnneeUniversitaire> lisibles = annees.findAllByOrderByDateDebutDesc().stream()
+                .filter(a -> a.isActive() || !a.getDateDebut().isAfter(aujourdhui)).toList();
+        List<AnneeLue> choix = lisibles.stream().map(AnneeLue::de).toList();
+        AnneeUniversitaire annee = lisibles.stream()
+                .filter(a -> anneeId == null ? a.isActive() : a.getId().equals(anneeId)).findFirst().orElse(null);
+        if (annee == null) {
+            if (anneeId != null) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Année universitaire introuvable.");
+            }
+            return new Resultats(null, choix, List.of());
+        }
         List<Long> filiereIds = filieres.stream().map(Filiere::getId).toList();
         Map<Long, Planning> publies = plannings
                 .findByAnneeIdAndFiliereIdInAndPublieLeIsNotNull(annee.getId(), filiereIds).stream()
@@ -93,7 +111,7 @@ public class ResultatsService {
         Map<Long, GrilleEvaluation> parFiliere = grilles.findByAnneeIdAndFiliereIdIn(annee.getId(), filiereIds)
                 .stream().collect(Collectors.toMap(g -> g.getFiliere().getId(), Function.identity()));
         Lecture lecture = lecture(utilisateurId, publies.values());
-        return new Resultats(annee.getLibelle(), filieres.stream()
+        return new Resultats(AnneeLue.de(annee), choix, filieres.stream()
                 .map(f -> lecture.filiere(f, publies.get(f.getId()), parFiliere.get(f.getId()))).toList());
     }
 
@@ -176,7 +194,7 @@ public class ResultatsService {
                     jury.stream().mapToInt(ResultatJure::notesSaisies).sum(), membres.size() * criteres.size(),
                     finale, jury, s.getVersionNotes(), validation(active),
                     toutes.stream().filter(v -> !v.estActive()).map(v -> annulation(v, masque)).toList(),
-                    masque ? quiValide(s) : null);
+                    masque && s.getPlanning().getAnnee().isActive() ? quiValide(s) : null);
         }
 
         private static ValidationVue validation(ValidationNotes v) {

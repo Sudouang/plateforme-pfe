@@ -1,6 +1,6 @@
 @if (erreur(); as message) {
   <section class="resultat" [attr.aria-labelledby]="'resultat-' + soutenanceId()">
-    <h3 [id]="'resultat-' + soutenanceId()">Mon résultat</h3>
+    <h3 [id]="'resultat-' + soutenanceId()" [attr.aria-level]="niveau()">Mon résultat</h3>
     <p class="alerte" role="alert">
       Cette partie n’a pas pu être chargée : {{ message }}
       <button
@@ -17,7 +17,9 @@
   </section>
 } @else if (resultat(); as r) {
   <section class="resultat" [attr.aria-labelledby]="'resultat-' + r.soutenanceId" data-resultat>
-    <h3 #titre [id]="'resultat-' + r.soutenanceId" tabindex="-1">Mon résultat</h3>
+    <h3 #titre [id]="'resultat-' + r.soutenanceId" [attr.aria-level]="niveau()" tabindex="-1">
+      Mon résultat
+    </h3>
     <p class="finale">
       Note finale : <strong>{{ r.noteFinale | number: '1.2-2' }} / 20</strong>
     </p>

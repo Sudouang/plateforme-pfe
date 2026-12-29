@@ -7,11 +7,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { capitale, MesSoutenances } from './mes-soutenances';
-import { MaSoutenance } from './mes-soutenances.api';
+import { AnneePrecedente, MaSoutenance } from './mes-soutenances.api';
 
 registerLocaleData(localeFr);
 
 const URL = '/api/soutenances/mes-soutenances';
+const PRECEDENTES = URL + '/annees-precedentes';
 
 const soutenance = (surcharge: Partial<MaSoutenance> = {}): MaSoutenance => ({
   soutenanceId: 11,
@@ -72,22 +73,111 @@ describe('MesSoutenances', () => {
     fixture.detectChanges();
   }
 
-  function ouvrirCommeEtudiant(): HTMLElement {
+  function ouvrirCommeEtudiant(precedentes: AnneePrecedente[] | null = []): HTMLElement {
     TestBed.overrideProvider(AuthService, {
       useValue: { aLeRole: (role: string) => role === 'ETUDIANT' },
     });
-    return ouvrir();
+    const page = ouvrir();
+    if (precedentes) {
+      http.expectOne(PRECEDENTES).flush(precedentes);
+      fixture.detectChanges();
+    }
+    return page;
   }
+
+  const RESULTAT = { noteFinale: 14.33, publieLe: '2026-12-29T10:00:00Z', criteres: [] };
+
+  it('montre à l’étudiant ses années précédentes, avec son résultat publié, en un seul appel', () => {
+    const page = ouvrirCommeEtudiant([
+      { annee: '2025-2026', soutenances: [soutenance({ soutenanceId: 5, projet: 'Capteurs' })] },
+      {
+        annee: '2024-2025',
+        soutenances: [
+          soutenance({ soutenanceId: 4, projet: 'Routage' }),
+          soutenance({ soutenanceId: null, planifiee: false, projet: 'Wi-Fi', jury: [] }),
+        ],
+      },
+    ]);
+    repondre([]);
+    http.expectOne('/api/soutenances/mes-resultats').flush([{ ...RESULTAT, soutenanceId: 5 }]);
+    fixture.detectChanges();
+
+    const partie = page.querySelector('[data-precedentes]')!;
+    expect(partie.querySelector('h2')?.textContent).toBe('Années précédentes');
+    const annees = [...partie.querySelectorAll(':scope > h3')].map((h) => h.textContent);
+    expect(annees).toEqual(['Année 2025-2026', 'Année 2024-2025']);
+    const cartes = [...partie.querySelectorAll('[data-soutenance]')];
+    expect(cartes[0].textContent).toContain('lundi 14 juin 2027');
+    expect(cartes[0].textContent).toContain('Salle A');
+    expect(cartes[0].querySelectorAll('.jury li').length).toBe(3);
+    expect(cartes[0].querySelector('[data-resultat]')?.textContent).toContain('14,33 / 20');
+    // Un résultat non publié : aucun mot, pas même « en attente ».
+    expect(cartes[1].textContent).not.toMatch(/résultat|publi|note/i);
+    expect(partie.querySelector('[data-non-planifiee]')?.textContent).toContain(
+      'Aucune soutenance n’a été planifiée',
+    );
+    // Titres lus dans l'ordre : 2, 3, puis 4 pour la carte et 5 pour le résultat.
+    expect(cartes[0].querySelector('h2')?.getAttribute('aria-level')).toBe('4');
+    expect(cartes[0].querySelector('[data-resultat] h3')?.getAttribute('aria-level')).toBe('5');
+    // L'année active, elle, n'a rien.
+    expect(page.querySelector('app-etat-vide')).not.toBeNull();
+  });
+
+  it('rend le focus au titre de la page si « Réessayer » ne trouve aucune année précédente', async () => {
+    const page = ouvrirCommeEtudiant(null);
+    document.body.appendChild(page);
+    repondre([]);
+    http.expectOne(PRECEDENTES).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    page.querySelector<HTMLButtonElement>('[data-reessayer-precedentes]')!.click();
+    http.expectOne(PRECEDENTES).flush([]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(page.querySelector('h1'));
+    page.remove();
+  });
+
+  it('ne parle pas d’années précédentes sans année passée, ni à un juré', () => {
+    const page = ouvrirCommeEtudiant([]);
+    repondre([]);
+    expect(page.textContent).not.toContain('précédente');
+
+    TestBed.resetTestingModule();
+    ouvrir();
+    http.expectNone(PRECEDENTES);
+    repondre([]);
+  });
+
+  it('garde les soutenances de l’année si les années précédentes ne se chargent pas, puis réessaie', async () => {
+    const page = ouvrirCommeEtudiant(null);
+    document.body.appendChild(page);
+    repondre([soutenance({ soutenanceId: null })]);
+    http
+      .expectOne(PRECEDENTES)
+      .flush({ detail: 'Erreur fictive.' }, { status: 500, statusText: 'Erreur' });
+    fixture.detectChanges();
+    expect(page.querySelectorAll('[data-soutenance]').length).toBe(1);
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Erreur fictive.');
+
+    page.querySelector<HTMLButtonElement>('[data-reessayer-precedentes]')!.click();
+    http
+      .expectOne(PRECEDENTES)
+      .flush([{ annee: '2025-2026', soutenances: [soutenance({ soutenanceId: null })] }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(page.querySelector('[role="alert"]')).toBeNull();
+    expect(document.activeElement?.textContent).toBe('Années précédentes');
+    page.remove();
+  });
 
   afterEach(() => http.verify());
 
   it('relie le résultat de l’étudiant à sa soutenance par son identifiant, pas par le titre', () => {
     const page = ouvrirCommeEtudiant();
     repondre([soutenance({ soutenanceId: 11 }), soutenance({ soutenanceId: 12 })]);
-    const resultat = { noteFinale: 14.33, publieLe: '2026-12-29T10:00:00Z', criteres: [] };
     http
       .match('/api/soutenances/mes-resultats')
-      .forEach((q) => q.flush([{ ...resultat, soutenanceId: 12 }]));
+      .forEach((q) => q.flush([{ ...RESULTAT, soutenanceId: 12 }]));
     fixture.detectChanges();
 
     const cartes = [...page.querySelectorAll('[data-soutenance]')];

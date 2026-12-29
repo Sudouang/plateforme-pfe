@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
+import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.evaluation.GrilleEvaluationDtos.CritereVue;
 import td.insta.pfe.soutenance.RoleJury;
 
@@ -15,7 +16,24 @@ public final class ResultatsDtos {
     private ResultatsDtos() {
     }
 
-    public record Resultats(String annee, List<ResultatsFiliere> filieres) {
+    /**
+     * @param annee celle dont les résultats sont lus ; {@code null} si aucune n'est choisie ni active
+     * @param annees celles que l'on peut choisir (US-54), la plus récente d'abord
+     */
+    public record Resultats(AnneeLue annee, List<AnneeLue> annees, List<ResultatsFiliere> filieres) {
+    }
+
+    /** Une année proposée à la lecture ; seuls les résultats de l'année active se modifient (US-54). */
+    public record AnneeLue(Long id, String libelle, EtatAnnee etat) {
+
+        static AnneeLue de(AnneeUniversitaire a) {
+            EtatAnnee autre = a.isArchivee() ? EtatAnnee.ARCHIVEE : EtatAnnee.NON_ACTIVE;
+            return new AnneeLue(a.getId(), a.getLibelle(), a.isActive() ? EtatAnnee.ACTIVE : autre);
+        }
+    }
+
+    public enum EtatAnnee {
+        ACTIVE, NON_ACTIVE, ARCHIVEE
     }
 
     /**
@@ -38,7 +56,7 @@ public final class ResultatsDtos {
      * @param validation la validation en cours, ou {@code null}
      * @param annulations les validations annulées, la plus récente d'abord
      * @param quiValide qui peut valider à la place de la personne connectée, si elle siège ; {@code null} sinon,
-     *        ou une fois le résultat publié
+     *        une fois le résultat publié, ou si l'année n'est plus active
      */
     public record ResultatSoutenance(Long id, String projet, List<String> etudiants, LocalDate date,
             LocalTime heureDebut, LocalTime heureFin, String salle, boolean commencee, boolean vousSiegez,
