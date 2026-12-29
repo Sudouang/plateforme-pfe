@@ -54,17 +54,17 @@ class ControleNotes implements ControleAnnee {
                 }
             }
         }
-        String publier = annee.isActive() ? "Le responsable doit les publier tant que l'année est active."
+        String publier = annee.isActive() ? "Le responsable de la filière doit publier tant que l'année est active."
                 : "Rendez " + annee.getLibelle() + " active, demandez au responsable de publier les résultats, puis "
                         + "rendez de nouveau active l'année en cours et archivez.";
         return Stream.of(
                 ConstatAnnee.siPresent(true, "résultat validé n'est pas publié", "résultats validés ne sont pas publiés",
                         publier, nonPubliees),
                 ConstatAnnee.siPresent(false, "soutenance a des notes non validées",
-                        "soutenances ont des notes non validées", "Leurs étudiants n'auront pas de résultat.",
+                        "soutenances ont des notes non validées", "Les étudiants concernés n'auront pas de résultat.",
                         nonValidees),
                 ConstatAnnee.siPresent(false, "soutenance a des notes manquantes",
-                        "soutenances ont des notes manquantes", "Leurs étudiants n'auront pas de résultat.",
+                        "soutenances ont des notes manquantes", "Les étudiants concernés n'auront pas de résultat.",
                         manquantes))
                 .flatMap(Function.identity()).toList();
     }

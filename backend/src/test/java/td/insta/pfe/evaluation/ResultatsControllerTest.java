@@ -165,7 +165,7 @@ class ResultatsControllerTest {
         String corps = controle()
                 .andExpect(jsonPath("$.blocages[*].titre", contains("1 résultat validé n'est pas publié")))
                 .andExpect(jsonPath("$.blocages[0].conseil").value(
-                        "Le responsable doit les publier tant que l'année est active."))
+                        "Le responsable de la filière doit publier tant que l'année est active."))
                 .andReturn().getResponse().getContentAsString();
         assertThat(corps).doesNotContain("13.69", "13,69");
 

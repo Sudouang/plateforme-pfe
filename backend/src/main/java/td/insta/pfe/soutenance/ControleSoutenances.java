@@ -70,9 +70,9 @@ class ControleSoutenances implements ControleAnnee {
                         "Attendez la fin, puis recommencez.", envoisEnCours),
                 ConstatAnnee.siPresent(false, "planning de soutenances n'est pas publié",
                         "plannings de soutenances ne sont pas publiés",
-                        "Les projets de ces filières n'auront ni date de soutenance ni note.", nonPublies),
+                        "Les projets concernés n'auront ni date de soutenance ni note.", nonPublies),
                 ConstatAnnee.siPresent(false, "soutenance n'est pas placée", "soutenances ne sont pas placées",
-                        "Ces projets n'auront ni date de soutenance ni note.", nonPlacees))
+                        "Les projets concernés n'auront ni date de soutenance ni note.", nonPlacees))
                 .flatMap(Function.identity()).toList();
     }
 }

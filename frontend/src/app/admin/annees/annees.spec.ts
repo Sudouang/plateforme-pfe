@@ -178,8 +178,9 @@ describe('Annees', () => {
 
   it("ne recharge rien si l'archivage est abandonné", async () => {
     const { el } = await creer([a2026, a2025]);
-    repondre(undefined);
+    const ouvrir = repondre(undefined);
     bouton(el, 'Archiver l’année 2026-2027')!.click();
+    expect(ouvrir).toHaveBeenCalledOnce();
     http.expectNone('/api/admin/annees');
   });
 });

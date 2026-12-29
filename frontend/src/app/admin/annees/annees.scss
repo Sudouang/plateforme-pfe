@@ -5,6 +5,10 @@ tr.courante th {
 // Bouton d'icône et bouton à texte alignés sur la même ligne (US-69).
 .boutons button {
   vertical-align: middle;
+
+  + button {
+    margin-left: 8px;
+  }
 }
 
 .archivage {
