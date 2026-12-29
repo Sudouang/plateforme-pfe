@@ -90,6 +90,17 @@
   }
 }
 
+.proces-verbal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.soutenances .alerte {
+  margin: 0;
+}
+
 summary {
   width: fit-content;
   padding: 4px 0;

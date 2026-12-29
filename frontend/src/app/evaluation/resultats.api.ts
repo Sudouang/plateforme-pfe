@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { catchError, map, Observable } from 'rxjs';
 import { RoleJury } from '../soutenances/planning.api';
+import { erreurLisible, FichierTelecharge, nomDuFichier } from '../sujets/sujets.api';
 import { Critere } from './grille-evaluation.api';
 
 export interface ResultatJure {
@@ -59,5 +60,21 @@ export class ResultatsApi {
 
   resultats(): Observable<Resultats> {
     return this.http.get<Resultats>('/api/filieres/resultats');
+  }
+
+  /** Le procès-verbal provisoire en PDF, avec le nom donné par le serveur. */
+  procesVerbal(soutenanceId: number): Observable<FichierTelecharge> {
+    return this.http
+      .get(`/api/soutenances/${soutenanceId}/proces-verbal`, {
+        responseType: 'blob',
+        observe: 'response',
+      })
+      .pipe(
+        map((r) => ({
+          nom: nomDuFichier(r, `proces-verbal-${soutenanceId}.pdf`),
+          contenu: r.body ?? new Blob(),
+        })),
+        catchError((e: unknown) => erreurLisible(e)),
+      );
   }
 }

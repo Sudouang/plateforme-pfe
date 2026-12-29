@@ -101,6 +101,26 @@
                 </p>
               }
 
+              @if (s.noteFinale !== null) {
+                <div class="proces-verbal">
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    (click)="procesVerbal(s)"
+                    [disabled]="enCreation() === s.id"
+                    [disabledInteractive]="true"
+                  >
+                    <mat-icon>picture_as_pdf</mat-icon>
+                    {{ enCreation() === s.id ? 'Création du PDF…' : 'Procès-verbal provisoire' }}
+                    <span class="invisible">pour {{ s.projet }}</span>
+                  </button>
+                  <span class="meta">PDF, notes non validées</span>
+                </div>
+              }
+              @if (refus()?.id === s.id) {
+                <p class="alerte" role="alert">{{ refus()?.message }}</p>
+              }
+
               @if (detail(s); as jures) {
                 @if (jures.length > 0 && s.commencee) {
                   <details>

@@ -9,7 +9,7 @@ import { ResultatJure, Resultats, ResultatsFiliere, ResultatSoutenance } from '.
 
 registerLocaleData(localeFr);
 
-const URL = '/api/filieres/resultats';
+const ADRESSE = '/api/filieres/resultats';
 
 const jure = (surcharge: Partial<ResultatJure> = {}): ResultatJure => ({
   role: 'PRESIDENT',
@@ -73,7 +73,7 @@ describe('PageResultats', () => {
 
   async function afficher(...filieres: ResultatsFiliere[]): Promise<void> {
     const reponse: Resultats = { annee: '2026-2027', filieres };
-    http.expectOne(URL).flush(reponse);
+    http.expectOne(ADRESSE).flush(reponse);
     fixture.detectChanges();
     await fixture.whenStable();
   }
@@ -130,6 +130,47 @@ describe('PageResultats', () => {
     expect(racine().querySelector('.attente')).toBeNull();
   });
 
+  it('télécharge le procès-verbal, et seulement quand la note finale existe', async () => {
+    const creer = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:pv');
+    vi.spyOn(URL, 'revokeObjectURL').mockReturnValue();
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
+    await afficher(
+      filiere({ soutenances: [soutenance({ noteFinale: 13.69 }), soutenance({ id: 8 })] }),
+    );
+    const boutons = racine().querySelectorAll<HTMLButtonElement>('.proces-verbal button');
+    expect(boutons).toHaveLength(1);
+    expect(texte('.proces-verbal')).toContain('Procès-verbal provisoire pour Annuaire LDAP');
+    expect(texte('.proces-verbal')).toContain('notes non validées');
+
+    boutons[0].click();
+    boutons[0].click();
+    fixture.detectChanges();
+    expect(texte('.proces-verbal button')).toContain('Création du PDF…');
+    http.expectOne('/api/soutenances/7/proces-verbal').flush(new Blob(['%PDF']));
+    fixture.detectChanges();
+
+    expect(creer).toHaveBeenCalledOnce();
+    expect(clic).toHaveBeenCalledOnce();
+    expect(texte('.proces-verbal button')).toContain('Procès-verbal provisoire');
+    vi.restoreAllMocks();
+  });
+
+  it('affiche le refus du serveur si une note a été effacée entre-temps', async () => {
+    await afficher(filiere({ soutenances: [soutenance({ noteFinale: 13.69 })] }));
+
+    racine().querySelector<HTMLButtonElement>('.proces-verbal button')!.click();
+    http
+      .expectOne('/api/soutenances/7/proces-verbal')
+      .flush(new Blob([JSON.stringify({ detail: "Le procès-verbal n'est pas disponible." })]), {
+        status: 409,
+        statusText: 'Conflict',
+      });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(texte('.soutenances [role="alert"]')).toBe("Le procès-verbal n'est pas disponible.");
+    });
+  });
+
   it('explique au responsable qui siège pourquoi il ne voit que ses propres notes', async () => {
     await afficher(
       filiere({
@@ -178,7 +219,7 @@ describe('PageResultats', () => {
 
   it('propose de réessayer après une erreur', async () => {
     http
-      .expectOne(URL)
+      .expectOne(ADRESSE)
       .flush(
         { detail: "Aucune année universitaire n'est active." },
         { status: 409, statusText: 'Conflict' },
