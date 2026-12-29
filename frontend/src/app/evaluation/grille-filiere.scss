@@ -108,6 +108,11 @@ input {
 
 .alerte {
   margin: 0 16px 12px;
+
+  // La couleur primaire n'atteint pas 4,5:1 sur ce fond (voir planning.scss).
+  .mat-mdc-button:not(:disabled) {
+    color: var(--pfe-danger);
+  }
 }
 
 .pied {

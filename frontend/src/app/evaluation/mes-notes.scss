@@ -51,6 +51,15 @@ h1:focus {
   mat-icon {
     flex: none;
   }
+
+  // La couleur primaire n'atteint pas 4,5:1 sur ces fonds (voir planning.scss).
+  .mat-mdc-button:not(:disabled) {
+    color: var(--pfe-info);
+  }
+}
+
+.alerte .mat-mdc-button:not(:disabled) {
+  color: var(--pfe-danger);
 }
 
 .criteres {
