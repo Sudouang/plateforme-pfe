@@ -61,6 +61,13 @@ const PLANNING: EntreeMenu = {
   icone: 'calendar_month',
 };
 
+/** Critères et pondérations de l'évaluation par filière (US-49) : responsable et administrateur. */
+const GRILLE_EVALUATION: EntreeMenu = {
+  libelle: "Grille d'évaluation",
+  lien: '/evaluation/grille',
+  icone: 'rate_review',
+};
+
 /** Ses propres disponibilités pour les jurys (US-40) : enseignant, responsable, encadrant externe. */
 const DISPONIBILITES: EntreeMenu = {
   libelle: 'Mes disponibilités',
@@ -98,7 +105,7 @@ const COMPTE: RubriqueMenu = {
 
 /**
  * Menu de chaque rôle : seulement les pages qui existent, avec les mêmes accès que les gardes
- * des routes (app.routes.ts). Les évaluations s'ajouteront au sprint 8.
+ * des routes (app.routes.ts).
  */
 export const MENUS: Record<Role, RubriqueMenu[]> = {
   ETUDIANT: [
@@ -138,7 +145,10 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
       ],
     },
     CAMPAGNE,
-    { titre: 'Soutenances', entrees: [PERIODES, PLANNING, MES_SOUTENANCES, DISPONIBILITES] },
+    {
+      titre: 'Soutenances',
+      entrees: [PERIODES, PLANNING, MES_SOUTENANCES, DISPONIBILITES, GRILLE_EVALUATION],
+    },
     PILOTAGE,
     COMPTE,
   ],
@@ -154,7 +164,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
       ],
     },
     CAMPAGNE,
-    { titre: 'Soutenances', entrees: [PERIODES, PLANNING] },
+    { titre: 'Soutenances', entrees: [PERIODES, PLANNING, GRILLE_EVALUATION] },
     PILOTAGE,
     COMPTE,
   ],

@@ -1,0 +1,130 @@
+@if (grille(); as g) {
+  <section class="bloc" [attr.aria-labelledby]="'titre-' + g.filiereId">
+    <app-en-tete-carte [titre]="g.nom" [code]="g.code" [idTitre]="'titre-' + g.filiereId">
+      @if (g.modifieePar) {
+        <span class="meta">
+          enregistrée par {{ g.modifieePar }}, le {{ g.modifieeLe | date: 'd MMMM y' }}
+        </span>
+      }
+    </app-en-tete-carte>
+
+    @if (lignes().length === 0) {
+      <app-etat-vide compact>
+        @if (g.version === null) {
+          Aucune grille d'évaluation pour cette filière. Ajoutez ses critères pour la créer.
+        } @else {
+          Aucun critère : ajoutez-en au moins un avant d'enregistrer.
+        }
+      </app-etat-vide>
+    } @else {
+      <ol class="criteres" [attr.aria-label]="'Critères de ' + g.code">
+        @for (l of lignes(); track l.cle; let i = $index, premier = $first, dernier = $last) {
+          <li>
+            <label class="libelle">
+              <span>Critère {{ i + 1 }}</span>
+              <input
+                type="text"
+                maxlength="100"
+                [value]="l.libelle"
+                [attr.data-libelle]="l.cle"
+                (input)="saisir(l.cle, { libelle: $any($event.target).value })"
+              />
+            </label>
+            <label class="ponderation">
+              <span
+                >Pondération <span class="invisible">du critère {{ i + 1 }}, </span>(%)</span
+              >
+              <input
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="6"
+                [value]="l.ponderation"
+                (input)="saisir(l.cle, { ponderation: $any($event.target).value })"
+              />
+            </label>
+            <div class="outils">
+              <button
+                mat-icon-button
+                type="button"
+                [attr.data-deplacer]="l.cle + ':-1'"
+                [attr.aria-disabled]="premier"
+                [class.inactif]="premier"
+                (click)="deplacer(l, i, -1)"
+                [attr.aria-label]="'Monter ' + nom(l, i)"
+              >
+                <mat-icon aria-hidden="true">arrow_upward</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                [attr.data-deplacer]="l.cle + ':1'"
+                [attr.aria-disabled]="dernier"
+                [class.inactif]="dernier"
+                (click)="deplacer(l, i, 1)"
+                [attr.aria-label]="'Descendre ' + nom(l, i)"
+              >
+                <mat-icon aria-hidden="true">arrow_downward</mat-icon>
+              </button>
+              <button
+                mat-icon-button
+                type="button"
+                (click)="retirer(l, i)"
+                [attr.aria-label]="'Retirer ' + nom(l, i)"
+              >
+                <mat-icon aria-hidden="true">delete</mat-icon>
+              </button>
+            </div>
+          </li>
+        }
+      </ol>
+      <p class="total" [class.complet]="total() === 100" role="status">
+        <mat-icon aria-hidden="true">{{ total() === 100 ? 'check_circle' : 'warning' }}</mat-icon>
+        {{ phraseTotal() }}
+      </p>
+    }
+
+    @if (erreur(); as message) {
+      <div class="alerte" role="alert" tabindex="-1">
+        {{ message }}
+        @if (perimee()) {
+          <button mat-button type="button" (click)="recharger(g)">
+            Recharger la grille de {{ g.code }}
+          </button>
+        }
+      </div>
+    }
+
+    <div class="pied">
+      <button
+        mat-button
+        type="button"
+        data-ajouter
+        (click)="ajouter()"
+        [attr.aria-label]="'Ajouter un critère à ' + g.code"
+      >
+        <mat-icon aria-hidden="true">add</mat-icon> Ajouter un critère
+      </button>
+      <span class="espace"></span>
+      @if (modifiee()) {
+        <span class="meta">Modifications non enregistrées</span>
+        <button
+          mat-button
+          type="button"
+          (click)="annuler(g)"
+          [attr.aria-label]="'Annuler les modifications de ' + g.code"
+        >
+          Annuler
+        </button>
+      }
+      <button
+        mat-flat-button
+        type="button"
+        (click)="enregistrer(g)"
+        [attr.aria-label]="'Enregistrer la grille de ' + g.code"
+      >
+        Enregistrer
+      </button>
+    </div>
+  </section>
+}
