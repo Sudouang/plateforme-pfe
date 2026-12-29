@@ -2,6 +2,7 @@ package td.insta.pfe.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -9,15 +10,20 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.hamcrest.CustomMatcher;
@@ -26,6 +32,9 @@ import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.openpdf.text.pdf.PdfName;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -42,6 +51,8 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.binome.Groupe;
+import td.insta.pfe.binome.GroupesEssai;
+import td.insta.pfe.commun.Formats;
 import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.soutenance.MembreJury;
@@ -56,7 +67,7 @@ import td.insta.pfe.utilisateur.Role;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
- * US-51 : avancement, note finale et détail par juré. Brahim est responsable de RT : il ne siège pas pour
+ * US-51 : avancement, note finale, détail par juré et procès-verbal. Brahim est responsable de RT : il ne siège pas pour
  * « Annuaire », mais préside « Capteurs ». Haoua est responsable d'IG.
  */
 @SpringBootTest
@@ -265,6 +276,133 @@ class ResultatsControllerTest {
         lire(brahim).andExpect(jsonPath("$.filieres[0].soutenances", hasSize(12)));
     }
 
+    @Test
+    void leProcesVerbalReprendLaNoteDeLaPageSansLesNotesDesJures() throws Exception {
+        toutNoter(annuaire);
+
+        byte[] pdf = procesVerbal(brahim, annuaire).andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", MediaType.APPLICATION_PDF_VALUE))
+                .andExpect(header().string("Content-Disposition", containsString("proces-verbal-RT-"
+                        + annee.getLibelle() + "-soutenance-" + annuaire + ".pdf")))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        List<String> pages = pages(pdf);
+        assertThat(pages).hasSize(1);
+        assertThat(pages.getFirst()).contains("Institut National Supérieur des Sciences et Techniques d'Abéché",
+                "Modèle provisoire", "Projet – notes non validées", "Procès-verbal de soutenance",
+                annee.getLibelle(), "RT – Réseaux et télécommunications", "Annuaire", "Étudiant(e) Abdel Mahamat",
+                jour.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH)),
+                "de 8 h 00 à 9 h 00", "Salle", "Président Kaltouma Djibrine", "Rapporteur Mariam Moussa",
+                "Encadrant Idriss Saleh", "Signature", "Note finale : 13,69 / 20",
+                "édité le " + Formats.date(jour) + " à 8 h 30", "page 1 sur 1")
+                // Ni les notes de chacun, ni leurs moyennes, ni adresse, ni mention.
+                .doesNotContain("14,5", "13,775", "12,925", "14,375", "Rapport ", "@", "Bien", "Passable");
+        assertThat(images(pdf)).isPositive();
+    }
+
+    @Test
+    void leProcesVerbalDUnBinomeAuTitreTresLongTientSurUnePage() throws Exception {
+        String titre = "Conception et déploiement d'une plateforme de supervision des réseaux de capteurs ".repeat(3)
+                .substring(0, 200).strip();
+        Groupe binome = GroupesEssai.binome(annee, rt, compte("Ali", "Fatimé", Role.ETUDIANT),
+                compte("Adoum", "Moussa", Role.ETUDIANT));
+        Utilisateur hassan = compte("Tahir", "Hassan", Role.ENSEIGNANT);
+        Long id = PlanningsEssai.ajouter(em, annuaire, projet(titre, nour, binome),
+                Map.of(RoleJury.PRESIDENT, kaltouma, RoleJury.RAPPORTEUR, mariam, RoleJury.EXAMINATEUR, hassan));
+        toutNoter(id);
+
+        List<String> pages = pages(contenu(procesVerbal(admin, id)));
+
+        assertThat(pages).hasSize(1);
+        assertThat(pages.getFirst()).contains(titre, "Étudiants Fatimé Ali Moussa Adoum", "Examinateur Hassan Tahir",
+                "Note finale : 13,69 / 20").doesNotContain("Nour");
+    }
+
+    /** Correction A : le PDF du responsable qui siège ne lui apprend rien de plus que la page. */
+    @Test
+    void leProcesVerbalSuitLaNoteEtDisparaitAvecElle() throws Exception {
+        toutNoter(annuaire);
+        assertThat(pages(contenu(procesVerbal(brahim, annuaire))).getFirst()).contains("13,69");
+
+        Long rapport = grille.getCriteres().getFirst().getId();
+        enregistrer(rapport, "20", "14.5");
+        lire(brahim).andExpect(jsonPath(ANNUAIRE + ".noteFinale").value(14.24));
+        assertThat(pages(contenu(procesVerbal(brahim, annuaire))).getFirst()).contains("Note finale : 14,24 / 20")
+                .doesNotContain("13,69");
+
+        enregistrer(rapport, "null", "20");
+        procesVerbal(brahim, annuaire).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Le procès-verbal n'est pas disponible : il n'y a pas encore de "
+                        + "note finale (11 sur 12 notes saisies). Tous les membres du jury doivent avoir noté tous les "
+                        + "critères."));
+
+        noter(capteurs, brahim, "10", "10", "10", "10");
+        noter(capteurs, mariam, "17.25", "17.25", "17.25", "17.25");
+        noter(capteurs, idriss, "18.5", "18.5", "18.5", "18.5");
+        assertThat(pages(contenu(procesVerbal(brahim, capteurs))).getFirst()).contains("Note finale : 15,25 / 20")
+                .doesNotContain("17,25", "18,5");
+    }
+
+    @Test
+    void sansGrilleOuSansPlanningPublieLeProcesVerbalEstRefuse() throws Exception {
+        jdbc.update("delete from critere");
+        jdbc.update("delete from grille_evaluation");
+        procesVerbal(brahim, annuaire).andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value(
+                "Le procès-verbal n'est pas disponible : la filière n'a pas de grille d'évaluation."));
+
+        jdbc.update("update planning set publie_le = null, publie_par_id = null");
+        procesVerbal(brahim, annuaire).andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value(
+                "Le procès-verbal n'est pas disponible : le planning de la soutenance n'est pas publié pour l'année "
+                        + "active."));
+
+        jdbc.update("update planning set publie_le = current_timestamp, publie_par_id = ?", brahim.getId());
+        jdbc.update("update annee_universitaire set active = null");
+        procesVerbal(brahim, annuaire).andExpect(status().isConflict());
+    }
+
+    @Test
+    void seulsLeResponsableDeLaFiliereEtLAdministrateurOntLeProcesVerbal() throws Exception {
+        toutNoter(annuaire);
+        procesVerbal(brahim, annuaire).andExpect(status().isOk());
+        procesVerbal(admin, annuaire).andExpect(status().isOk());
+        for (Utilisateur u : List.of(kaltouma, nour, abdel)) {
+            procesVerbal(u, annuaire).andExpect(status().isForbidden());
+        }
+        mockMvc.perform(get("/api/soutenances/" + annuaire + "/proces-verbal")).andExpect(status().isUnauthorized());
+        // Une autre filière et une soutenance inconnue : la même réponse, pour ne rien révéler.
+        String message = "Cette soutenance n'existe pas, ou elle n'est pas dans vos filières.";
+        procesVerbal(haoua, annuaire).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(message));
+        procesVerbal(brahim, 999_999L).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(message));
+    }
+
+    private ResultActions procesVerbal(Utilisateur u, Long soutenance) throws Exception {
+        em.flush();
+        em.clear();
+        return mockMvc.perform(get("/api/soutenances/" + soutenance + "/proces-verbal").with(en(u)));
+    }
+
+    private static byte[] contenu(ResultActions reponse) throws Exception {
+        return reponse.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+    }
+
+    /** Le texte de chaque page, sur une seule ligne. */
+    private static List<String> pages(byte[] pdf) throws IOException {
+        try (PdfReader lecteur = new PdfReader(pdf)) {
+            PdfTextExtractor extracteur = new PdfTextExtractor(lecteur);
+            List<String> pages = new ArrayList<>();
+            for (int p = 1; p <= lecteur.getNumberOfPages(); p++) {
+                pages.add(extracteur.getTextFromPage(p).replaceAll("\\s+", " "));
+            }
+            return pages;
+        }
+    }
+
+    private static int images(byte[] pdf) throws IOException {
+        try (PdfReader lecteur = new PdfReader(pdf)) {
+            return lecteur.getPageN(1).getAsDict(PdfName.RESOURCES).getAsDict(PdfName.XOBJECT).size();
+        }
+    }
+
     /** Les notes de l'exemple calculé à la main : moyennes 13,775, 12,925 et 14,375. */
     private void toutNoter(Long soutenance) {
         List<Utilisateur> jury = em.find(Soutenance.class, soutenance).getMembres().stream()
@@ -328,11 +466,15 @@ class ResultatsControllerTest {
     }
 
     private Projet projet(String titre, Utilisateur encadrant, Utilisateur etudiant) {
+        return projet(titre, encadrant, new Groupe(annee, rt, etudiant));
+    }
+
+    private Projet projet(String titre, Utilisateur encadrant, Groupe groupe) {
         Sujet s = new Sujet(encadrant, annee, new Sujet.Contenu(titre, "Une description", "Des objectifs", null,
                 "Réseaux", 2, List.of(rt), List.of("Linux")));
         s.soumettre();
         s.valider(brahim);
-        return garder(new Projet(garder(new Groupe(annee, rt, etudiant)), garder(s)));
+        return garder(new Projet(garder(groupe), garder(s)));
     }
 
     private Utilisateur compte(String nom, String prenom, Role role) {

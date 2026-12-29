@@ -108,6 +108,9 @@ public class SecurityConfig {
                                 .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
                         // US-50 : un membre du jury note ; l'encadrant externe invité ne note pas (H-32).
                         .requestMatchers("/api/soutenances/*/mes-notes").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
+                        // US-51 : procès-verbal en PDF, pour ceux qui ont la page des résultats.
+                        .requestMatchers("/api/soutenances/*/proces-verbal")
+                                .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-40 : chacun saisit ses propres disponibilités (H-14).
                         .requestMatchers("/api/soutenances/disponibilites")
                                 .hasAnyRole("ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")

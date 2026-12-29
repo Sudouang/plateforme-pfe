@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +9,7 @@ import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
 import { hhmm } from '../soutenances/disponibilites';
 import { ROLES_JURY } from '../soutenances/planning.api';
+import { enregistrer } from '../sujets/sujets.api';
 import {
   ResultatJure,
   Resultats,
@@ -37,10 +39,14 @@ import {
 })
 export class PageResultats implements OnInit {
   private readonly api = inject(ResultatsApi);
+  private readonly annonceur = inject(LiveAnnouncer);
 
   protected readonly resultats = signal<Resultats | null>(null);
   protected readonly chargement = signal(false);
   protected readonly erreur = signal<string | null>(null);
+  /** Soutenance dont le procès-verbal est en cours de création. */
+  protected readonly enCreation = signal<number | null>(null);
+  protected readonly refus = signal<{ id: number; message: string } | null>(null);
   protected readonly hhmm = hhmm;
   protected readonly roles = ROLES_JURY;
 
@@ -59,6 +65,26 @@ export class PageResultats implements OnInit {
       error: (e: unknown) => {
         this.chargement.set(false);
         this.erreur.set(messageErreurApi(e));
+      },
+    });
+  }
+
+  /** Télécharge le procès-verbal ; un refus (une note effacée entre-temps…) s'affiche sous la soutenance. */
+  protected procesVerbal(s: ResultatSoutenance): void {
+    if (this.enCreation() !== null) {
+      return;
+    }
+    this.enCreation.set(s.id);
+    this.refus.set(null);
+    this.api.procesVerbal(s.id).subscribe({
+      next: (fichier) => {
+        this.enCreation.set(null);
+        enregistrer(fichier);
+        this.annonceur.announce(`Procès-verbal de ${s.projet} téléchargé.`, 'polite');
+      },
+      error: (e: unknown) => {
+        this.enCreation.set(null);
+        this.refus.set({ id: s.id, message: messageErreurApi(e) });
       },
     });
   }
