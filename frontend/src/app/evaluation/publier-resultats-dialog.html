@@ -1,0 +1,80 @@
+<h2 mat-dialog-title>Publier les résultats – {{ data.code }}</h2>
+<mat-dialog-content class="champs">
+  @if (erreur(); as message) {
+    <p class="erreur" role="alert">{{ message }}</p>
+  } @else if (apercu(); as a) {
+    @if (a.aPublier.length > 0) {
+      <p class="attention">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <span>
+          La publication ne s'annule pas : ensuite, plus aucune note ne pourra être corrigée. Règle
+          provisoire, à confirmer par l'INSTA.
+        </span>
+      </p>
+      <h3 id="a-publier">{{ a.aPublier.length }} résultat{{ s(a.aPublier.length) }} à publier</h3>
+      <ul class="a-publier" aria-labelledby="a-publier">
+        @for (p of a.aPublier; track $index) {
+          <li>« {{ p.projet }} », {{ p.etudiants.join(' et ') }}</li>
+        }
+      </ul>
+      <p class="prevenus">
+        {{ a.aPrevenir }} étudiant{{ s(a.aPrevenir) }}
+        {{ a.aPrevenir > 1 ? 'recevront' : 'recevra' }} une notification et un e-mail, sans la note.
+        @if (a.nonPrevenus.length > 0) {
+          Compte désactivé, à prévenir autrement : {{ a.nonPrevenus.join(', ') }}.
+        }
+      </p>
+    } @else {
+      <p class="rien">
+        <mat-icon aria-hidden="true">info</mat-icon>
+        <span>
+          Aucun résultat à publier.
+          {{
+            a.nonPublies.length > 0
+              ? "Validez d'abord les notes d'au moins une soutenance."
+              : 'Tous les résultats de la filière sont déjà publiés.'
+          }}
+        </span>
+      </p>
+    }
+    @if (a.nonPublies.length > 0) {
+      <h3 id="non-publies">
+        {{ a.nonPublies.length }} résultat{{ s(a.nonPublies.length) }} non publié{{
+          s(a.nonPublies.length)
+        }}
+      </h3>
+      <ul class="non-publies" aria-labelledby="non-publies">
+        @for (p of a.nonPublies; track $index) {
+          <li>« {{ p.projet }} », {{ p.etudiants.join(' et ') }} : {{ raison(p) }}</li>
+        }
+      </ul>
+      @if (a.aPublier.length > 0) {
+        <p class="note">
+          Vous pourrez les publier plus tard : seuls leurs étudiants seront alors prévenus.
+        </p>
+      }
+    }
+    @if (a.dejaPublies > 0) {
+      <p class="note deja">
+        Déjà publié{{ s(a.dejaPublies) }} : {{ a.dejaPublies }} résultat{{ s(a.dejaPublies) }}.
+      </p>
+    }
+  } @else {
+    <app-chargement />
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  @if (apercu(); as a) {
+    <button mat-button type="button" class="renoncer" mat-dialog-close>
+      {{ a.aPublier.length > 0 ? 'Annuler' : 'Fermer' }}
+    </button>
+    @if (a.aPublier.length > 0) {
+      <button mat-flat-button type="button" class="confirmer" (click)="publier(a)">
+        <mat-icon>send</mat-icon>
+        Publier {{ a.aPublier.length }} résultat{{ s(a.aPublier.length) }}
+      </button>
+    }
+  } @else {
+    <button mat-button type="button" class="renoncer" mat-dialog-close>Fermer</button>
+  }
+</mat-dialog-actions>

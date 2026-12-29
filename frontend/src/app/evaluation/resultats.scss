@@ -9,6 +9,29 @@
   color: var(--pfe-danger);
 }
 
+.publication {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 16px 16px;
+  overflow-wrap: anywhere;
+
+  &:not(.alerte) {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: var(--pfe-succes-fond);
+    color: var(--pfe-succes);
+  }
+
+  mat-icon {
+    flex: none;
+  }
+
+  &:focus {
+    outline: none;
+  }
+}
+
 .soutenances {
   margin: 0;
   padding: 0;

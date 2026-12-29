@@ -26,7 +26,7 @@ export interface ResultatSoutenance {
   heureFin: string;
   salle: string;
   commencee: boolean;
-  /** La personne connectée est membre de ce jury : elle ne reçoit que ses propres notes. */
+  /** La personne connectée est membre de ce jury : avant la publication, elle ne reçoit que ses notes. */
   vousSiegez: boolean;
   notesSaisies: number;
   notesAttendues: number;
@@ -46,9 +46,12 @@ export interface Validation {
   id: number;
   valideeLe: string;
   valideePar: string;
+  /** `null` tant que le résultat n'est pas publié ; ensuite, la validation ne s'annule plus. */
+  publieeLe: string | null;
+  publieePar: string | null;
 }
 
-/** Une validation annulée ; le motif n'est pas envoyé à une personne qui siège. */
+/** Une validation annulée ; le motif n'est envoyé à une personne qui siège qu'après la publication. */
 export interface Annulation {
   noteFinale: number;
   valideeLe: string;
@@ -71,12 +74,41 @@ export interface ResultatsFiliere {
   soutenances: ResultatSoutenance[];
 }
 
+export type RaisonNonPublie = 'NON_VALIDEE' | 'NOTE_MANQUANTE' | 'NON_PLACEE';
+
+export interface ProjetNonPublie {
+  projet: string;
+  etudiants: string[];
+  raison: RaisonNonPublie;
+  notesSaisies: number;
+  notesAttendues: number;
+}
+
+/** Ce que ferait la publication maintenant, sans aucune note. */
+export interface ApercuPublication {
+  /** À renvoyer pour publier : elle change dès qu'une ligne de l'aperçu change. */
+  liste: string;
+  aPublier: { projet: string; etudiants: string[] }[];
+  nonPublies: ProjetNonPublie[];
+  dejaPublies: number;
+  /** Nombre d'étudiants qui recevront une notification et un e-mail. */
+  aPrevenir: number;
+  /** Étudiants au compte désactivé : ils ne recevront rien. */
+  nonPrevenus: string[];
+}
+
+export interface PublicationFaite {
+  publies: number;
+  prevenus: number;
+  nonPrevenus: string[];
+}
+
 export interface Resultats {
   annee: string;
   filieres: ResultatsFiliere[];
 }
 
-/** Avancement de la notation, notes finales (US-51) et validation (US-52), calculés par le serveur. */
+/** Avancement de la notation, notes finales (US-51) validation et publication (US-52), calculés par le serveur. */
 @Injectable({ providedIn: 'root' })
 export class ResultatsApi {
   private readonly http = inject(HttpClient);
@@ -96,6 +128,17 @@ export class ResultatsApi {
     return this.http.post<ResultatSoutenance>(`/api/soutenances/${s.id}/validation/annulation`, {
       validationId: s.validation?.id,
       motif,
+    });
+  }
+
+  apercuPublication(filiereId: number): Observable<ApercuPublication> {
+    return this.http.get<ApercuPublication>(`/api/filieres/${filiereId}/publication-resultats`);
+  }
+
+  /** Publie la liste affichée ; refusé si elle a changé depuis. */
+  publier(filiereId: number, liste: string): Observable<PublicationFaite> {
+    return this.http.post<PublicationFaite>(`/api/filieres/${filiereId}/publication-resultats`, {
+      liste,
     });
   }
 
