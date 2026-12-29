@@ -1,0 +1,194 @@
+import { registerLocaleData } from '@angular/common';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import localeFr from '@angular/common/locales/fr';
+import { LOCALE_ID } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { PageResultats } from './resultats';
+import { ResultatJure, Resultats, ResultatsFiliere, ResultatSoutenance } from './resultats.api';
+
+registerLocaleData(localeFr);
+
+const URL = '/api/filieres/resultats';
+
+const jure = (surcharge: Partial<ResultatJure> = {}): ResultatJure => ({
+  role: 'PRESIDENT',
+  nom: 'Kaltouma Djibrine',
+  vous: false,
+  notesSaisies: 2,
+  notes: null,
+  moyenne: null,
+  ...surcharge,
+});
+
+const soutenance = (surcharge: Partial<ResultatSoutenance> = {}): ResultatSoutenance => ({
+  id: 7,
+  projet: 'Annuaire LDAP',
+  etudiants: ['Abdel Mahamat', 'Fatimé Ali'],
+  date: '2027-06-14',
+  heureDebut: '08:00:00',
+  heureFin: '09:00:00',
+  salle: 'Salle A',
+  commencee: true,
+  vousSiegez: false,
+  notesSaisies: 3,
+  notesAttendues: 4,
+  noteFinale: null,
+  jury: [jure(), jure({ role: 'RAPPORTEUR', nom: 'Mariam Moussa', notesSaisies: 1 })],
+  ...surcharge,
+});
+
+const filiere = (surcharge: Partial<ResultatsFiliere> = {}): ResultatsFiliere => ({
+  filiereId: 1,
+  code: 'RT',
+  nom: 'Réseaux et télécommunications',
+  publie: true,
+  grille: true,
+  nonPlacees: 0,
+  criteres: [
+    { id: 11, libelle: 'Rapport', ponderation: 60 },
+    { id: 12, libelle: 'Oral', ponderation: 40 },
+  ],
+  soutenances: [soutenance()],
+  ...surcharge,
+});
+
+describe('PageResultats', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<PageResultats>;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCALE_ID, useValue: 'fr' },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    fixture = TestBed.createComponent(PageResultats);
+    fixture.detectChanges();
+  });
+  afterEach(() => http.verify());
+
+  async function afficher(...filieres: ResultatsFiliere[]): Promise<void> {
+    const reponse: Resultats = { annee: '2026-2027', filieres };
+    http.expectOne(URL).flush(reponse);
+    fixture.detectChanges();
+    await fixture.whenStable();
+  }
+
+  const racine = () => fixture.nativeElement as HTMLElement;
+  const texte = (selecteur: string) =>
+    (racine().querySelector(selecteur)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const cellules = (selecteur: string) =>
+    Array.from(racine().querySelectorAll(selecteur), (e) =>
+      (e.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    );
+
+  it("nomme les jurés dont on attend les notes et n'affiche ni note finale ni détail", async () => {
+    await afficher(filiere());
+
+    expect(texte('.etat')).toContain('3 notes sur 4');
+    expect(cellules('.attente li')).toEqual(['Mariam Moussa (Rapporteur) : 1 sur 2']);
+    expect(racine().querySelector('details')).toBeNull();
+    expect(texte('.soutenances')).not.toContain('Note finale');
+    expect(texte('app-en-tete-carte')).toContain('0 note finale sur 1 soutenance');
+    expect(texte('.entete')).toContain("il n'y a pas de note finale");
+  });
+
+  it('affiche la note finale au centième et le détail par juré, moyennes non arrondies', async () => {
+    await afficher(
+      filiere({
+        soutenances: [
+          soutenance({
+            notesSaisies: 4,
+            noteFinale: 13.5,
+            jury: [
+              jure({ notes: [14.5, 0], moyenne: 8.7 }),
+              jure({
+                role: 'RAPPORTEUR',
+                nom: 'Mariam Moussa',
+                notes: [12.25, 13],
+                moyenne: 12.555,
+              }),
+            ],
+          }),
+        ],
+      }),
+    );
+
+    expect(texte('.finale')).toContain('Note finale : 13,50 / 20');
+    expect(cellules('.notes thead th')).toEqual([
+      'Critère',
+      'Président Kaltouma Djibrine',
+      'Rapporteur Mariam Moussa',
+    ]);
+    expect(cellules('.notes tbody td')).toEqual(['14,5', '12,25', '0', '13']);
+    expect(cellules('.notes tfoot td')).toEqual(['8,7', '12,555']);
+    expect(texte('summary')).toBe('Détail par juré pour Annuaire LDAP');
+    expect(racine().querySelector('.attente')).toBeNull();
+  });
+
+  it('explique au responsable qui siège pourquoi il ne voit que ses propres notes', async () => {
+    await afficher(
+      filiere({
+        soutenances: [
+          soutenance({
+            vousSiegez: true,
+            jury: [
+              jure({ vous: true, notesSaisies: 1, notes: [10, null] }),
+              jure({ role: 'RAPPORTEUR', nom: 'Mariam Moussa' }),
+            ],
+          }),
+        ],
+      }),
+    );
+
+    expect(texte('.info')).toContain('vous voyez seulement vos propres notes');
+    expect(texte('summary')).toContain('Vos notes');
+    expect(cellules('.notes thead th')).toEqual(['Critère', 'Président Kaltouma Djibrine']);
+    expect(cellules('.notes tbody td')).toEqual(['10', 'Pas notée']);
+    expect(cellules('.notes tfoot td')).toEqual(['Incomplète']);
+  });
+
+  it('dit quand la soutenance n’a pas commencé, sans accuser aucun juré', async () => {
+    await afficher(
+      filiere({ nonPlacees: 2, soutenances: [soutenance({ commencee: false, notesSaisies: 0 })] }),
+    );
+
+    expect(texte('.etat')).toContain('Pas encore commencée');
+    expect(racine().querySelector('.attente')).toBeNull();
+    expect(texte('.reste')).toContain('sans résultat : 2.');
+  });
+
+  it("explique l'absence de planning publié, de grille ou de soutenance", async () => {
+    await afficher(
+      filiere({ filiereId: 1, publie: false, grille: false, soutenances: [] }),
+      filiere({ filiereId: 2, code: 'IG', grille: false, soutenances: [] }),
+      filiere({ filiereId: 3, code: 'GL', soutenances: [] }),
+    );
+
+    const messages = cellules('app-etat-vide');
+    expect(messages[0]).toContain("Le planning des soutenances de RT n'est pas publié");
+    expect(messages[0]).toContain("pas non plus de grille d'évaluation");
+    expect(messages[1]).toContain('le jury ne peut pas noter');
+    expect(messages[2]).toContain('Aucune soutenance dans le planning de GL');
+  });
+
+  it('propose de réessayer après une erreur', async () => {
+    http
+      .expectOne(URL)
+      .flush(
+        { detail: "Aucune année universitaire n'est active." },
+        { status: 409, statusText: 'Conflict' },
+      );
+    fixture.detectChanges();
+    expect(texte('.alerte')).toContain("Aucune année universitaire n'est active.");
+
+    racine().querySelector<HTMLButtonElement>('.alerte button')!.click();
+    await afficher(filiere());
+    expect(racine().querySelector('.alerte')).toBeNull();
+    expect(texte('h3')).toBe('Annuaire LDAP');
+  });
+});

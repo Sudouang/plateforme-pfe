@@ -70,6 +70,12 @@ export const routes: Routes = [
     title: "Grille d'évaluation – Plateforme PFE",
   },
   {
+    path: 'evaluation/resultats',
+    loadComponent: () => import('./evaluation/resultats').then((m) => m.PageResultats),
+    canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],
+    title: 'Résultats – Plateforme PFE',
+  },
+  {
     path: 'soutenances/mes-soutenances',
     loadComponent: () => import('./soutenances/mes-soutenances').then((m) => m.MesSoutenances),
     canActivate: [roleGuard('ETUDIANT', 'ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE')],

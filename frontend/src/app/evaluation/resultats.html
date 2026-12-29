@@ -1,0 +1,162 @@
+<div class="entete">
+  <div>
+    <h1>Résultats des soutenances</h1>
+    <p>
+      La note finale est la moyenne des membres du jury, à poids égal, arrondie au centième. Tant
+      qu'il manque une note, par exemple celle d'un juré absent, il n'y a pas de note finale. Règles
+      provisoires, à confirmer par l'INSTA.
+      @if (resultats(); as r) {
+        Année {{ r.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (chargement()) {
+  <app-chargement libelle="Chargement des résultats…" />
+}
+
+@if (resultats(); as r) {
+  @for (f of r.filieres; track f.filiereId) {
+    <section class="bloc" [attr.aria-labelledby]="'titre-' + f.filiereId">
+      <app-en-tete-carte [titre]="f.nom" [code]="f.code" [idTitre]="'titre-' + f.filiereId">
+        @if (f.soutenances.length > 0) {
+          <span class="meta">{{ bilan(f) }}</span>
+        }
+      </app-en-tete-carte>
+
+      @if (!f.publie) {
+        <app-etat-vide compact>
+          Le planning des soutenances de {{ f.code }} n'est pas publié : il n'y a pas encore de
+          résultats.
+          @if (!f.grille) {
+            La filière n'a pas non plus de grille d'évaluation.
+          }
+        </app-etat-vide>
+      } @else if (!f.grille) {
+        <app-etat-vide compact>
+          La filière {{ f.code }} n'a pas de grille d'évaluation : le jury ne peut pas noter.
+        </app-etat-vide>
+      } @else {
+        <ul class="soutenances" [attr.aria-label]="'Soutenances de ' + f.code">
+          @for (s of f.soutenances; track s.id) {
+            <li>
+              <div class="resume">
+                <div class="projet">
+                  <h3>{{ s.projet }}</h3>
+                  <p>{{ s.etudiants.join(' et ') }}</p>
+                  <p class="meta">
+                    {{ s.date | date: 'EEEE d MMMM y' }}, {{ hhmm(s.heureDebut) }} –
+                    {{ hhmm(s.heureFin) }}, {{ s.salle }}
+                  </p>
+                </div>
+                @if (s.noteFinale !== null) {
+                  <p class="etat finale">
+                    <mat-icon aria-hidden="true">check_circle</mat-icon>
+                    <span
+                      >Note finale : <strong>{{ s.noteFinale | number: '1.2-2' }}</strong> /
+                      20</span
+                    >
+                  </p>
+                } @else if (!s.commencee) {
+                  <p class="etat">
+                    <mat-icon aria-hidden="true">event</mat-icon> Pas encore commencée
+                  </p>
+                } @else {
+                  <p class="etat">
+                    <mat-icon aria-hidden="true">hourglass_empty</mat-icon>
+                    {{ s.notesSaisies }} {{ s.notesSaisies > 1 ? 'notes' : 'note' }} sur
+                    {{ s.notesAttendues }}
+                  </p>
+                }
+              </div>
+
+              @if (s.noteFinale === null && s.commencee) {
+                <div class="attente">
+                  <p>Notes attendues de :</p>
+                  <ul>
+                    @for (j of attendus(s, f); track j.role) {
+                      <li>
+                        {{ j.nom }} ({{ roles[j.role] }}) : {{ j.notesSaisies }} sur
+                        {{ f.criteres.length }}
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (s.vousSiegez) {
+                <p class="info">
+                  <mat-icon aria-hidden="true">lock</mat-icon>
+                  <span
+                    >Vous faites partie de ce jury : vous voyez seulement vos propres notes. Celles
+                    des autres membres restent masquées tant que les notes peuvent changer.</span
+                  >
+                </p>
+              }
+
+              @if (detail(s); as jures) {
+                @if (jures.length > 0 && s.commencee) {
+                  <details>
+                    <summary>
+                      {{ s.vousSiegez ? 'Vos notes' : 'Détail par juré' }}
+                      <span class="invisible">pour {{ s.projet }}</span>
+                    </summary>
+                    <table class="notes">
+                      <thead>
+                        <tr>
+                          <th scope="col">Critère</th>
+                          @for (j of jures; track j.role) {
+                            <th scope="col">
+                              {{ roles[j.role] }} <span class="nom">{{ j.nom }}</span>
+                            </th>
+                          }
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (c of f.criteres; track c.id; let i = $index) {
+                          <tr>
+                            <th scope="row">
+                              {{ c.libelle }} <span class="meta">({{ c.ponderation }} %)</span>
+                            </th>
+                            @for (j of jures; track j.role) {
+                              <td>{{ (j.notes?.[i] | number: '1.0-2') ?? 'Pas notée' }}</td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                      <tfoot>
+                        <tr>
+                          <th scope="row">Moyenne, sans arrondi</th>
+                          @for (j of jures; track j.role) {
+                            <td>{{ (j.moyenne | number: '1.0-4') ?? 'Incomplète' }}</td>
+                          }
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </details>
+                }
+              }
+            </li>
+          }
+        </ul>
+        @if (f.soutenances.length === 0) {
+          <app-etat-vide compact>Aucune soutenance dans le planning de {{ f.code }}.</app-etat-vide>
+        }
+        @if (f.nonPlacees > 0) {
+          <p class="meta reste">
+            Projets sans soutenance dans ce planning, donc sans résultat : {{ f.nonPlacees }}.
+          </p>
+        }
+      }
+    </section>
+  } @empty {
+    <app-etat-vide>Aucune filière active.</app-etat-vide>
+  }
+}
