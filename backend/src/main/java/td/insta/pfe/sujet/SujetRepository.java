@@ -56,6 +56,9 @@ public interface SujetRepository extends JpaRepository<Sujet, Long> {
     @Query("select lower(s.titre) from Sujet s where s.annee.id = :anneeId and s.auteur.id = :auteurId")
     List<String> titresDe(@Param("anneeId") Long anneeId, @Param("auteurId") Long auteurId);
 
+    /** US-54 : les sujets d'une année dans cet état. */
+    List<Sujet> findByAnneeIdAndStatutOrderByTitreAscIdAsc(Long anneeId, StatutSujet statut);
+
     /** Domaines déjà employés, pour l'aide à la saisie. */
     @Query("select distinct s.domaine from Sujet s order by s.domaine")
     List<String> domaines();

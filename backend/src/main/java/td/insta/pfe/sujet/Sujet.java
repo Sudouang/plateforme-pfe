@@ -25,6 +25,7 @@ import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -33,6 +34,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * filière qui le valide ou le refuse (US-16, BF-03).
  */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "sujet")
 public class Sujet {
 

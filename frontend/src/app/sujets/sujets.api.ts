@@ -4,8 +4,7 @@ import { catchError, from, map, Observable, switchMap, throwError } from 'rxjs';
 import { ErreurLigne } from '../admin/comptes/comptes.api';
 import { EtatEtiquette } from '../commun/etiquette';
 
-export type StatutSujet =
-  'BROUILLON' | 'SOUMIS' | 'VALIDE' | 'REFUSE' | 'AFFECTE' | 'NON_RETENU' | 'ARCHIVE';
+export type StatutSujet = 'BROUILLON' | 'SOUMIS' | 'VALIDE' | 'REFUSE' | 'AFFECTE' | 'NON_RETENU';
 
 export interface FiliereCourte {
   id: number;
@@ -218,7 +217,6 @@ export const STATUTS: Record<StatutSujet, { libelle: string; etat: EtatEtiquette
   REFUSE: { libelle: 'Refusé', etat: 'danger' },
   AFFECTE: { libelle: 'Affecté', etat: 'succes' },
   NON_RETENU: { libelle: 'Non retenu', etat: 'neutre' },
-  ARCHIVE: { libelle: 'Archivé', etat: 'neutre' },
 };
 
 /** Appels de l'API des sujets (US-14 à US-18). */

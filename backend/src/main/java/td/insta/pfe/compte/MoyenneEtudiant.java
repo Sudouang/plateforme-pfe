@@ -13,6 +13,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
@@ -20,6 +21,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * filière. Elle classe les groupes à l'affectation des sujets.
  */
 @Entity
+@LieeAAnnee("anneeId")
 @Table(name = "moyenne_etudiant")
 public class MoyenneEtudiant {
 

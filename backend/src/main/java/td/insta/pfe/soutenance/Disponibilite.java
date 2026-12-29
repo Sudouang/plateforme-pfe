@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
@@ -22,6 +23,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * même saisie vaut pour des créneaux de 45 min d'une filière et de 60 min d'une autre.
  */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "disponibilite")
 public class Disponibilite {
 

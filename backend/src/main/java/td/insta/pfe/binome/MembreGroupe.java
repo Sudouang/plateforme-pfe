@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
@@ -19,6 +20,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * qu'un étudiant n'a qu'un seul groupe par année.
  */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "membre_groupe")
 public class MembreGroupe {
 

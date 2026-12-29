@@ -11,9 +11,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.HorsAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 @Entity
+@HorsAnnee
 @Table(name = "filiere")
 public class Filiere {
 

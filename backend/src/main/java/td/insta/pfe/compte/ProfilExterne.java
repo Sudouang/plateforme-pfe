@@ -8,10 +8,12 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.HorsAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Informations d'un encadrant externe (US-19) : son entreprise et, s'il y a lieu, sa fonction. */
 @Entity
+@HorsAnnee
 @Table(name = "profil_externe")
 public class ProfilExterne {
 

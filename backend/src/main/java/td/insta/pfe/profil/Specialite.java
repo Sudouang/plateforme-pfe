@@ -9,10 +9,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.HorsAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Spécialité d'un enseignant ou d'un responsable de filière, saisie par lui-même (US-74, H-19). */
 @Entity
+@HorsAnnee
 @Table(name = "specialite_enseignant")
 public class Specialite {
 

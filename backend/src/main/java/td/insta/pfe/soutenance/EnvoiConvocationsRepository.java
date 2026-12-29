@@ -20,4 +20,6 @@ public interface EnvoiConvocationsRepository extends JpaRepository<EnvoiConvocat
             NatureEnvoi nature);
 
     List<EnvoiConvocations> findByFiliereIdAndAnneeId(Long filiereId, Long anneeId);
+
+    List<EnvoiConvocations> findByAnneeId(Long anneeId);
 }

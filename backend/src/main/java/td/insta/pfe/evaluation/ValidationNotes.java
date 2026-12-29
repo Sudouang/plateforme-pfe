@@ -12,6 +12,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.soutenance.Soutenance;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -21,6 +22,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * validation crée une autre ligne. Une fois publiée, elle ne s'annule plus.
  */
 @Entity
+@LieeAAnnee("soutenance")
 @Table(name = "validation_notes")
 public class ValidationNotes {
 

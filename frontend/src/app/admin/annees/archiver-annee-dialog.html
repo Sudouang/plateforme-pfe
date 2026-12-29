@@ -1,0 +1,75 @@
+<h2 mat-dialog-title>Archiver l'année {{ annee.libelle }}</h2>
+<!-- Le contenu peut défiler sans rien contenir de focalisable : tabindex le rend lisible au clavier. -->
+<mat-dialog-content class="champs" tabindex="0" role="region" aria-label="Contrôle de l'année">
+  @if (erreur(); as message) {
+    <p class="erreur" role="alert">{{ message }}</p>
+  }
+  @if (controle(); as c) {
+    @if (possible()) {
+      <p class="attention">
+        <mat-icon aria-hidden="true">warning</mat-icon>
+        <span>
+          <strong>L'archivage est définitif.</strong> Plus rien ne pourra être ajouté, modifié ou
+          supprimé dans {{ annee.libelle }}, et l'année ne pourra plus redevenir active.
+        </span>
+      </p>
+      @if (c.avertissements.length > 0) {
+        <h3>Restera en l'état</h3>
+        <app-constats [constats]="c.avertissements" />
+      } @else {
+        <p class="note">Rien ne reste à finir dans cette année.</p>
+      }
+      <form id="archivage" (submit)="archiver($event, c)">
+        <mat-form-field appearance="outline">
+          <mat-label>Recopiez {{ annee.libelle }}</mat-label>
+          <input
+            matInput
+            name="libelle"
+            autocomplete="off"
+            maxlength="9"
+            [value]="saisie()"
+            (input)="saisir($event)"
+          />
+        </mat-form-field>
+      </form>
+    } @else {
+      <p class="attention">
+        <mat-icon aria-hidden="true">lock</mat-icon>
+        <span>Cette année ne peut pas encore être archivée.</span>
+      </p>
+      @if (c.conditions.length > 0) {
+        <ul class="conditions">
+          @for (condition of c.conditions; track condition) {
+            <li>{{ condition }}</li>
+          }
+        </ul>
+      }
+      @if (c.blocages.length > 0) {
+        <h3>À régler d'abord</h3>
+        <app-constats [constats]="c.blocages" />
+      }
+      @if (c.avertissements.length > 0) {
+        <h3>À vérifier aussi</h3>
+        <app-constats [constats]="c.avertissements" />
+      }
+    }
+  } @else if (!erreur()) {
+    <app-chargement />
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button type="button" class="renoncer" mat-dialog-close>
+    {{ possible() ? 'Annuler' : 'Fermer' }}
+  </button>
+  @if (possible()) {
+    <button
+      mat-flat-button
+      type="submit"
+      form="archivage"
+      class="confirmer danger"
+      [disabled]="!recopie() || enCours()"
+    >
+      Archiver définitivement
+    </button>
+  }
+</mat-dialog-actions>

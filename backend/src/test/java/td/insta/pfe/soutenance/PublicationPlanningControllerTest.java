@@ -48,6 +48,7 @@ import td.insta.pfe.annee.AnneeDtos.DemandeAnnee;
 import td.insta.pfe.annee.AnneeService;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.annee.AnneesArchivees;
 import td.insta.pfe.binome.GroupeRepository;
 import td.insta.pfe.binome.GroupesEssai;
 import td.insta.pfe.commun.Fuseau;
@@ -195,6 +196,17 @@ class PublicationPlanningControllerTest {
         em.flush();
         em.clear();
         return ((Number) JsonPath.read(json, "$.planning.id")).longValue();
+    }
+
+    @Test
+    void lePlanningDUneAnneeArchiveeNeSePubliePlus() throws Exception {
+        long planning = scenario();
+        long supervision = projet("Supervision réseau");
+        long version = version(planning);
+        AnneesArchivees.archiver(em, jdbc, annee, admin);
+
+        publier(responsable, planning, version, supervision).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString(AnneesArchivees.REFUS)));
     }
 
     @Test

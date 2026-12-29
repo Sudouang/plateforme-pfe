@@ -7,6 +7,8 @@ export interface Annee {
   dateDebut: string;
   dateFin: string;
   active: boolean;
+  /** US-54 : date de l’archivage ; une année archivée ne change plus. */
+  archiveeLe?: string | null;
 }
 
 /**

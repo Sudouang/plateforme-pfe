@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -147,6 +148,47 @@ class ResultatsControllerTest {
                 projet("Capteurs", idriss, compte("Ahmat", "Hawa", Role.ETUDIANT)),
                 Map.of(RoleJury.PRESIDENT, brahim, RoleJury.RAPPORTEUR, mariam, RoleJury.ENCADRANT, idriss));
         heure(LocalTime.of(8, 30));
+    }
+
+    /** US-54 : avant d'archiver, les notes manquantes ou non validées se signalent ; validées sans être publiées, elles bloquent. */
+    @Test
+    void leControleDeLAnneeSuitLEtatDesNotesSansEnDonnerAucune() throws Exception {
+        controle().andExpect(jsonPath("$.blocages", hasSize(0)))
+                .andExpect(jsonPath("$.avertissements[*].titre", contains("2 soutenances ont des notes manquantes")));
+
+        toutNoter(annuaire);
+        controle().andExpect(jsonPath("$.avertissements[*].titre", contains("1 soutenance a des notes non validées",
+                "1 soutenance a des notes manquantes")))
+                .andExpect(jsonPath("$.avertissements[0].elements", contains("« Annuaire », RT")));
+
+        valider(brahim, annuaire, 0).andExpect(status().isOk());
+        String corps = controle()
+                .andExpect(jsonPath("$.blocages[*].titre", contains("1 résultat validé n'est pas publié")))
+                .andExpect(jsonPath("$.blocages[0].conseil").value(
+                        "Le responsable de la filière doit publier tant que l'année est active."))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(corps).doesNotContain("13.69", "13,69");
+
+        jdbc.update("update annee_universitaire set active = null where id = ?", annee.getId());
+        controle().andExpect(jsonPath("$.blocages[0].conseil").value(startsWith("Rendez " + annee.getLibelle()
+                + " active, demandez au responsable de publier les résultats")));
+
+        jdbc.update("update validation_notes set publiee_le = current_timestamp, publiee_par_id = ?", brahim.getId());
+        controle().andExpect(jsonPath("$.blocages", hasSize(0)));
+
+        // Sans grille d'évaluation, aucune note n'a pu être donnée : elles manquent toutes.
+        jdbc.update("delete from note");
+        jdbc.update("delete from critere");
+        jdbc.update("delete from grille_evaluation");
+        jdbc.update("delete from validation_notes");
+        controle().andExpect(jsonPath("$.avertissements[*].titre", contains("2 soutenances ont des notes manquantes")));
+    }
+
+    private ResultActions controle() throws Exception {
+        em.flush();
+        em.clear();
+        return mockMvc.perform(get("/api/admin/annees/" + annee.getId() + "/controle").with(en(admin)))
+                .andExpect(status().isOk());
     }
 
     @Test

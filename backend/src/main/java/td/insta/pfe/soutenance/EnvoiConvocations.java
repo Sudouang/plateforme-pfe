@@ -19,6 +19,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
@@ -31,6 +32,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * ni ses messages ne relisent le planning, qui a pu changer ou disparaître depuis.
  */
 @Entity
+@LieeAAnnee("anneeId")
 @Table(name = "envoi_convocations")
 public class EnvoiConvocations {
 

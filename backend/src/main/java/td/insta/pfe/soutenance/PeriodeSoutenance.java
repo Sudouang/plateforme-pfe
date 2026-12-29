@@ -18,6 +18,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -27,6 +28,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * filière et par année (hypothèse H-07).
  */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "periode_soutenance")
 public class PeriodeSoutenance {
 

@@ -15,6 +15,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.annee.GardeAnnee;
 import td.insta.pfe.commun.Formats;
 import td.insta.pfe.soutenance.PeriodeDtos.CreneauVue;
 import td.insta.pfe.soutenance.PeriodeDtos.DemandePeriode;
@@ -61,10 +62,12 @@ public class PeriodeService {
     private final UtilisateurRepository utilisateurs;
     private final PlanningRepository plannings;
     private final VerrouPublication verrou;
+    private final GardeAnnee garde;
 
     public PeriodeService(PeriodeSoutenanceRepository periodes, CreneauRepository creneaux,
             PerimetreFilieres perimetre, AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
-            PlanningRepository plannings, VerrouPublication verrou) {
+            PlanningRepository plannings, VerrouPublication verrou, GardeAnnee garde) {
+        this.garde = garde;
         this.verrou = verrou;
         this.periodes = periodes;
         this.creneaux = creneaux;
@@ -117,6 +120,7 @@ public class PeriodeService {
                 plannings.delete(planning);
                 plannings.flush();
             }
+            garde.exiger(annee.getId());
             creneaux.supprimerDeLaPeriode(periode.getId());
             periode.regler(reglages, auteur);
         }

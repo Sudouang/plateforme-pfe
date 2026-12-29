@@ -18,6 +18,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -27,6 +28,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * dans cette liste ; l'encadrant interne siège d'office, même s'il n'y figure pas.
  */
 @Entity
+@LieeAAnnee("annee")
 @Table(name = "liste_jures")
 public class ListeJures {
 

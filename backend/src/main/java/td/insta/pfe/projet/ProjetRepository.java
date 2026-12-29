@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import td.insta.pfe.structure.Filiere;
+
 public interface ProjetRepository extends JpaRepository<Projet, Long> {
 
     @EntityGraph(attributePaths = {"sujet", "encadrant"})
@@ -33,6 +35,11 @@ public interface ProjetRepository extends JpaRepository<Projet, Long> {
     @Query("select p.groupe.filiere.id, count(p) from Projet p where p.groupe.annee.id = :anneeId"
             + " group by p.groupe.filiere.id")
     List<Object[]> parFiliere(@Param("anneeId") Long anneeId);
+
+    /** Les filières qui ont au moins un projet dans cet état pendant l'année (US-54). */
+    @Query("select distinct f from Projet p join p.groupe g join g.filiere f"
+            + " where g.annee.id = :anneeId and p.etat = :etat order by f.code")
+    List<Filiere> filieres(@Param("anneeId") Long anneeId, @Param("etat") EtatProjet etat);
 
     /** Nombre de projets que suit chaque encadrant, toutes filières : [encadrantId, projets] (US-36). */
     @Query("select p.encadrant.id, count(p) from Projet p where p.groupe.annee.id = :anneeId"

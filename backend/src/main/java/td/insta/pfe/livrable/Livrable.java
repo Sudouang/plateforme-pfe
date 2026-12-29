@@ -14,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.jalon.Jalon;
 import td.insta.pfe.projet.Projet;
@@ -25,6 +26,7 @@ import td.insta.pfe.utilisateur.Utilisateur;
  * Le fichier lui-même est rangé dans le stockage S3 sous {@link #getCleStockage()}.
  */
 @Entity
+@LieeAAnnee("projet")
 @Table(name = "livrable")
 public class Livrable {
 

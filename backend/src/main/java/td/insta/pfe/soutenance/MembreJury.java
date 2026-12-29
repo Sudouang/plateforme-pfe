@@ -11,10 +11,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import td.insta.pfe.annee.LieeAAnnee;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Une personne du jury d'une soutenance et son rôle (diagramme de classes). */
 @Entity
+@LieeAAnnee("soutenance")
 @Table(name = "membre_jury")
 public class MembreJury {
 

@@ -13,11 +13,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import td.insta.pfe.annee.LieeAAnnee;
+
 /**
  * Créneau de soutenance généré pour la période d'une filière (US-39). Commun à toutes les salles
  * (hypothèse H-08) : la salle est choisie par le planning.
  */
 @Entity
+@LieeAAnnee("periode")
 @Table(name = "creneau")
 public class Creneau {
 

@@ -5,13 +5,19 @@ import java.time.LocalDate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+
+import td.insta.pfe.utilisateur.Utilisateur;
 
 /** Une année universitaire (US-13), par exemple 2025-2026. */
 @Entity
+@HorsAnnee
 @Table(name = "annee_universitaire")
 public class AnneeUniversitaire {
 
@@ -30,6 +36,14 @@ public class AnneeUniversitaire {
 
     /** TRUE pour l'année active, NULL sinon (voir la migration V6). */
     private Boolean active;
+
+    /** Date de l'archivage, définitif (US-54) ; null tant que l'année n'est pas archivée. */
+    @Column(name = "archivee_le")
+    private Instant archiveeLe;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "archivee_par_id")
+    private Utilisateur archiveePar;
 
     @Column(name = "date_creation", nullable = false, updatable = false)
     private Instant dateCreation = Instant.now();
@@ -71,6 +85,24 @@ public class AnneeUniversitaire {
 
     public boolean isActive() {
         return Boolean.TRUE.equals(active);
+    }
+
+    public boolean isArchivee() {
+        return archiveeLe != null;
+    }
+
+    public Instant getArchiveeLe() {
+        return archiveeLe;
+    }
+
+    public Utilisateur getArchiveePar() {
+        return archiveePar;
+    }
+
+    /** Réservé au service, qui contrôle d'abord ce qui reste à finir. */
+    void archiver(Utilisateur auteur, Instant date) {
+        this.archiveePar = auteur;
+        this.archiveeLe = date;
     }
 
     /** Réservé au service, qui désactive d'abord l'année précédente. */

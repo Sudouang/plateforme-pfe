@@ -6,9 +6,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.transaction.TransactionSystemException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
+import td.insta.pfe.annee.AnneeArchiveeException;
 
 /**
  * Erreurs communes de l'API, au format RFC 9457.
@@ -37,5 +40,22 @@ public class GestionnaireErreurs {
     ProblemDetail fichierTropGros(MaxUploadSizeExceededException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONTENT_TOO_LARGE,
                 "Le fichier est trop volumineux (2 Mo au maximum).");
+    }
+
+    /**
+     * Écriture sur une année archivée (US-54). Selon le moment où Hibernate écrit, le refus arrive tel
+     * quel ou comme cause d'une exception de transaction : les deux donnent le même message.
+     */
+    @ExceptionHandler(AnneeArchiveeException.class)
+    ProblemDetail anneeArchivee(AnneeArchiveeException e) {
+        return e.getBody();
+    }
+
+    @ExceptionHandler(TransactionSystemException.class)
+    ProblemDetail validationImpossible(TransactionSystemException e) {
+        if (e.getMostSpecificCause() instanceof AnneeArchiveeException archivee) {
+            return archivee.getBody();
+        }
+        throw e;
     }
 }
