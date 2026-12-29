@@ -80,6 +80,26 @@
             <dt>Filière</dt>
             <dd>{{ s.filiereCode }} – {{ s.filiereNom }}</dd>
           </dl>
+          @if (s.aNoter) {
+            <p class="noter" data-noter>
+              @if (s.commencee) {
+                <a
+                  mat-flat-button
+                  [routerLink]="[s.aNoter, 'notes']"
+                  [attr.aria-label]="'Saisir mes notes : ' + s.projet"
+                  >Saisir mes notes</a
+                >
+              } @else {
+                <a
+                  mat-button
+                  [routerLink]="[s.aNoter, 'notes']"
+                  [attr.aria-label]="'Voir les critères de notation : ' + s.projet"
+                  >Voir les critères de notation</a
+                >
+                <span>Saisie des notes ouverte dès {{ hhmm(s.heureDebut!) }} ce jour-là.</span>
+              }
+            </p>
+          }
         </li>
       }
     </ul>

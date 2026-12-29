@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { capitale, MesSoutenances } from './mes-soutenances';
 import { MaSoutenance } from './mes-soutenances.api';
 
@@ -27,6 +28,8 @@ const soutenance = (surcharge: Partial<MaSoutenance> = {}): MaSoutenance => ({
     { role: 'encadrant', nom: 'Idriss Saleh' },
   ],
   role: null,
+  aNoter: null,
+  commencee: false,
   passee: false,
   ...surcharge,
 });
@@ -48,6 +51,7 @@ describe('MesSoutenances', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: LOCALE_ID, useValue: 'fr' },
       ],
     });
@@ -67,6 +71,26 @@ describe('MesSoutenances', () => {
   }
 
   afterEach(() => http.verify());
+
+  it('mène le membre du jury à ses notes, en disant quand la saisie s’ouvre', () => {
+    const page = ouvrir();
+    repondre([
+      soutenance({ projet: 'Un', role: 'président', aNoter: 7 }),
+      soutenance({ projet: 'Deux', role: 'président', aNoter: 8, commencee: true }),
+      soutenance({ projet: 'Trois' }),
+    ]);
+    const cartes = [...page.querySelectorAll('[data-soutenance]')];
+    expect(cartes[0].querySelector('[data-noter]')?.textContent).toContain(
+      'Saisie des notes ouverte dès 08:00 ce jour-là.',
+    );
+    expect(cartes[0].querySelector('a')?.getAttribute('aria-label')).toBe(
+      'Voir les critères de notation : Un',
+    );
+    const lien = cartes[1].querySelector('a')!;
+    expect(lien.textContent).toContain('Saisir mes notes');
+    expect(lien.getAttribute('href')).toBe('/8/notes');
+    expect(cartes[2].querySelector('a')).toBeNull();
+  });
 
   it('affiche la soutenance de l’étudiant avec la date, les heures, la salle et le jury', () => {
     const page = ouvrir();

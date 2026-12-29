@@ -26,6 +26,10 @@ export interface MaSoutenance {
   jury: MembreVue[];
   /** Rôle en minuscules (« rapporteur », « invité(e), encadrant du projet ») ; `null` pour un étudiant. */
   role: string | null;
+  /** La soutenance que cette personne note, comme membre du jury ; `null` pour les autres. */
+  aNoter: number | null;
+  /** L'heure de début est atteinte, d'après le serveur : la saisie des notes est ouverte. */
+  commencee: boolean;
   /** L'heure de fin est atteinte, d'après le serveur (heure de N'Djamena). */
   passee: boolean;
 }

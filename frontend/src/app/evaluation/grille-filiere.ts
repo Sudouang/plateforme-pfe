@@ -188,7 +188,7 @@ export class GrilleFiliereCarte implements OnInit {
     this.api.lire(g.filiereId).subscribe({
       next: (maj) => {
         this.afficher(maj);
-        this.focaliser('[data-ajouter]');
+        this.focaliser('[data-ajouter], [data-bloquee]');
       },
       error: (e: unknown) => this.signaler(e),
     });

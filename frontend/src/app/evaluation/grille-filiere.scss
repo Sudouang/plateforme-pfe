@@ -10,6 +10,32 @@
   color: var(--pfe-texte-secondaire);
 }
 
+.info {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 16px 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--pfe-info-fond);
+  color: var(--pfe-info);
+
+  p {
+    margin: 0;
+  }
+
+  mat-icon {
+    flex: none;
+  }
+}
+
+.fixe {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 .criteres {
   margin: 0;
   padding: 0;

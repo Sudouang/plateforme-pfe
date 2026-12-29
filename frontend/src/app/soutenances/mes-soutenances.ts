@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { Chargement } from '../commun/chargement';
 import { EtatVide } from '../commun/etat-vide';
@@ -28,7 +29,7 @@ export function capitale(texte: string): string {
  */
 @Component({
   selector: 'app-mes-soutenances',
-  imports: [DatePipe, MatButtonModule, MatIconModule, Chargement, EtatVide, Etiquette],
+  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, Chargement, EtatVide, Etiquette],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mes-soutenances.html',
   styleUrl: './mes-soutenances.scss',

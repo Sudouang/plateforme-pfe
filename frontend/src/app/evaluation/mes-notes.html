@@ -1,0 +1,119 @@
+<div class="entete">
+  <div>
+    <a mat-button class="retour" routerLink="/soutenances/mes-soutenances">
+      <mat-icon aria-hidden="true">arrow_back</mat-icon> Mes soutenances
+    </a>
+    <h1 tabindex="-1">Mes notes</h1>
+    <p>
+      Notez chaque critère de 0 à 20, au quart de point. Vos notes ne sont visibles que de vous et
+      restent modifiables.
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <div class="alerte" role="alert" tabindex="-1">
+    {{ message }}
+    @if (perimee()) {
+      <button mat-button type="button" (click)="recharger()">Recharger mes notes</button>
+    } @else if (!fiche()) {
+      <button mat-button type="button" (click)="charger()">Réessayer</button>
+    }
+  </div>
+}
+
+@if (chargement()) {
+  <app-chargement libelle="Chargement de vos notes…" />
+}
+
+@if (fiche(); as f) {
+  <section class="bloc" aria-labelledby="titre-projet">
+    <div class="soutenance">
+      <h2 id="titre-projet">{{ f.projet }}</h2>
+      <p>{{ f.etudiants.join(' et ') }} – filière {{ f.filiereCode }}</p>
+      <p>
+        {{ f.date | date: 'EEEE d MMMM y' }}, {{ hhmm(f.heureDebut) }} – {{ hhmm(f.heureFin) }},
+        {{ f.salle }}
+      </p>
+      <p>Votre rôle : {{ roles[f.role] }}</p>
+    </div>
+
+    @if (f.versionGrille === null) {
+      <app-etat-vide icone="fact_check">
+        La filière {{ f.filiereCode }} n'a pas encore de grille d'évaluation : la saisie n'est pas
+        possible. Contactez le responsable de la filière.
+      </app-etat-vide>
+    } @else if (!f.ouverte) {
+      <div class="info" data-fermee>
+        <mat-icon aria-hidden="true">lock</mat-icon>
+        <p>
+          La saisie s'ouvrira le {{ f.date | date: 'EEEE d MMMM y' }} à {{ hhmm(f.heureDebut) }},
+          heure de N'Djamena. Voici déjà les critères.
+        </p>
+        <button mat-button type="button" (click)="charger()">Actualiser</button>
+      </div>
+      <ul class="criteres" aria-label="Critères de notation">
+        @for (c of f.criteres; track c.id) {
+          <li>
+            <span class="libelle">{{ c.libelle }}</span>&ngsp;<span class="meta"
+              >{{ c.ponderation }} %</span
+            >
+          </li>
+        }
+      </ul>
+    } @else {
+      <form novalidate (submit)="$event.preventDefault(); enregistrer(f)">
+        <ul class="criteres" aria-label="Critères à noter">
+          @for (c of f.criteres; track c.id) {
+            <li>
+              <label class="libelle" [for]="'note-' + c.id">
+                {{ c.libelle }} <span class="meta">({{ c.ponderation }} % de la note)</span>
+              </label>
+              <span class="case">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  maxlength="5"
+                  [id]="'note-' + c.id"
+                  [value]="saisies()[c.id]"
+                  [attr.aria-invalid]="fausse(c)"
+                  [attr.aria-describedby]="'sur-' + c.id + ' etat-' + c.id"
+                  (input)="saisir(c, $any($event.target).value)"
+                  (blur)="quitter(c)"
+                />
+                <span [id]="'sur-' + c.id">/ 20</span>
+              </span>
+              <span class="etat" [id]="'etat-' + c.id">
+                @if (fausse(c)) {
+                  <span class="fausse">
+                    <mat-icon aria-hidden="true">error</mat-icon>
+                    Entre 0 et 20, par quarts de point : 12 ou 12,25 par exemple.
+                  </span>
+                } @else if (c.modifieeLe) {
+                  Modifiée le {{ c.modifieeLe | date: "d MMMM y 'à' HH:mm" : '+0100' }}
+                } @else {
+                  Pas encore notée
+                }
+              </span>
+            </li>
+          }
+        </ul>
+        <div class="pied">
+          <p class="avancement" role="status">
+            <mat-icon aria-hidden="true">{{
+              complet() ? 'check_circle' : 'hourglass_empty'
+            }}</mat-icon>
+            {{ avancement() }}
+          </p>
+          <span class="espace"></span>
+          @if (changees().length > 0) {
+            <span class="meta">Modifications non enregistrées</span>
+            <button mat-button type="button" (click)="annuler(f)">Annuler</button>
+          }
+          <button mat-flat-button type="submit">Enregistrer</button>
+        </div>
+      </form>
+    }
+  </section>
+}

@@ -25,6 +25,8 @@ export interface GrilleFiliere {
   criteres: Critere[];
   modifieePar: string | null;
   modifieeLe: string | null;
+  /** Le jury a commencé à noter : la grille ne se modifie plus (US-50). */
+  bloquee: boolean;
 }
 
 export interface Grilles {

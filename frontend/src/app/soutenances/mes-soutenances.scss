@@ -110,6 +110,15 @@ dl {
   }
 }
 
+.noter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+  color: var(--pfe-texte-secondaire);
+}
+
 .jury {
   margin: 0;
   padding: 0;
