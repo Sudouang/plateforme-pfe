@@ -164,7 +164,6 @@ export class PageResultats implements OnInit {
     if (this.enPublication() !== null) {
       return;
     }
-    this.publication.set(null);
     this.dialogue
       .open<PublierResultatsDialog, DonneesPublierResultats, string>(PublierResultatsDialog, {
         data: { filiereId: f.filiereId, code: f.code },
@@ -182,6 +181,7 @@ export class PageResultats implements OnInit {
 
   private envoyerPublication(filiereId: number, liste: string): void {
     this.enPublication.set(filiereId);
+    this.publication.set(null);
     this.api.publier(filiereId, liste).subscribe({
       next: (p) => this.terminerPublication(filiereId, bilanPublication(p), false),
       error: (e: unknown) => this.terminerPublication(filiereId, messageErreurApi(e), true),

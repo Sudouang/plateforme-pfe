@@ -87,6 +87,8 @@ describe('PublierResultatsDialog', () => {
     );
     expect(racine().querySelector('.confirmer')).toBeNull();
     expect(texte('.renoncer')).toBe('Fermer');
+    // Sans bouton dans la liste, c'est le contenu qui reçoit le focus pour défiler au clavier.
+    expect(racine().querySelector('mat-dialog-content')!.getAttribute('tabindex')).toBe('0');
   });
 
   it('demande de valider d’abord quand rien n’est validé', () => {

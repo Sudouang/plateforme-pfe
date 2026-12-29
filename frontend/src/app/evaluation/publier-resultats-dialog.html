@@ -1,5 +1,6 @@
 <h2 mat-dialog-title>Publier les résultats – {{ data.code }}</h2>
-<mat-dialog-content class="champs">
+<!-- Le contenu peut défiler sans rien contenir de focalisable : tabindex le rend lisible au clavier. -->
+<mat-dialog-content class="champs" tabindex="0" role="region" aria-label="Résultats de la filière">
   @if (erreur(); as message) {
     <p class="erreur" role="alert">{{ message }}</p>
   } @else if (apercu(); as a) {
