@@ -95,6 +95,11 @@ public class Soutenance {
         return LocalDateTime.of(creneau.getDate(), creneau.getHeureDebut()).atZone(Fuseau.TCHAD).toInstant();
     }
 
+    /** L'heure de début est atteinte : le jury peut noter (US-50). */
+    public boolean estCommencee(Instant maintenant) {
+        return !maintenant.isBefore(debut());
+    }
+
     public Long getId() {
         return id;
     }

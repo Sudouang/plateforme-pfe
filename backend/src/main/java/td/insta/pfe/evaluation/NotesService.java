@@ -130,14 +130,10 @@ public class NotesService {
         if (!soutenance.getPlanning().estPublie()) {
             throw introuvable();
         }
-        if (!commencee(soutenance)) {
+        if (!soutenance.estCommencee(horloge.instant())) {
             LocalDateTime debut = LocalDateTime.ofInstant(soutenance.debut(), Fuseau.TCHAD);
             throw conflit("La saisie des notes s'ouvrira le " + DEBUT.format(debut) + " (heure de N'Djamena).");
         }
-    }
-
-    private boolean commencee(Soutenance soutenance) {
-        return !horloge.instant().isBefore(soutenance.debut());
     }
 
     /** 404 pour tous les autres cas : la réponse ne dit pas si la soutenance existe. */
@@ -159,8 +155,8 @@ public class NotesService {
                 .map(m -> nom(m.getEtudiant())).toList();
         return new FicheNotes(s.getId(), s.getPlanning().getFiliere().getCode(), s.getProjet().getSujet().getTitre(),
                 etudiants, s.getCreneau().getDate(), s.getCreneau().getHeureDebut(), s.getCreneau().getHeureFin(),
-                s.getSalle().getNom(), membre.getRole(), commencee(s), grille == null ? null : grille.getVersion(),
-                criteres);
+                s.getSalle().getNom(), membre.getRole(), s.estCommencee(horloge.instant()),
+                grille == null ? null : grille.getVersion(), criteres);
     }
 
     private static CritereNote vue(Critere c, Note n) {

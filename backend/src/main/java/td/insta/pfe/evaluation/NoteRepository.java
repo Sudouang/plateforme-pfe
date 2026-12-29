@@ -15,6 +15,10 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
 
     List<Note> findByMembreId(Long membreId);
 
+    /** US-51 : toutes les notes données dans ces plannings, en une requête. */
+    @Query("select n from Note n where n.membre.soutenance.planning.id in :planningIds")
+    List<Note> desPlannings(@Param("planningIds") Collection<Long> planningIds);
+
     /** Parmi ces grilles, celles dont au moins un critère est déjà noté : elles ne se modifient plus. */
     @Query("select distinct n.critere.grille.id from Note n where n.critere.grille.id in :grilleIds")
     Set<Long> grillesNotees(@Param("grilleIds") Collection<Long> grilleIds);

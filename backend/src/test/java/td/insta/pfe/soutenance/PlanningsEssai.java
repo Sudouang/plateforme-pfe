@@ -49,4 +49,17 @@ public final class PlanningsEssai {
         em.flush();
         return soutenance.getId();
     }
+
+    /** Une soutenance de plus dans le planning publié de celle-ci, au même créneau, dans une autre salle. */
+    public static Long ajouter(EntityManager em, Long soutenanceId, Projet projet, Map<RoleJury, Utilisateur> jury) {
+        Soutenance voisine = em.find(Soutenance.class, soutenanceId);
+        Salle salle = new Salle("Salle d'essai " + projet.getId(), 20, null);
+        em.persist(salle);
+        Soutenance s = new Soutenance(voisine.getPlanning(), projet, voisine.getCreneau(), salle);
+        jury.forEach((role, personne) -> s.ajouterMembre(personne, role));
+        s.planifier();
+        em.persist(s);
+        em.flush();
+        return s.getId();
+    }
 }
