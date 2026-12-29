@@ -1,6 +1,7 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Component } from '@angular/core';
+import { Component, Provider } from '@angular/core';
 import {
   ComponentFixture,
   DeferBlockBehavior,
@@ -8,6 +9,7 @@ import {
   TestBed,
 } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { App } from './app';
 import { FETCH } from './commun/fetch';
 import { AuthService, Role, Session } from './core/auth/auth.service';
@@ -26,7 +28,10 @@ describe('App', () => {
   const flux = vi.fn();
   let fixture: ComponentFixture<App>;
 
-  async function creer(deferBlockBehavior = DeferBlockBehavior.Playthrough): Promise<HTMLElement> {
+  async function creer(
+    deferBlockBehavior = DeferBlockBehavior.Playthrough,
+    autres: Provider[] = [],
+  ): Promise<HTMLElement> {
     flux.mockReset().mockImplementation(() => new Promise<Response>(() => undefined));
     TestBed.configureTestingModule({
       deferBlockBehavior,
@@ -35,6 +40,7 @@ describe('App', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: FETCH, useValue: flux },
+        ...autres,
       ],
     });
     fixture = TestBed.createComponent(App);
@@ -83,6 +89,23 @@ describe('App', () => {
     expect(element.querySelector('app-barre-laterale')!.classList).toContain('reduite');
     element.querySelector<HTMLButtonElement>('.reduire')!.click();
     expect(localStorage.getItem(CLE_MENU_REDUIT)).toBe('non');
+  });
+
+  it('ouvre le menu en tiroir sur petit écran, et le referme dès qu’une page est choisie', async () => {
+    connecter('ETUDIANT');
+    const etroit = { observe: () => of({ matches: true, breakpoints: {} }) };
+    const element = await creer(DeferBlockBehavior.Playthrough, [
+      { provide: BreakpointObserver, useValue: etroit },
+    ]);
+    const ouvert = () =>
+      element.querySelector('mat-sidenav')!.classList.contains('mat-drawer-opened');
+    expect(ouvert()).toBe(false);
+    element.querySelector<HTMLButtonElement>('[aria-label="Ouvrir le menu"]')!.click();
+    await stabiliser();
+    expect(ouvert()).toBe(true);
+    element.querySelector<HTMLAnchorElement>('a.entree')!.click();
+    await stabiliser();
+    expect(ouvert()).toBe(false);
   });
 
   it('réserve la place du menu, à la largeur choisie, sans aucune entrée en attendant', async () => {
