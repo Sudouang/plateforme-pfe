@@ -285,8 +285,9 @@ class PublicationResultatsControllerTest {
         poster(abdel, "/api/soutenances/" + annuaire + "/validation", "{}").andExpect(status().isForbidden());
         for (String permise : List.of("/api/soutenances/mes-soutenances", "/api/notifications",
                 "/api/tableau-de-bord/etudiant")) {
+            // Sans les heures : « 14:40:14.252303 » contient « 14.25 » par hasard.
             assertThat(envoyer(abdel, get(permise)).andExpect(status().isOk()).andReturn().getResponse()
-                    .getContentAsString()).doesNotContain("13.75", "13,75", "14.25", "13.25", "noteFinale");
+                    .getContentAsString().replaceAll("T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?", "")).doesNotContain("13.75", "13,75", "14.25", "13.25", "noteFinale");
         }
     }
 
