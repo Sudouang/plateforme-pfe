@@ -68,6 +68,8 @@ th,
 td {
   padding: 8px;
   border-top: 1px solid var(--pfe-neutre-fond);
+  // La carte autorise la coupure partout : sans ceci, « Poids » se coupe en deux à 360 px.
+  overflow-wrap: normal;
   text-align: right;
   vertical-align: top;
 }
