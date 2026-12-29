@@ -87,6 +87,7 @@ Les tests sont surtout des tests d'intégration `@SpringBootTest` + `MockMvc`, q
 - Composants autonomes (standalone), signaux, `inject()` ; chaque écran est chargé à la demande dans `app.routes.ts` et protégé par `connecteGuard`, `nonConnecteGuard` ou `roleGuard(...rôles)` de `core/auth/guards.ts`. Les rôles des routes doivent rester cohérents avec `SecurityConfig`.
 - Les dossiers de fonctionnalités reflètent ceux du backend. Chacun a un service `*.api.ts` injectable qui encapsule les appels `HttpClient` vers `/api/...` et déclare les interfaces TypeScript des DTO.
 - `core/auth/AuthService` garde la session (JWT + utilisateur) dans `sessionStorage` ; `jeton.interceptor.ts` ajoute l'en-tête `Authorization`. `core/annee/AnneeActive` fournit l'année active.
+- Le menu et la barre du haut (`navigation/coquille`) sont chargés à part, par `@defer` dans `app.html` : la page de connexion n'en a pas besoin. `navigation/cadre` réserve leur place, et `navigation/echec-chargement` propose « Réessayer ». Ne pas les importer ailleurs, sinon ils reviennent dans le premier chargement (alerte à 400 kB, erreur à 500 kB dans `angular.json`).
 - La locale est `fr` (dates, nombres).
 - Les specs utilisent `TestBed` avec `provideHttpClientTesting()` et `HttpTestingController`.
 

@@ -1,14 +1,9 @@
-import { effect, inject, Injectable, InjectionToken, signal, untracked } from '@angular/core';
+import { effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, of, tap } from 'rxjs';
+import { FETCH } from '../commun/fetch';
 import { AuthService } from '../core/auth/auth.service';
 import { Compteur, Notification, NotificationsApi, Nouvelle } from './notifications.api';
-
-/** fetch du navigateur, remplacé dans les tests. */
-export const FETCH = new InjectionToken<typeof fetch>('fetch', {
-  providedIn: 'root',
-  factory: () => globalThis.fetch.bind(globalThis),
-});
 
 /** Délai avant de rouvrir un flux coupé (réseau, redémarrage du serveur, fin des 30 minutes). */
 export const DELAI_RECONNEXION_MS = 5000;

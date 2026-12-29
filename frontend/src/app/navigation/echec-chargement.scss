@@ -1,0 +1,25 @@
+p {
+  max-width: 640px;
+  margin: 0 0 var(--pfe-espace-4);
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--pfe-danger-fond);
+  color: var(--pfe-danger);
+}
+
+button {
+  min-height: 40px;
+  padding: 0 var(--pfe-espace-6);
+  border: 0;
+  border-radius: var(--pfe-rayon-pilule);
+  background: var(--pfe-accent);
+  color: var(--pfe-texte-inverse);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--pfe-texte);
+    outline-offset: 2px;
+  }
+}
