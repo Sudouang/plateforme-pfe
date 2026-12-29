@@ -104,12 +104,12 @@ summary {
   border-collapse: collapse;
   font-size: 14px;
 
-  // À 360 px de large, les en-têtes passent à la ligne au lieu de faire défiler la page.
+  // À 360 px de large, le tableau tient sans défilement : les critères et les noms passent à la ligne,
+  // jamais les rôles ni les nombres.
   th,
   td {
     padding: 8px;
     border-top: 1px solid var(--pfe-neutre-fond);
-    overflow-wrap: anywhere;
     text-align: right;
     vertical-align: top;
   }
@@ -120,16 +120,31 @@ summary {
 
   tr > :first-child {
     padding-left: 0;
+    overflow-wrap: anywhere;
     text-align: left;
   }
 
   tfoot {
     font-weight: 500;
   }
+
+  @media (max-width: 599px) {
+    font-size: 12px;
+
+    th,
+    td {
+      padding: 8px 3px;
+    }
+
+    .nom {
+      font-size: 12px;
+    }
+  }
 }
 
 .nom {
   display: block;
+  overflow-wrap: anywhere;
   font-size: 13px;
   font-weight: 400;
   color: var(--pfe-texte-secondaire);
