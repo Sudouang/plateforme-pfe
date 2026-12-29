@@ -76,6 +76,7 @@ const sujet: Sujet = {
   modifiable: true,
   soumettable: true,
   decidable: false,
+  raisonVerrou: null,
 };
 
 /** Le même sujet, soumis, vu par le responsable de la filière GL (US-16). */
@@ -87,6 +88,8 @@ const soumis: Sujet = {
   soumettable: false,
   decidable: true,
 };
+
+const RAISON = "L'année 2025-2026 n'est pas active : ses sujets ne se modifient pas.";
 
 /** Ouvre une session dans le navigateur avant que le service d'authentification la lise. */
 function connecter(id: number, role: 'ENSEIGNANT' | 'RESPONSABLE') {
@@ -406,6 +409,12 @@ describe('ProposerSujet en modification', () => {
     );
     expect(el.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
   });
+
+  it("dit que l'année du sujet n'est pas active (US-54)", async () => {
+    const { el } = await creer({ ...sujet, modifiable: false, raisonVerrou: RAISON });
+    expect(el.querySelector('[role=status]')!.textContent).toContain(RAISON);
+    expect(el.textContent).not.toContain('il a été soumis ou validé');
+  });
 });
 
 describe('FicheSujet', () => {
@@ -463,6 +472,18 @@ describe('FicheSujet', () => {
     const el = await creer(sujet);
     expect(el.querySelector('a[href="/sujets/7/modifier"]')).not.toBeNull();
     expect(el.textContent).toContain('Retirer');
+  });
+
+  it("remplace les boutons par une explication hors de l'année active (US-54)", async () => {
+    const ferme = { modifiable: false, soumettable: false, decidable: false, raisonVerrou: RAISON };
+    for (const s of [sujet, soumis]) {
+      const el = await creer({ ...s, ...ferme });
+      expect(el.querySelector('.verrou')!.textContent).toContain(RAISON);
+      expect(el.querySelector('.entete .actions')).toBeNull();
+      expect(el.querySelector('.decision')).toBeNull();
+      expect(el.querySelectorAll('button')).toHaveLength(0);
+      expect(el.querySelector('h1')!.textContent).toContain(s.titre);
+    }
   });
 
   it('ne propose aucune action sur un sujet validé, et dit qui l’a validé', async () => {

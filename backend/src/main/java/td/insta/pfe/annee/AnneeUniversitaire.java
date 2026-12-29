@@ -91,6 +91,14 @@ public class AnneeUniversitaire {
         return archiveeLe != null;
     }
 
+    /** Pourquoi les sujets et les plannings de cette année ne se modifient pas, ou {@code null} (US-54). */
+    public String raisonVerrou() {
+        if (isArchivee()) {
+            return AnneeArchiveeException.message(libelle);
+        }
+        return isActive() ? null : AnneeNonActiveException.message(libelle);
+    }
+
     public Instant getArchiveeLe() {
         return archiveeLe;
     }

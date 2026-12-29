@@ -213,6 +213,20 @@ class PlacementControllerTest {
         return ((Number) JsonPath.read(json, "$.planning.id")).longValue();
     }
 
+    /** US-54 : refusé hors de l'année active, accepté dès qu'elle le redevient. */
+    @Test
+    void unPlacementEstReserveALAnneeActive() throws Exception {
+        long planning = scenario();
+        long supervision = projet("Supervision réseau");
+        long version = version(planning);
+        Map<String, Long> jury = Map.of("PRESIDENT", kaltouma.getId(), "RAPPORTEUR", yaya.getId());
+        AnneesArchivees.rendreActive(em, jdbc, annee, false);
+        placer(responsable, planning, supervision, "09:30", "Salle A", jury, version).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString(AnneesArchivees.NON_ACTIVE)));
+        AnneesArchivees.rendreActive(em, jdbc, annee, true);
+        placer(responsable, planning, supervision, "09:30", "Salle A", jury, version).andExpect(status().isOk());
+    }
+
     @Test
     void unProjetDUneAnneeArchiveeNeSePlacePlus() throws Exception {
         long planning = scenario();

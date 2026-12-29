@@ -2,7 +2,7 @@
 <!-- Le contenu peut défiler sans rien contenir de focalisable : tabindex le rend lisible au clavier. -->
 <mat-dialog-content class="champs" tabindex="0" role="region" aria-label="Contrôle de l'année">
   @if (erreur(); as message) {
-    <p class="erreur" role="alert">{{ message }}</p>
+    <p #alerte class="erreur" role="alert" tabindex="-1">{{ message }}</p>
   }
   @if (controle(); as c) {
     @if (possible()) {

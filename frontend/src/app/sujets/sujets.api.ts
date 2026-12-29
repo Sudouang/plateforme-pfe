@@ -65,6 +65,8 @@ export interface Sujet extends SujetResume {
   soumettable: boolean;
   /** Sujet soumis, et la personne connectée est responsable d'une filière visée (US-16). */
   decidable: boolean;
+  /** Pourquoi rien ne se modifie : l'année du sujet n'est pas active ou est archivée (US-54). */
+  raisonVerrou: string | null;
 }
 
 /** Ligne de la liste « Sujets à valider » (US-16). */

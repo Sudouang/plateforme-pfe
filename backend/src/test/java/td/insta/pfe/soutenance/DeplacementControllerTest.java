@@ -203,6 +203,19 @@ class DeplacementControllerTest {
         return ((Number) JsonPath.read(json, "$.filieres[0].planning.id")).longValue();
     }
 
+    /** US-54 : refusé hors de l'année active, accepté dès qu'elle le redevient. */
+    @Test
+    void unDeplacementEstReserveALAnneeActive() throws Exception {
+        long planning = scenario();
+        long supervision = soutenance(planning, "Supervision réseau");
+        long version = version(planning);
+        AnneesArchivees.rendreActive(em, jdbc, annee, false);
+        deplacer(responsable, planning, supervision, "09:30:00", salleB, version).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString(AnneesArchivees.NON_ACTIVE)));
+        AnneesArchivees.rendreActive(em, jdbc, annee, true);
+        deplacer(responsable, planning, supervision, "09:30:00", salleB, version).andExpect(status().isOk());
+    }
+
     @Test
     void unPlanningDUneAnneeArchiveeNeSAjustePlus() throws Exception {
         long planning = scenario();

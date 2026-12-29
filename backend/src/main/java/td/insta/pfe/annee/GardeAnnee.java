@@ -55,7 +55,8 @@ import jakarta.persistence.metamodel.EntityType;
 public class GardeAnnee implements PreInsertEventListener, PreUpdateEventListener, PreDeleteEventListener,
         PreCollectionRecreateEventListener, PreCollectionUpdateEventListener, PreCollectionRemoveEventListener {
 
-    private static final String LIRE = "select a.id, a.libelle, a.archivee_le from annee_universitaire a where a.id = ";
+    private static final String LIRE = "select a.id, a.libelle, a.active, a.archivee_le"
+            + " from annee_universitaire a where a.id = ";
 
     /** Comment lire l'année : la propriété à suivre et la requête, dont le paramètre est la valeur suivie. */
     private record Chemin(String propriete, String requete) {
@@ -130,6 +131,25 @@ public class GardeAnnee implements PreInsertEventListener, PreUpdateEventListene
      */
     public void exiger(Long anneeId) {
         controler(entityManager.unwrap(SharedSessionContractImplementor.class), LIRE + "?" + verrou, anneeId, true);
+    }
+
+    /**
+     * Refuse si l'année n'est pas l'année active, et la garde active jusqu'à la fin de la transaction :
+     * un changement d'année active attend. À appeler par une action qui part d'un identifiant, et non
+     * de l'année active.
+     */
+    public void exigerActive(Long anneeId) {
+        exiger(anneeId);
+        entityManager.unwrap(SharedSessionContractImplementor.class).doWork(connexion -> {
+            try (PreparedStatement p = connexion.prepareStatement(LIRE + "?")) {
+                p.setObject(1, anneeId);
+                try (ResultSet r = p.executeQuery()) {
+                    if (r.next() && !r.getBoolean("active")) {
+                        throw new AnneeNonActiveException(r.getString("libelle"));
+                    }
+                }
+            }
+        });
     }
 
     @Override

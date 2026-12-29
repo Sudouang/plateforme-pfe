@@ -71,23 +71,29 @@ public final class SujetDtos {
 
     /**
      * Fiche d'un sujet. Les drapeaux disent ce que la personne qui consulte peut faire :
-     * modifier ou soumettre (son auteur), valider ou refuser (un responsable concerné).
+     * modifier ou soumettre (son auteur), valider ou refuser (un responsable concerné). Hors de l'année
+     * active, ils sont tous faux et {@code raisonVerrou} l'explique tant que le sujet n'est pas validé (US-54).
      */
     public record SujetVue(Long id, String titre, String description, String objectifs, String prerequis,
             String domaine, int nbEtudiants, List<String> technologies, List<FiliereCourte> filieres,
             StatutSujet statut, String motifRefus, String annee, PersonneCourte auteur, String entreprise,
             Instant dateCreation, Instant dateModification, Instant dateSoumission,
             PersonneCourte decideur, Instant dateDecision,
-            boolean modifiable, boolean soumettable, boolean decidable) {
+            boolean modifiable, boolean soumettable, boolean decidable, String raisonVerrou) {
         static SujetVue de(Sujet s, Droits d) {
+            boolean modifiable = d.auteur() && s.isModifiable();
+            boolean soumettable = d.auteur() && s.getStatut() == StatutSujet.BROUILLON;
+            boolean decidable = d.responsable() && s.getStatut() == StatutSujet.SOUMIS;
+            String verrou = s.getAnnee().raisonVerrou();
+            boolean ouverte = verrou == null;
+            boolean enCours = s.isModifiable() || s.getStatut() == StatutSujet.SOUMIS;
             return new SujetVue(s.getId(), s.getTitre(), s.getDescription(), s.getObjectifs(), s.getPrerequis(),
                     s.getDomaine(), s.getNbEtudiants(), s.getTechnologies(), filieresDe(s), s.getStatut(),
                     s.getMotifRefus(), s.getAnnee().getLibelle(), PersonneCourte.de(s.getAuteur()),
                     s.getEntreprise(), s.getDateCreation(), s.getDateModification(), s.getDateSoumission(),
                     PersonneCourte.de(s.getDecideur()), s.getDateDecision(),
-                    d.auteur() && s.isModifiable(),
-                    d.auteur() && s.getStatut() == StatutSujet.BROUILLON,
-                    d.responsable() && s.getStatut() == StatutSujet.SOUMIS);
+                    ouverte && modifiable, ouverte && soumettable, ouverte && decidable,
+                    enCours && (d.auteur() || d.responsable()) ? verrou : null);
         }
     }
 

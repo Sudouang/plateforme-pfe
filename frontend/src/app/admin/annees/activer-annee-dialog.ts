@@ -15,8 +15,8 @@ export interface DonneesActiverAnnee {
 }
 
 /**
- * « Changer d'année active » (US-13, US-54) : les résultats ne se publient que pour l'année active, le
- * dialogue nomme donc ce qui reste à finir dans l'année quittée. C'est un avertissement : le bouton
+ * « Changer d'année active » (US-13, US-54) : les sujets, les plannings et les notes ne changent que
+ * dans l'année active, le dialogue nomme donc ce qui reste à finir dans l'année quittée. C'est un avertissement : le bouton
  * reste disponible, même si la liste n'a pas pu être lue.
  */
 @Component({
@@ -31,6 +31,10 @@ export interface DonneesActiverAnnee {
           Rendre {{ data.nouvelle.libelle }} active ? {{ actuelle.libelle }} ne le sera plus : les
           nouveaux sujets, vœux et soutenances seront rattachés à {{ data.nouvelle.libelle }}.
         </p>
+        <p class="message">
+          Les sujets en attente, les plannings, les notes et les résultats de
+          {{ actuelle.libelle }} ne pourront plus changer, sauf si vous la rendez de nouveau active.
+        </p>
         @if (erreur(); as message) {
           <p class="erreur" role="alert">
             Ce qui reste à finir dans {{ actuelle.libelle }} n'a pas pu être vérifié : {{ message }}
@@ -39,10 +43,7 @@ export interface DonneesActiverAnnee {
           @if (r.length > 0) {
             <p class="attention">
               <mat-icon aria-hidden="true">warning</mat-icon>
-              <span>
-                Il reste des points à finir dans {{ actuelle.libelle }}. Les notes et les résultats
-                ne se saisissent et ne se publient que pour l'année active.
-              </span>
+              <span> Il reste des points à finir dans {{ actuelle.libelle }}. </span>
             </p>
             <h3>À finir dans {{ actuelle.libelle }}</h3>
             <app-constats [constats]="r" />

@@ -170,6 +170,30 @@ class ConvocationsControllerTest {
         lundi = debut.plusDays(7).with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));
     }
 
+    /** US-54 : refusé hors de l'année active, accepté dès qu'elle le redevient. */
+    @Test
+    void lEnvoiDesConvocationsEstReserveALAnneeActive() throws Exception {
+        long planning = scenario(true);
+        AnneesArchivees.rendreActive(em, jdbc, annee, false);
+        envoyer(responsable, planning).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString(AnneesArchivees.NON_ACTIVE)));
+        AnneesArchivees.rendreActive(em, jdbc, annee, true);
+        envoyer(responsable, planning).andExpect(status().isAccepted());
+    }
+
+    /** US-54 : la reprise termine un envoi commencé, elle reste possible tant que l'année n'est pas archivée. */
+    @Test
+    void laRepriseDesConvocationsResteOuverteHorsDeLAnneeActive() throws Exception {
+        long planning = scenario(true);
+        doThrow(new MailSendException("Délai dépassé")).when(serveur).send(any(SimpleMailMessage.class));
+        envoyer(responsable, planning).andExpect(status().isAccepted());
+        traiter(planning);
+        AnneesArchivees.rendreActive(em, jdbc, annee, false);
+
+        reprendre(responsable, planning).andExpect(status().is2xxSuccessful());
+        em.flush();
+    }
+
     @Test
     void lesConvocationsDUneAnneeArchiveeNePartentPlus() throws Exception {
         long planning = scenario(true);

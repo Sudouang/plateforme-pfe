@@ -181,6 +181,22 @@ class RetraitPublicationControllerTest {
         heure(premiere.minusSeconds(3600));
     }
 
+    /** US-54 : la reprise termine un envoi commencé, elle reste possible tant que l'année n'est pas archivée. */
+    @Test
+    void laRepriseDeLAvisResteOuverteHorsDeLAnneeActive() throws Exception {
+        long planning = scenario(true);
+        envoyerEtTraiter(planning);
+        Mockito.reset(serveur);
+        doThrow(new MailSendException("Délai dépassé")).when(serveur).send(any(SimpleMailMessage.class));
+        retirer(responsable, planning, MOTIF).andExpect(status().isOk());
+        traiter(planning, NatureEnvoi.RETRAIT);
+        long retrait = jdbc.queryForObject("select id from retrait_publication", Long.class);
+        AnneesArchivees.rendreActive(em, jdbc, annee, false);
+
+        reprendre(responsable, retrait).andExpect(status().is2xxSuccessful());
+        em.flush();
+    }
+
     @Test
     void lAvisDeRetraitDUneAnneeArchiveeNeSeReprendPlus() throws Exception {
         long planning = scenario(true);

@@ -63,6 +63,10 @@
     }
   }
 
+  @if (s.raisonVerrou; as raison) {
+    <p class="info attente verrou" role="status">{{ raison }}</p>
+  }
+
   @if (s.motifRefus) {
     <p class="alerte" role="status">
       @if (s.statut === 'SOUMIS') {

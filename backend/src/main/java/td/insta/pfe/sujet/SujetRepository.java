@@ -21,12 +21,14 @@ public interface SujetRepository extends JpaRepository<Sujet, Long> {
 
     /**
      * Sujets soumis qui visent au moins une filière dont l'utilisateur est le responsable
-     * (US-16), les plus anciennes soumissions d'abord.
+     * (US-16), les plus anciennes soumissions d'abord. Seulement l'année active : aucune décision
+     * n'est possible sur une autre (US-54).
      */
     @EntityGraph(attributePaths = {"auteur", "annee", "filieres"})
     @Query("""
             select distinct s from Sujet s join s.filieres f
-            where s.statut = td.insta.pfe.sujet.StatutSujet.SOUMIS and f.responsable.id = :responsableId
+            where s.statut = td.insta.pfe.sujet.StatutSujet.SOUMIS and s.annee.active = true
+              and f.responsable.id = :responsableId
             order by s.dateSoumission, s.id""")
     List<Sujet> aValider(@Param("responsableId") Long responsableId);
 

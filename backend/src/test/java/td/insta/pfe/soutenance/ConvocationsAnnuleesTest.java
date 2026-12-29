@@ -20,6 +20,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import jakarta.persistence.EntityManager;
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.AnneesArchivees;
 import td.insta.pfe.binome.Groupe;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.soutenance.ConvocationsDtos.DemandeConvocations;
@@ -76,6 +77,7 @@ class ConvocationsAnnuleesTest {
             s.valider(admin);
             Projet projet = persister(new Projet(persister(new Groupe(annee, f, etudiant)), persister(s)));
             PlanningsEssai.uneSoutenance(em, f, annee, projet, admin, true);
+            AnneesArchivees.rendreActive(em, jdbc, annee, true);
             long planning = jdbc.queryForObject("select id from planning where filiere_id = ?", Long.class, f.getId());
             service.envoyer(admin.getId(), planning, new DemandeConvocations(
                     jdbc.queryForObject("select version from planning where id = ?", Long.class, planning)));

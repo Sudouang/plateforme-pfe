@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.annee.GardeAnnee;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilExterne;
 import td.insta.pfe.compte.ProfilExterneRepository;
@@ -47,10 +48,11 @@ public class SujetService {
     private final ApplicationEventPublisher evenements;
     private final CatalogueService catalogue;
     private final ProfilExterneRepository profilsExternes;
+    private final GardeAnnee garde;
 
     public SujetService(SujetRepository sujets, FiliereRepository filieres, AnneeUniversitaireRepository annees,
             UtilisateurRepository utilisateurs, ApplicationEventPublisher evenements, CatalogueService catalogue,
-            ProfilExterneRepository profilsExternes) {
+            ProfilExterneRepository profilsExternes, GardeAnnee garde) {
         this.sujets = sujets;
         this.filieres = filieres;
         this.annees = annees;
@@ -58,6 +60,7 @@ public class SujetService {
         this.evenements = evenements;
         this.catalogue = catalogue;
         this.profilsExternes = profilsExternes;
+        this.garde = garde;
     }
 
     /** Décision prise sur un sujet : l'e-mail à l'auteur part après la validation de la transaction. */
@@ -116,6 +119,7 @@ public class SujetService {
                 default -> "Ce sujet a déjà été validé.";
             });
         }
+        garde.exigerActive(sujet.getAnnee().getId());
         sujet.getFilieres().stream().filter(f -> !f.isActif()).findFirst().ifPresent(f -> {
             throw conflit("La filière " + f.getCode() + " n'est plus active : retirez-la du sujet avant de le soumettre.");
         });
@@ -127,7 +131,7 @@ public class SujetService {
         return vue(sujet, auteurId);
     }
 
-    /** Sujets qui attendent la décision de ce responsable (US-16). */
+    /** Sujets de l'année active qui attendent la décision de ce responsable (US-16). */
     @Transactional(readOnly = true)
     public List<SujetAValider> aValider(Long responsableId) {
         return sujets.aValider(responsableId).stream().map(SujetAValider::de).toList();
@@ -155,6 +159,7 @@ public class SujetService {
         if (sujet.getStatut() != StatutSujet.SOUMIS) {
             throw conflit("Ce sujet n'attend plus de décision : il a déjà été traité ou retiré de la validation.");
         }
+        garde.exigerActive(sujet.getAnnee().getId());
         return sujet;
     }
 
@@ -180,6 +185,7 @@ public class SujetService {
         if (!sujet.isModifiable()) {
             throw conflit(raisonVerrou(sujet.getStatut()));
         }
+        garde.exigerActive(sujet.getAnnee().getId());
         return sujet;
     }
 
