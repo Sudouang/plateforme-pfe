@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import td.insta.pfe.annee.AnneeDtos.DemandeAnnee;
 import td.insta.pfe.annee.AnneeService;
+import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.compte.ProfilEnseignant;
 import td.insta.pfe.compte.ProfilEnseignantRepository;
 import td.insta.pfe.profil.Specialite;
@@ -28,6 +29,9 @@ import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.compte.ProfilExterne;
 import td.insta.pfe.compte.ProfilExterneRepository;
+import td.insta.pfe.evaluation.GrilleEvaluation;
+import td.insta.pfe.evaluation.GrilleEvaluationRepository;
+import td.insta.pfe.evaluation.LigneGrille;
 import td.insta.pfe.soutenance.Salle;
 import td.insta.pfe.soutenance.SalleRepository;
 import td.insta.pfe.structure.Departement;
@@ -42,7 +46,8 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
 /**
  * Données fictives pour le développement et les démonstrations (US-07, BNF-11) :
  * 3 départements, 6 filières, 15 enseignants (dont 6 responsables de filière),
- * 60 étudiants, 2 encadrants externes (US-19), 4 salles de soutenance (US-38) et l'année 2025-2026.
+ * 60 étudiants, 2 encadrants externes (US-19), 4 salles de soutenance (US-38), une grille
+ * d'évaluation (US-49) et l'année 2025-2026.
  *
  * <p>Ne s'exécute que si {@code DEMO_PASSWORD} est défini : tous les comptes fictifs
  * reçoivent ce mot de passe, pour pouvoir se connecter sous chaque rôle. Rien ne doit
@@ -114,6 +119,17 @@ public class DonneesFictives implements ApplicationRunner {
             "GE", List.of("Énergie solaire", "Électrotechnique", "Automatisme", "Électronique",
                     "Réseaux électriques"));
 
+    /**
+     * Grille d'évaluation inventée (US-49), pour une seule filière : les autres montrent l'écran d'une
+     * filière sans grille. Chaque libellé porte « (fictif) » : l'INSTA n'a pas fourni de grille (H-31).
+     */
+    private static final String FILIERE_AVEC_GRILLE = "GL";
+    private static final List<LigneGrille> GRILLE_FICTIVE = List.of(
+            new LigneGrille(null, "Qualité du rapport (fictif)", 30),
+            new LigneGrille(null, "Travail réalisé (fictif)", 40),
+            new LigneGrille(null, "Présentation orale (fictif)", 20),
+            new LigneGrille(null, "Réponses aux questions (fictif)", 10));
+
     private static final List<String> GRADES = List.of(
             "Professeur", "Maître de conférences", "Maître-assistant", "Maître-assistant", "Assistant");
 
@@ -126,6 +142,8 @@ public class DonneesFictives implements ApplicationRunner {
     private final SalleRepository salles;
     private final SpecialiteRepository specialites;
     private final AnneeService annees;
+    private final AnneeUniversitaireRepository anneesUniversitaires;
+    private final GrilleEvaluationRepository grilles;
     private final PasswordEncoder encodeur;
     private final String motDePasse;
 
@@ -133,6 +151,7 @@ public class DonneesFictives implements ApplicationRunner {
             UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants,
             ProfilEnseignantRepository profilsEnseignants, ProfilExterneRepository profilsExternes,
             SalleRepository salles, SpecialiteRepository specialites, AnneeService annees,
+            AnneeUniversitaireRepository anneesUniversitaires, GrilleEvaluationRepository grilles,
             PasswordEncoder encodeur,
             @Value("${app.donnees-fictives.mot-de-passe:}") String motDePasse) {
         this.departements = departements;
@@ -144,6 +163,8 @@ public class DonneesFictives implements ApplicationRunner {
         this.salles = salles;
         this.specialites = specialites;
         this.annees = annees;
+        this.anneesUniversitaires = anneesUniversitaires;
+        this.grilles = grilles;
         this.encodeur = encodeur;
         this.motDePasse = motDePasse;
     }
@@ -167,6 +188,19 @@ public class DonneesFictives implements ApplicationRunner {
         }
         ajouterEncadrantsExternes();
         ajouterSalles();
+        ajouterGrille();
+    }
+
+    /** Grille fictive (US-49), seulement si la filière n'en a jamais eu : une vraie n'est pas remplacée. */
+    private void ajouterGrille() {
+        Filiere filiere = filieres.findByCode(FILIERE_AVEC_GRILLE).orElse(null);
+        if (filiere == null || filiere.getResponsable() == null || grilles.existsByFiliereId(filiere.getId())) {
+            return;
+        }
+        anneesUniversitaires.findByActiveTrue().ifPresent(annee -> {
+            grilles.save(new GrilleEvaluation(filiere, annee, filiere.getResponsable(), GRILLE_FICTIVE));
+            LOG.warn("Grille d'évaluation fictive créée pour {}.", filiere.getCode());
+        });
     }
 
     /** Salles fictives (US-38), ajoutées à part pour qu'une base créée avant US-38 les reçoive. */
