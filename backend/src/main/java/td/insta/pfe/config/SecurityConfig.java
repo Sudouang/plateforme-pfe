@@ -127,6 +127,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/avancement").hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-36 : tableau de bord statistique de chaque filière.
                         .requestMatchers("/api/statistiques").hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
+                        // US-49 : grille d'évaluation, par filière.
+                        .requestMatchers("/api/filieres/grilles-evaluation", "/api/filieres/*/grille-evaluation")
+                                .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-34 : tableau de bord de l'étudiant.
                         .requestMatchers("/api/tableau-de-bord/etudiant").hasRole("ETUDIANT")
                         // US-35 : tableau de bord de l'encadrant.

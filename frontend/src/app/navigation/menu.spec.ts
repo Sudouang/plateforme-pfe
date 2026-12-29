@@ -79,6 +79,14 @@ describe('Menu de la barre latérale', () => {
     expect(libelles('ENSEIGNANT')).not.toContain('Planning');
   });
 
+  it("donne « Grille d'évaluation » au responsable et à l'administrateur (US-49)", () => {
+    for (const role of ROLES) {
+      expect(libelles(role).includes("Grille d'évaluation")).toBe(
+        role === 'RESPONSABLE' || role === 'ADMINISTRATEUR',
+      );
+    }
+  });
+
   it('donne « Mes disponibilités » à ceux qui peuvent siéger dans un jury (US-40)', () => {
     for (const role of ['ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE'] as const) {
       expect(libelles(role)).toContain('Mes disponibilités');

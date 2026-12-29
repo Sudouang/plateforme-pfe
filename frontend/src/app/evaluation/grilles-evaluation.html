@@ -1,0 +1,30 @@
+<div class="entete">
+  <div>
+    <h1>Grille d'évaluation</h1>
+    <p>
+      Fixez pour chaque filière les critères notés par le jury et leur pondération. Le total doit
+      faire exactement 100 %.
+      @if (grilles(); as g) {
+        Année {{ g.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Réessayer</button>
+  </p>
+}
+
+@if (chargement()) {
+  <app-chargement />
+}
+
+@if (grilles(); as g) {
+  @for (f of g.filieres; track f.filiereId) {
+    <app-grille-filiere [initiale]="f" />
+  } @empty {
+    <app-etat-vide>Aucune filière active.</app-etat-vide>
+  }
+}

@@ -25,6 +25,8 @@ import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.compte.ProfilExterne;
 import td.insta.pfe.compte.ProfilExterneRepository;
+import td.insta.pfe.evaluation.Critere;
+import td.insta.pfe.evaluation.GrilleEvaluationRepository;
 import td.insta.pfe.profil.SpecialiteRepository;
 import td.insta.pfe.soutenance.Salle;
 import td.insta.pfe.soutenance.SalleRepository;
@@ -77,6 +79,9 @@ class DonneesFictivesTest {
 
     @Autowired
     private SpecialiteRepository specialites;
+
+    @Autowired
+    private GrilleEvaluationRepository grilles;
 
     @Autowired
     private TransactionTemplate transaction;
@@ -134,6 +139,16 @@ class DonneesFictivesTest {
         });
     }
 
+    /** US-49 : une seule filière a une grille, dont chaque critère se dit fictif. */
+    @Test
+    void creeUneGrilleDEvaluationPresenteeCommeFictive() {
+        transaction.executeWithoutResult(s -> assertThat(grilles.findAll()).singleElement().satisfies(g -> {
+            assertThat(g.getFiliere().getCode()).isEqualTo("GL");
+            assertThat(g.getCriteres()).allSatisfy(c -> assertThat(c.getLibelle()).endsWith("(fictif)"));
+            assertThat(g.getCriteres().stream().mapToInt(Critere::getPonderation).sum()).isEqualTo(100);
+        }));
+    }
+
     @Test
     void unCompteFictifPeutSeConnecter() throws Exception {
         String email = transaction.execute(s -> etudiants.findAll().getFirst().getUtilisateur().getEmail());
@@ -149,5 +164,6 @@ class DonneesFictivesTest {
         assertThat(utilisateurs.count()).isEqualTo(77);
         assertThat(filieres.count()).isEqualTo(6);
         assertThat(salles.count()).isEqualTo(4);
+        assertThat(grilles.count()).isEqualTo(1);
     }
 }

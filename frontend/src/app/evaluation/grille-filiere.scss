@@ -1,0 +1,98 @@
+// La carte prend toute la largeur de la page : les marges « auto » de structure.scss, prévues pour une
+// page entière, la réduiraient à son contenu.
+:host {
+  max-width: none;
+  margin: 0;
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--pfe-texte-secondaire);
+}
+
+.criteres {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 16px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--pfe-neutre-fond);
+  }
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--pfe-texte-secondaire);
+
+  // Une base de 220 px, qui peut rétrécir : à 360 px de large, la pondération passe à la ligne.
+  &.libelle {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
+  &.ponderation input {
+    width: 96px;
+  }
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--pfe-bordure-champ);
+  border-radius: 6px;
+  color: var(--pfe-texte);
+  font: inherit;
+  font-size: 14px;
+}
+
+.outils {
+  display: flex;
+}
+
+// aria-disabled et non disabled : un critère arrivé au bord garde le focus du clavier.
+.inactif {
+  opacity: 0.4;
+  cursor: default;
+}
+
+// L'écart se lit en texte avec une icône, pas seulement en couleur (BNF-07).
+.total {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--pfe-neutre-fond);
+  color: var(--pfe-attention);
+  font-weight: 500;
+
+  &.complet {
+    color: var(--pfe-succes);
+  }
+}
+
+.alerte {
+  margin: 0 16px 12px;
+}
+
+.pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--pfe-neutre-fond);
+}
+
+.espace {
+  flex: 1;
+}
