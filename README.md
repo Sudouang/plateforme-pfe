@@ -54,6 +54,11 @@ des étudiants ») avec les colonnes `nom ; prenom ; email ; matricule ; filiere
 filière). Le fichier est d'abord vérifié ligne par ligne ; les comptes ne sont créés que si
 aucune ligne n'est en erreur.
 
+`docker compose ps` indique l'état du backend : `healthy` s'il répond, `unhealthy` s'il ne répond
+plus depuis environ une minute. Docker Compose ne le redémarre pas : relever d'abord l'état des fils
+Java (`docker compose kill -s QUIT backend`, puis `docker compose logs backend`), et seulement
+ensuite `docker compose restart backend`.
+
 | Service | Adresse |
 | --- | --- |
 | Application | http://localhost |

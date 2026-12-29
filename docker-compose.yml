@@ -59,6 +59,22 @@ services:
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
     ports:
       - "8080:8080"
+    # Signale un backend qui ne répond plus (« unhealthy » dans docker compose ps), sans le redémarrer :
+    # il faut d'abord relever l'état des fils Java. L'image n'a ni curl ni wget : bash ouvre la connexion
+    # et lit la réponse seul, sans autre commande qui resterait dans le conteneur après un délai dépassé.
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080
+          && printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          && read -r -t 4 statut <&3 && [[ $$statut == *' 200'* ]]
+      start_period: 90s   # le démarrage prend environ 25 s, parfois plus
+      interval: 15s
+      timeout: 5s
+      retries: 3
 
   frontend:
     build: ./frontend
