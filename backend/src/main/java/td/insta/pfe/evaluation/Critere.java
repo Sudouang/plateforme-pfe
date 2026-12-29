@@ -15,7 +15,7 @@ import td.insta.pfe.commun.Textes;
 
 /**
  * Un critère de la grille d'évaluation (US-49) et sa part dans la note, en pourcentage entier. Il garde
- * son identifiant quand la grille est modifiée : les notes du jury (US-50) y seront rattachées.
+ * son identifiant quand la grille est modifiée : les notes du jury (US-50) y sont rattachées.
  */
 @Entity
 @Table(name = "critere")

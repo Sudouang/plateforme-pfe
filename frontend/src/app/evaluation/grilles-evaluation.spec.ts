@@ -24,6 +24,7 @@ const gl: GrilleFiliere = {
   ],
   modifieePar: 'Brahim Oumar',
   modifieeLe: '2026-03-02T09:00:00Z',
+  bloquee: false,
 };
 const sansGrille: GrilleFiliere = {
   filiereId: 1,
@@ -33,6 +34,7 @@ const sansGrille: GrilleFiliere = {
   criteres: [],
   modifieePar: null,
   modifieeLe: null,
+  bloquee: false,
 };
 
 describe('GrillesEvaluation', () => {
@@ -102,6 +104,24 @@ describe('GrillesEvaluation', () => {
     expect(texte('.total')).toContain('Total : 100 % — le compte est bon');
     expect(texte('app-en-tete-carte')).toContain('enregistrée par Brahim Oumar, le 2 mars 2026');
     expect(el().textContent).not.toContain('Modifications non enregistrées');
+  });
+
+  it('explique une grille bloquée au lieu de laisser saisir puis refuser', async () => {
+    await ouvrir({ ...gl, bloquee: true });
+    expect(texte('[data-bloquee]')).toContain('Le jury a commencé à noter avec cette grille');
+    expect(texte('ol')).toContain('Rapport 60 %');
+    expect(el().querySelectorAll('input, button')).toHaveLength(0);
+  });
+
+  it('montre la grille bloquée après un refus : une note est arrivée pendant la saisie', async () => {
+    await ouvrir(gl);
+    await cliquer('Enregistrer la grille de GL');
+    http.expectOne(URL_GL).flush({ detail: 'Noté.' }, { status: 409, statusText: 'Conflict' });
+    await rendre();
+    await cliquer('Recharger la grille de GL');
+    http.expectOne(URL_GL).flush({ ...gl, bloquee: true });
+    await rendre();
+    expect(document.activeElement).toBe(el().querySelector('[data-bloquee]'));
   });
 
   it("explique qu'une filière n'a pas de grille, sans proposer de critère", async () => {

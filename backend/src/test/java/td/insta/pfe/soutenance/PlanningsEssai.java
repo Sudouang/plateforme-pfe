@@ -3,6 +3,7 @@ package td.insta.pfe.soutenance;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Map;
 import java.util.Set;
 
 import jakarta.persistence.EntityManager;
@@ -23,6 +24,12 @@ public final class PlanningsEssai {
      */
     public static void uneSoutenance(EntityManager em, Filiere filiere, AnneeUniversitaire annee, Projet projet,
             Utilisateur auteur, boolean publier) {
+        avecJury(em, filiere, annee, projet, auteur, Map.of(RoleJury.ENCADRANT, projet.getEncadrant()), publier);
+    }
+
+    /** La même soutenance, à 8 h 00 le septième jour de l'année, avec ce jury ; rend son identifiant. */
+    public static Long avecJury(EntityManager em, Filiere filiere, AnneeUniversitaire annee, Projet projet,
+            Utilisateur auteur, Map<RoleJury, Utilisateur> jury, boolean publier) {
         LocalDate jour = annee.getDateDebut().plusDays(7);
         PeriodeSoutenance periode = new PeriodeSoutenance(filiere, annee, new Reglages(jour, jour,
                 LocalTime.of(8, 0), LocalTime.of(9, 0), 60, Set.of(DayOfWeek.values()), null, null), auteur);
@@ -33,12 +40,13 @@ public final class PlanningsEssai {
         em.persist(salle);
         Planning planning = new Planning(filiere, annee, Algorithme.GLOUTON, 0, auteur);
         Soutenance soutenance = new Soutenance(planning, projet, creneau, salle);
-        soutenance.ajouterMembre(projet.getEncadrant(), RoleJury.ENCADRANT);
+        jury.forEach((role, personne) -> soutenance.ajouterMembre(personne, role));
         planning.ajouter(soutenance);
         if (publier) {
             planning.publier(auteur);
         }
         em.persist(planning);
         em.flush();
+        return soutenance.getId();
     }
 }

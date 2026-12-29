@@ -106,6 +106,8 @@ public class SecurityConfig {
                         // US-48 : chacun consulte ses propres soutenances publiées (H-29) ; pas l'administrateur.
                         .requestMatchers("/api/soutenances/mes-soutenances")
                                 .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")
+                        // US-50 : un membre du jury note ; l'encadrant externe invité ne note pas (H-32).
+                        .requestMatchers("/api/soutenances/*/mes-notes").hasAnyRole("ENSEIGNANT", "RESPONSABLE")
                         // US-40 : chacun saisit ses propres disponibilités (H-14).
                         .requestMatchers("/api/soutenances/disponibilites")
                                 .hasAnyRole("ENSEIGNANT", "RESPONSABLE", "ENCADRANT_EXTERNE")

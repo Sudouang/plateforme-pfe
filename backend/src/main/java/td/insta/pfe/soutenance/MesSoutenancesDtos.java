@@ -21,11 +21,14 @@ public final class MesSoutenancesDtos {
      * @param date date de la soutenance, à l'heure du Tchad, comme les heures
      * @param role rôle de la personne en minuscules (« président », « invité(e), encadrant du projet ») ;
      *        {@code null} pour un étudiant
+     * @param aNoter la soutenance que la personne note, comme membre du jury (US-50) ; {@code null} pour un
+     *        étudiant ou un encadrant externe invité (H-32)
+     * @param commencee l'heure de début est atteinte : la saisie des notes est ouverte
      * @param passee l'heure de fin est atteinte, à l'heure de N'Djamena
      */
     public record MaSoutenance(String filiereCode, String filiereNom, boolean planifiee, LocalDate date,
             LocalTime heureDebut, LocalTime heureFin, String salle, String projet, List<String> etudiants,
-            List<MembreVue> jury, String role, boolean passee) {
+            List<MembreVue> jury, String role, Long aNoter, boolean commencee, boolean passee) {
     }
 
     /** Un membre du jury : son rôle en minuscules et son nom. */

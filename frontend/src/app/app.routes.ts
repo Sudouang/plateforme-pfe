@@ -76,6 +76,12 @@ export const routes: Routes = [
     title: 'Mes soutenances – Plateforme PFE',
   },
   {
+    path: 'soutenances/mes-soutenances/:soutenanceId/notes',
+    loadComponent: () => import('./evaluation/mes-notes').then((m) => m.MesNotes),
+    canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE')],
+    title: 'Mes notes – Plateforme PFE',
+  },
+  {
     path: 'soutenances/disponibilites',
     loadComponent: () => import('./soutenances/disponibilites').then((m) => m.Disponibilites),
     canActivate: [roleGuard('ENSEIGNANT', 'RESPONSABLE', 'ENCADRANT_EXTERNE')],

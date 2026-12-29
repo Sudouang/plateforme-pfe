@@ -1,5 +1,7 @@
 package td.insta.pfe.soutenance;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,6 +18,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -85,6 +88,11 @@ public class Soutenance {
     /** Retire un membre ; l'échange de deux rôles le recrée ensuite (US-76). */
     void retirerMembre(MembreJury membre) {
         membres.remove(membre);
+    }
+
+    /** L'instant où elle commence : date et heure du créneau, à l'heure de N'Djamena. */
+    public Instant debut() {
+        return LocalDateTime.of(creneau.getDate(), creneau.getHeureDebut()).atZone(Fuseau.TCHAD).toInstant();
     }
 
     public Long getId() {
