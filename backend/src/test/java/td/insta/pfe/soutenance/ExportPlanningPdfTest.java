@@ -385,8 +385,8 @@ class ExportPlanningPdfTest {
         long id = scenario(true);
         ExportPlanningService service = new ExportPlanningService(plannings, perimetre, horloge, new LogoInsta());
         assertThatThrownBy(() -> service.pdf(responsableIg.getId(), id)).isInstanceOf(ResponseStatusException.class);
-        assertThat(ExportPlanningService.nomDeFichier("R/T é")).isEqualTo("RT");
-        assertThat(ExportPlanningService.nomDeFichier("ééé")).isEqualTo("filiere");
+        assertThat(Fichier.nomSur("R/T é", "filiere")).isEqualTo("RT");
+        assertThat(Fichier.nomSur("ééé", "filiere")).isEqualTo("filiere");
     }
 
     // ---------------------------------------------------------------------------------------------

@@ -34,8 +34,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.commun.Fichier;
 import td.insta.pfe.commun.Formats;
-import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.commun.pdf.DocumentPdf;
+import td.insta.pfe.commun.pdf.EnTeteInsta;
 import td.insta.pfe.commun.pdf.LogoInsta;
 import td.insta.pfe.commun.pdf.PolicesPdf;
 import td.insta.pfe.soutenance.DestinatairesConvocations.Membre;
@@ -108,7 +108,7 @@ public class ExportPlanningService {
         String annee = planning.getAnnee().getLibelle();
         Instant edition = horloge.instant();
         String pied = "Planning " + code + " " + annee + " · publié le "
-                + date(planning.getPublieLe()) + " · édité le " + date(edition);
+                + Formats.dateHeure(planning.getPublieLe()) + " · édité le " + Formats.dateHeure(edition);
         Optional<Image> image = logo.image();
         // La marge de la première page est connue avant d'ouvrir le document ; celle des suivantes est
         // donnée avant chaque nouvelle page (voir ecrire).
@@ -116,7 +116,7 @@ public class ExportPlanningService {
                 PageSize.A4.getWidth() - 2 * DocumentPdf.MARGE);
         byte[] contenu = DocumentPdf.produire("Planning des soutenances " + code + " " + annee, premiere, pied,
                 (document, ecrivain) -> ecrire(document, ecrivain, filiere, annee, image, pages));
-        return new Fichier("planning-" + nomDeFichier(code) + "-" + annee + ".pdf", contenu);
+        return new Fichier("planning-" + Fichier.nomSur(code, "filiere") + "-" + annee + ".pdf", contenu);
     }
 
     private static Map<Page, List<Ligne>> pages(Planning planning) {
@@ -195,26 +195,12 @@ public class ExportPlanningService {
         return c;
     }
 
-    /** « 12 juin 2027 à 10 h 15 », à l'heure de N'Djamena. */
-    private static String date(Instant instant) {
-        return Formats.date(instant.atZone(Fuseau.TCHAD).toLocalDate()) + " à " + AjustementsPlanning.heure(instant);
-    }
-
     private static String capitale(String s) {
         return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
-    /** Le code de la filière, réduit aux lettres, chiffres et tirets, pour le nom du fichier. */
-    static String nomDeFichier(String code) {
-        String nettoye = code.replaceAll("[^A-Za-z0-9-]", "");
-        return nettoye.isEmpty() ? "filiere" : nettoye;
-    }
-
     /** Lisibles sur une feuille affichée au mur : 12 points au moins dans le tableau. */
     private static final class Polices {
-        final Font institut = PolicesPdf.police(10, false, Color.BLACK);
-        final Font titre = PolicesPdf.police(14, true, Color.BLACK);
-        final Font filiere = PolicesPdf.police(12, false, Color.BLACK);
         final Font bandeau = PolicesPdf.police(14, true, Color.BLACK);
         final Font grand = PolicesPdf.police(22, true, Color.BLACK);
         final Font suite = PolicesPdf.police(14, false, Color.BLACK);
@@ -265,27 +251,10 @@ public class ExportPlanningService {
         }
 
         private PdfPTable table(Page page, boolean suite, float largeur) {
-            PdfPTable t = new PdfPTable(new float[] {1, 5});
+            PdfPTable t = EnTeteInsta.table(logo, "Soutenances de projets de fin d'études – année " + annee,
+                    "Filière " + filiere.getCode() + " – " + filiere.getNom());
             t.setTotalWidth(largeur);
             t.setLockedWidth(true);
-
-            PdfPCell image = logo.map(i -> {
-                Image copie = Image.getInstance(i);
-                copie.scaleToFit(68, 68);
-                return new PdfPCell(copie, false);
-            }).orElseGet(PdfPCell::new);
-            image.setBorder(Rectangle.NO_BORDER);
-            image.setVerticalAlignment(Element.ALIGN_MIDDLE);
-            t.addCell(image);
-
-            Phrase titres = phrase("Institut National Supérieur des Sciences et Techniques d'Abéché\n", f.institut);
-            titres.add(phrase("Soutenances de projets de fin d'études – année " + annee + "\n", f.titre));
-            titres.add(phrase("Filière " + filiere.getCode() + " – " + filiere.getNom(), f.filiere));
-            PdfPCell texte = new PdfPCell(titres);
-            texte.setBorder(Rectangle.NO_BORDER);
-            texte.setVerticalAlignment(Element.ALIGN_MIDDLE);
-            texte.setLeading(0, 1.3f);
-            t.addCell(texte);
 
             PdfPCell bandeau = new PdfPCell(phrase("Soutenances de la filière " + filiere.getCode() + " uniquement",
                     f.bandeau));

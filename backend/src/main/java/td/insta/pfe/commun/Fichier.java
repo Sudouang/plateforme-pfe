@@ -22,6 +22,12 @@ public record Fichier(String nom, byte[] contenu) {
                 .body(contenu);
     }
 
+    /** Un code (filière…) réduit aux lettres, chiffres et tirets, pour un nom de fichier. */
+    public static String nomSur(String code, String parDefaut) {
+        String nettoye = code.replaceAll("[^A-Za-z0-9-]", "");
+        return nettoye.isEmpty() ? parDefaut : nettoye;
+    }
+
     @Override
     public boolean equals(Object autre) {
         return autre instanceof Fichier f && Objects.equals(nom, f.nom) && Arrays.equals(contenu, f.contenu);

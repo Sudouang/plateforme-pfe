@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -76,14 +77,25 @@ public class ResultatsService {
                 .collect(Collectors.toMap(p -> p.getFiliere().getId(), Function.identity()));
         Map<Long, GrilleEvaluation> parFiliere = grilles.findByAnneeIdAndFiliereIdIn(annee.getId(), filiereIds)
                 .stream().collect(Collectors.toMap(g -> g.getFiliere().getId(), Function.identity()));
-        Map<Long, Map<Long, BigDecimal>> parMembre = notes
-                .desPlannings(publies.values().stream().map(Planning::getId).toList()).stream()
-                .collect(Collectors.groupingBy(n -> n.getMembre().getId(),
-                        Collectors.toMap(n -> n.getCritere().getId(), Note::getValeur)));
-
-        Lecture lecture = new Lecture(utilisateurId, horloge.instant(), parMembre);
+        Lecture lecture = lecture(utilisateurId, publies.values());
         return new Resultats(annee.getLibelle(), filieres.stream()
                 .map(f -> lecture.filiere(f, publies.get(f.getId()), parFiliere.get(f.getId()))).toList());
+    }
+
+    /** Le résultat d'une seule soutenance publiée, tel que la page l'affiche : le procès-verbal en reprend la note. */
+    ResultatSoutenance resultat(Long utilisateurId, Soutenance soutenance) {
+        Planning planning = soutenance.getPlanning();
+        List<Critere> criteres = grilles
+                .findByAnneeIdAndFiliereIdIn(planning.getAnnee().getId(), List.of(planning.getFiliere().getId()))
+                .stream().findFirst().map(GrilleEvaluation::getCriteres).orElse(List.of());
+        return lecture(utilisateurId, List.of(planning)).soutenance(soutenance, criteres);
+    }
+
+    private Lecture lecture(Long utilisateurId, Collection<Planning> publies) {
+        return new Lecture(utilisateurId, horloge.instant(), notes
+                .desPlannings(publies.stream().map(Planning::getId).toList()).stream()
+                .collect(Collectors.groupingBy(n -> n.getMembre().getId(),
+                        Collectors.toMap(n -> n.getCritere().getId(), Note::getValeur))));
     }
 
     /** Qui lit, quand, et les notes déjà chargées : par membre du jury, puis par critère. */
@@ -99,7 +111,7 @@ public class ResultatsService {
                     soutenances);
         }
 
-        private ResultatSoutenance soutenance(Soutenance s, List<Critere> criteres) {
+        ResultatSoutenance soutenance(Soutenance s, List<Critere> criteres) {
             List<MembreJury> membres = s.getMembres().stream().sorted(Comparator.comparing(MembreJury::getRole))
                     .toList();
             List<Integer> ponderations = criteres.stream().map(Critere::getPonderation).toList();
