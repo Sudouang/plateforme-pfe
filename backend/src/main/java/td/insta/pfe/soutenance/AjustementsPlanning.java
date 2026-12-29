@@ -24,6 +24,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.GardeAnnee;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.soutenance.PlanningDtos.PlanningFiliere;
 import td.insta.pfe.soutenance.ProblemePlanning.Personne;
@@ -58,12 +59,14 @@ class AjustementsPlanning {
     private final SolveurTimefold timefold;
     private final VerrouPlanning verrou;
     private final EntityManager entityManager;
+    private final GardeAnnee garde;
     private final TransactionTemplate transaction;
 
     AjustementsPlanning(PlanningRepository plannings, SoutenanceRepository soutenances,
             UtilisateurRepository utilisateurs, PerimetreFilieres perimetre, PlanningService planningService,
             JuresAutorisesService juresAutorises, VerificateurContraintes verificateur, SolveurTimefold timefold,
-            VerrouPlanning verrou, EntityManager entityManager, PlatformTransactionManager transactions) {
+            VerrouPlanning verrou, EntityManager entityManager, GardeAnnee garde,
+            PlatformTransactionManager transactions) {
         this.plannings = plannings;
         this.soutenances = soutenances;
         this.utilisateurs = utilisateurs;
@@ -74,6 +77,7 @@ class AjustementsPlanning {
         this.timefold = timefold;
         this.verrou = verrou;
         this.entityManager = entityManager;
+        this.garde = garde;
         this.transaction = new TransactionTemplate(transactions);
     }
 
@@ -121,7 +125,10 @@ class AjustementsPlanning {
         }
     }
 
-    /** Refuse une version dépassée et un planning publié : seul un brouillon s'ajuste (H-23). */
+    /**
+     * Refuse une version dépassée, un planning publié, car seul un brouillon s'ajuste (H-23), et celui
+     * d'une année qui n'est pas active (US-54).
+     */
     void verifierModifiable(Contexte ctx, long version) {
         Planning planning = ctx.planning();
         String code = ctx.filiere().getCode();
@@ -133,6 +140,7 @@ class AjustementsPlanning {
                 || planning.getSoutenances().stream().anyMatch(s -> s.getStatut() != StatutSoutenance.BROUILLON)) {
             throw conflit("Le planning de " + code + " est publié : seul un brouillon s'ajuste.");
         }
+        garde.exigerActive(ctx.annee().getId());
     }
 
     /**

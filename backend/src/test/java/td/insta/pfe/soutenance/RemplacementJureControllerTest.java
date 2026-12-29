@@ -196,6 +196,20 @@ class RemplacementJureControllerTest {
         return ((Number) JsonPath.read(json, "$.planning.id")).longValue();
     }
 
+    /** US-54 : refusé hors de l'année active, accepté dès qu'elle le redevient. */
+    @Test
+    void unChangementDeJuryEstReserveALAnneeActive() throws Exception {
+        long planning = scenario();
+        long supervision = soutenance(planning, "Supervision réseau");
+        long libre = libres(planning).getFirst();
+        long version = version(planning);
+        AnneesArchivees.rendreActive(em, jdbc, annee, false);
+        changer(responsable, planning, supervision, "PRESIDENT", libre, version).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString(AnneesArchivees.NON_ACTIVE)));
+        AnneesArchivees.rendreActive(em, jdbc, annee, true);
+        changer(responsable, planning, supervision, "PRESIDENT", libre, version).andExpect(status().isOk());
+    }
+
     @Test
     void leJuryDUneAnneeArchiveeNeChangePlus() throws Exception {
         long planning = scenario();

@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -14,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,18 +24,25 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.EntityManager;
 
 import com.jayway.jsonpath.JsonPath;
 
 import td.insta.pfe.annee.AnneeDtos.DemandeAnnee;
 import td.insta.pfe.annee.AnneeService;
+import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.annee.AnneesArchivees;
 import td.insta.pfe.structure.Departement;
 import td.insta.pfe.structure.DepartementRepository;
 import td.insta.pfe.structure.Filiere;
@@ -50,6 +60,8 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
 @RecordApplicationEvents
 class SujetDecisionTest {
 
+    private static final String NON_ACTIVE = "L'année 2025-2026" + AnneesArchivees.NON_ACTIVE;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -64,6 +76,15 @@ class SujetDecisionTest {
 
     @Autowired
     private AnneeService anneeService;
+
+    @Autowired
+    private AnneeUniversitaireRepository annees;
+
+    @Autowired
+    private EntityManager em;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Autowired
     private ApplicationEvents evenements;
@@ -96,6 +117,66 @@ class SujetDecisionTest {
         responsableSimpleEnseignant = filiere("MI", "Maintenance informatique", gi, simple);
         anneeService.creer(new DemandeAnnee("2025-2026", LocalDate.of(2025, 10, 1), LocalDate.of(2026, 7, 31)));
         sujetId = proposer(auteur(), "Suivi des stocks", gl, rt);
+    }
+
+    /** US-54 : modifier, retirer, soumettre, valider et refuser attendent que l'année redevienne active. */
+    @Test
+    void lesActionsSurUnSujetSontReserveesALAnneeActive() throws Exception {
+        Long autre = proposer(auteur(), "Messagerie interne", gl);
+        Long soumis = proposer(auteur(), "Annuaire", gl);
+        Long second = proposer(auteur(), "Supervision", gl);
+        soumettre(soumis);
+        soumettre(second);
+        List<MockHttpServletRequestBuilder> actions = List.of(
+                put("/api/sujets/" + sujetId).with(auteur()).contentType(MediaType.APPLICATION_JSON)
+                        .content(corps("Suivi corrigé", gl, rt)),
+                post("/api/sujets/" + sujetId + "/soumission").with(auteur()),
+                delete("/api/sujets/" + autre).with(auteur()),
+                post("/api/sujets/" + soumis + "/validation").with(responsable(respGlId)),
+                post("/api/sujets/" + second + "/refus").with(responsable(respGlId))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"motif\":\"Motif fictif\"}"));
+
+        rendreActive(false);
+        for (MockHttpServletRequestBuilder action : actions) {
+            mockMvc.perform(action).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail").value(NON_ACTIVE));
+        }
+        rendreActive(true);
+        for (MockHttpServletRequestBuilder action : actions) {
+            mockMvc.perform(action).andExpect(status().is2xxSuccessful());
+        }
+    }
+
+    /** US-54 : l'auteur garde ses anciens sujets, mais la liste « à valider » ne montre que l'année active. */
+    @Test
+    void horsDeLAnneeActiveLaFicheExpliqueEtLaListeAValiderEstVide() throws Exception {
+        Long soumis = proposer(auteur(), "Annuaire", gl);
+        soumettre(soumis);
+        mockMvc.perform(get("/api/sujets/" + soumis).with(responsable(respGlId)))
+                .andExpect(jsonPath("$.decidable").value(true))
+                .andExpect(jsonPath("$.raisonVerrou", nullValue()));
+
+        rendreActive(false);
+        mockMvc.perform(get("/api/sujets/a-valider").with(responsable(respGlId)))
+                .andExpect(jsonPath("$", empty()));
+        mockMvc.perform(get("/api/sujets/mes-sujets").with(auteur()))
+                .andExpect(jsonPath("$", hasSize(2)));
+        mockMvc.perform(get("/api/sujets/" + sujetId).with(auteur()))
+                .andExpect(jsonPath("$.modifiable").value(false))
+                .andExpect(jsonPath("$.soumettable").value(false))
+                .andExpect(jsonPath("$.raisonVerrou").value(NON_ACTIVE));
+        mockMvc.perform(get("/api/sujets/" + soumis).with(responsable(respGlId)))
+                .andExpect(jsonPath("$.decidable").value(false))
+                .andExpect(jsonPath("$.raisonVerrou").value(NON_ACTIVE));
+
+        AnneeUniversitaire annee = annees.findAll().getFirst();
+        AnneesArchivees.archiver(em, jdbc, annee, utilisateurs.findById(respGlId).orElseThrow());
+        mockMvc.perform(get("/api/sujets/" + sujetId).with(auteur()))
+                .andExpect(jsonPath("$.raisonVerrou").value("L'année 2025-2026" + AnneesArchivees.REFUS));
+    }
+
+    private void rendreActive(boolean active) {
+        AnneesArchivees.rendreActive(em, jdbc, annees.findAll().getFirst(), active);
     }
 
     @Test

@@ -7,6 +7,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class AnneeArchiveeException extends ResponseStatusException {
 
     public AnneeArchiveeException(String libelle) {
-        super(HttpStatus.CONFLICT, "L'année " + libelle + " est archivée : ses données ne se modifient plus.");
+        super(HttpStatus.CONFLICT, message(libelle));
+    }
+
+    static String message(String libelle) {
+        return "L'année " + libelle + " est archivée : ses données ne se modifient plus.";
     }
 }

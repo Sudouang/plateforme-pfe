@@ -17,7 +17,11 @@
   }
 
   @if (verrouille()) {
-    <p class="alerte" role="status">Ce sujet n'est plus modifiable : il a été soumis ou validé.</p>
+    <p class="alerte" role="status">
+      {{
+        existant()?.raisonVerrou ?? "Ce sujet n'est plus modifiable : il a été soumis ou validé."
+      }}
+    </p>
   }
 } @else {
   <div class="entete">

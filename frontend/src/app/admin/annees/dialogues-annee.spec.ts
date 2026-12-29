@@ -115,9 +115,24 @@ describe("Dialogues de l'année (US-54)", () => {
         .expectOne(`${ADRESSE}/controle`)
         .flush(controle({ liste: 's4,s9', avertissements: [EN_ATTENTE] }));
       f.detectChanges();
-      expect(racine(f).querySelector('[role=alert]')?.textContent).toContain('a changé');
+      const alerte = racine(f).querySelector('[role=alert]');
+      expect(alerte?.textContent).toContain('a changé');
+      expect(document.activeElement).toBe(alerte);
+      expect(racine(f).querySelector<HTMLInputElement>('input[name=libelle]')!.value).toBe('');
+      expect(confirmer(f)!.disabled).toBe(true);
       expect(texte(f)).toContain('« Drone »');
       expect(fermer).not.toHaveBeenCalled();
+    });
+
+    it('garde le libellé recopié après une panne', () => {
+      const f = ouvrir(controle());
+      recopier(f, '2025-2026');
+      racine(f).querySelector('form')!.dispatchEvent(new Event('submit'));
+      http.expectOne(`${ADRESSE}/archivage`).flush(null, { status: 500, statusText: 'Erreur' });
+      http.expectOne(`${ADRESSE}/controle`).flush(controle());
+      f.detectChanges();
+      expect(racine(f).querySelector('[role=alert]')).not.toBeNull();
+      expect(confirmer(f)!.disabled).toBe(false);
     });
 
     it('explique ce qui bloque, sans champ ni bouton pour archiver', () => {
@@ -163,6 +178,9 @@ describe("Dialogues de l'année (US-54)", () => {
         .flush(controle({ blocages: [NON_PUBLIE], avertissements: [EN_ATTENTE] }));
       f.detectChanges();
       expect(texte(f)).toContain('2025-2026 ne le sera plus');
+      expect(texte(f)).toContain(
+        'Les sujets en attente, les plannings, les notes et les résultats',
+      );
       expect(texte(f)).toContain('À finir dans 2025-2026');
       expect(texte(f)).toContain(NON_PUBLIE.titre);
       expect(texte(f)).toContain(EN_ATTENTE.titre);

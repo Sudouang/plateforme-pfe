@@ -19,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import td.insta.pfe.annee.GardeAnnee;
 import td.insta.pfe.commun.Formats;
 import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.soutenance.ConvocationsDtos.Apercu;
@@ -56,10 +57,11 @@ public class ConvocationService {
     private final EnvoisEnCours enCours;
     private final ApplicationEventPublisher evenements;
     private final EntityManager entityManager;
+    private final GardeAnnee garde;
 
     ConvocationService(PlanningRepository plannings, EnvoiConvocationsRepository envois,
             UtilisateurRepository utilisateurs, PerimetreFilieres perimetre, ExpediteurConvocations expediteur,
-            EnvoisEnCours enCours, ApplicationEventPublisher evenements, EntityManager entityManager) {
+            EnvoisEnCours enCours, ApplicationEventPublisher evenements, EntityManager entityManager, GardeAnnee garde) {
         this.plannings = plannings;
         this.envois = envois;
         this.utilisateurs = utilisateurs;
@@ -68,6 +70,7 @@ public class ConvocationService {
         this.enCours = enCours;
         this.evenements = evenements;
         this.entityManager = entityManager;
+        this.garde = garde;
     }
 
     @Transactional(readOnly = true)
@@ -94,6 +97,7 @@ public class ConvocationService {
         if (demande.version() != planning.getVersion()) {
             throw conflit("Le planning a changé depuis son affichage" + AjustementsPlanning.RECHARGE);
         }
+        garde.exigerActive(planning.getAnnee().getId());
         Utilisateur auteur = utilisateurs.findById(utilisateurId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         EnvoiConvocations envoi = new EnvoiConvocations(planning, auteur);

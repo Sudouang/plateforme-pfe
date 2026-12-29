@@ -198,6 +198,19 @@ class PublicationPlanningControllerTest {
         return ((Number) JsonPath.read(json, "$.planning.id")).longValue();
     }
 
+    /** US-54 : refusé hors de l'année active, accepté dès qu'elle le redevient. */
+    @Test
+    void laPublicationEstReserveeALAnneeActive() throws Exception {
+        long planning = scenario();
+        long supervision = projet("Supervision réseau");
+        long version = version(planning);
+        AnneesArchivees.rendreActive(em, jdbc, annee, false);
+        publier(responsable, planning, version, supervision).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString(AnneesArchivees.NON_ACTIVE)));
+        AnneesArchivees.rendreActive(em, jdbc, annee, true);
+        publier(responsable, planning, version, supervision).andExpect(status().isOk());
+    }
+
     @Test
     void lePlanningDUneAnneeArchiveeNeSePubliePlus() throws Exception {
         long planning = scenario();
