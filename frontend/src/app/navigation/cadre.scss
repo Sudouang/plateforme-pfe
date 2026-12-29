@@ -1,0 +1,44 @@
+// Mêmes dimensions que la coquille : barre-laterale.scss, barre-superieure.scss et coquille.scss.
+:host {
+  display: flex;
+  height: 100%;
+  background: var(--pfe-surface-page);
+}
+
+.laterale {
+  flex: none;
+  width: 238px;
+  background: var(--pfe-marque);
+
+  &.reduite {
+    width: 72px;
+  }
+}
+
+.page {
+  flex: 1;
+  min-width: 0;
+}
+
+.superieure {
+  height: 72px;
+  box-sizing: border-box;
+  background: var(--pfe-surface-carte);
+  border-bottom: 1px solid var(--pfe-bordure);
+}
+
+.contenu {
+  padding: var(--pfe-espace-6);
+}
+
+@media (max-width: 959.98px) {
+  .laterale {
+    display: none;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .contenu {
+    padding: var(--pfe-espace-4) var(--pfe-espace-3);
+  }
+}

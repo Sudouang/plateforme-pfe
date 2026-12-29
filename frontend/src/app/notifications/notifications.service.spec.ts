@@ -4,9 +4,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthService, Session } from '../core/auth/auth.service';
 import { Notification } from './notifications.api';
+import { FETCH } from '../commun/fetch';
 import {
   DELAI_RECONNEXION_MS,
-  FETCH,
   lireEvenements,
   NotificationsService,
 } from './notifications.service';

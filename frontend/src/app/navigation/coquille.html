@@ -1,0 +1,22 @@
+<mat-sidenav-container class="coquille" autosize>
+  <mat-sidenav
+    class="laterale"
+    [mode]="mobile() ? 'over' : 'side'"
+    [opened]="!mobile() || tiroirOuvert()"
+    (closedStart)="tiroirOuvert.set(false)"
+  >
+    <app-barre-laterale
+      [role]="role()"
+      [reduite]="reduite() && !mobile()"
+      [mobile]="mobile()"
+      (basculer)="basculer()"
+      (navigue)="apresNavigation()"
+    />
+  </mat-sidenav>
+  <mat-sidenav-content>
+    <app-barre-superieure [mobile]="mobile()" (ouvrirMenu)="tiroirOuvert.set(true)" />
+    <main class="contenu">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

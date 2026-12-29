@@ -6,7 +6,8 @@ import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { Notifications, TAILLE_PAGE } from './notifications';
-import { FETCH, NotificationsService } from './notifications.service';
+import { FETCH } from '../commun/fetch';
+import { NotificationsService } from './notifications.service';
 import { Notification } from './notifications.api';
 
 registerLocaleData(localeFr);

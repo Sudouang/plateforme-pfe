@@ -1,68 +1,129 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
+import {
+  ComponentFixture,
+  DeferBlockBehavior,
+  DeferBlockState,
+  TestBed,
+} from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { App, CLE_MENU_REDUIT } from './app';
-import { Session } from './core/auth/auth.service';
-import { FETCH } from './notifications/notifications.service';
+import { App } from './app';
+import { FETCH } from './commun/fetch';
+import { AuthService, Role, Session } from './core/auth/auth.service';
+import { CLE_MENU_REDUIT } from './navigation/menu-reduit';
 
-const session: Session = {
-  jeton: 'jeton',
+const session = (role: Role): Session => ({
+  jeton: `jeton-${role}`,
   expiration: new Date(Date.now() + 3_600_000).toISOString(),
-  utilisateur: { id: 1, nom: 'Mahamat', prenom: 'Abdel', email: 'a@insta.td', role: 'ETUDIANT' },
-};
+  utilisateur: { id: 1, nom: 'Mahamat', prenom: 'Abdel', email: 'a@insta.example', role },
+});
+
+@Component({ template: 'Page affichée' })
+class Page {}
 
 describe('App', () => {
-  function creer() {
+  const flux = vi.fn();
+  let fixture: ComponentFixture<App>;
+
+  async function creer(deferBlockBehavior = DeferBlockBehavior.Playthrough): Promise<HTMLElement> {
+    flux.mockReset().mockImplementation(() => new Promise<Response>(() => undefined));
     TestBed.configureTestingModule({
-      imports: [App],
+      deferBlockBehavior,
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', component: Page }]),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: FETCH, useValue: () => new Promise<Response>(() => undefined) },
+        { provide: FETCH, useValue: flux },
       ],
     });
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    return fixture;
+    fixture = TestBed.createComponent(App);
+    await stabiliser();
+    return fixture.nativeElement as HTMLElement;
   }
+
+  async function stabiliser(): Promise<void> {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+
+  const connecter = (role: Role) =>
+    sessionStorage.setItem('pfe.session', JSON.stringify(session(role)));
 
   afterEach(() => {
     sessionStorage.clear();
     localStorage.clear();
   });
 
-  it("n'affiche ni barre latérale ni barre du haut sans connexion", () => {
-    const element = creer().nativeElement as HTMLElement;
-    expect(element.querySelector('app-barre-laterale')).toBeNull();
-    expect(element.querySelector('app-barre-superieure')).toBeNull();
+  it("n'affiche ni menu, ni barre du haut, ni place réservée sans connexion", async () => {
+    const element = await creer();
+    expect(element.querySelector('app-coquille, app-cadre')).toBeNull();
+    expect(element.querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('affiche le menu du rôle et la barre du haut une fois connecté', () => {
-    sessionStorage.setItem('pfe.session', JSON.stringify(session));
-    const element = creer().nativeElement as HTMLElement;
+  it('affiche le menu du rôle et la barre du haut une fois connecté', async () => {
+    connecter('ETUDIANT');
+    const element = await creer();
     expect(element.querySelector('app-barre-laterale')?.textContent).toContain('Mes vœux');
     expect(element.querySelector('app-barre-superieure')).not.toBeNull();
+    expect(element.querySelector('app-cadre')).toBeNull();
   });
 
-  it('réduit le menu et retient ce choix pour la visite suivante', () => {
-    sessionStorage.setItem('pfe.session', JSON.stringify(session));
-    let fixture = creer();
-    const bouton = (fixture.nativeElement as HTMLElement).querySelector(
-      '.reduire',
-    ) as HTMLButtonElement;
-    bouton.click();
+  it('réduit le menu et retient ce choix pour la visite suivante', async () => {
+    connecter('ETUDIANT');
+    let element = await creer();
+    element.querySelector<HTMLButtonElement>('.reduire')!.click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-barre-laterale').classList).toContain(
-      'reduite',
-    );
+    expect(element.querySelector('app-barre-laterale')!.classList).toContain('reduite');
     expect(localStorage.getItem(CLE_MENU_REDUIT)).toBe('oui');
 
     TestBed.resetTestingModule();
-    fixture = creer();
-    expect(fixture.nativeElement.querySelector('app-barre-laterale').classList).toContain(
-      'reduite',
-    );
+    element = await creer();
+    expect(element.querySelector('app-barre-laterale')!.classList).toContain('reduite');
+    element.querySelector<HTMLButtonElement>('.reduire')!.click();
+    expect(localStorage.getItem(CLE_MENU_REDUIT)).toBe('non');
+  });
+
+  it('réserve la place du menu, à la largeur choisie, sans aucune entrée en attendant', async () => {
+    connecter('ETUDIANT');
+    localStorage.setItem(CLE_MENU_REDUIT, 'oui');
+    const element = await creer(DeferBlockBehavior.Manual);
+    const [bloc] = await fixture.getDeferBlocks();
+    await bloc.render(DeferBlockState.Placeholder);
+    const cadre = element.querySelector('app-cadre')!;
+    expect(cadre.querySelector('.laterale')!.classList).toContain('reduite');
+    expect(cadre.textContent).toBe('');
+
+    await bloc.render(DeferBlockState.Loading);
+    expect(element.querySelector('app-cadre [role="status"]')?.textContent).toBe('Chargement…');
+    await bloc.render(DeferBlockState.Error);
+    expect(element.querySelector('app-cadre [role="alert"]')?.textContent).toContain('réessayez');
+    expect(element.querySelector('.laterale a')).toBeNull();
+  });
+
+  it("ne montre jamais le menu de l'ancien rôle et n'ouvre qu'un flux par session", async () => {
+    connecter('ADMINISTRATEUR');
+    const element = await creer();
+    const vus: string[] = [];
+    const observateur = new MutationObserver(() => vus.push(element.textContent ?? ''));
+    observateur.observe(element, { childList: true, subtree: true });
+    expect(element.textContent).toContain('Comptes');
+
+    const auth = TestBed.inject(AuthService);
+    auth.deconnexion();
+    await stabiliser();
+    expect(element.querySelector('app-coquille')).toBeNull();
+    vus.length = 0;
+
+    auth.connexion('a@insta.example', 'x').subscribe();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/auth/connexion')
+      .flush(session('ETUDIANT'));
+    await stabiliser();
+    observateur.disconnect();
+    expect(element.textContent).toContain('Mes vœux');
+    expect(vus.length).toBeGreaterThan(0);
+    expect(vus.filter((t) => t.includes('Comptes'))).toEqual([]);
   });
 });

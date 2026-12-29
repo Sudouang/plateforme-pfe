@@ -4,7 +4,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AnneeActive } from '../core/annee/annee-active.service';
-import { FETCH } from '../notifications/notifications.service';
+import { FETCH } from '../commun/fetch';
 import { BarreSuperieure } from './barre-superieure';
 
 @Component({ template: '' })

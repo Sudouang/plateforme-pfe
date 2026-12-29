@@ -1,26 +1,14 @@
 @if (auth.utilisateur(); as utilisateur) {
-  <mat-sidenav-container class="coquille" autosize>
-    <mat-sidenav
-      class="laterale"
-      [mode]="mobile() ? 'over' : 'side'"
-      [opened]="!mobile() || tiroirOuvert()"
-      (closedStart)="tiroirOuvert.set(false)"
-    >
-      <app-barre-laterale
-        [role]="utilisateur.role"
-        [reduite]="reduite() && !mobile()"
-        [mobile]="mobile()"
-        (basculer)="basculer()"
-        (navigue)="apresNavigation()"
-      />
-    </mat-sidenav>
-    <mat-sidenav-content>
-      <app-barre-superieure [mobile]="mobile()" (ouvrirMenu)="tiroirOuvert.set(true)" />
-      <main class="contenu">
-        <router-outlet />
-      </main>
-    </mat-sidenav-content>
-  </mat-sidenav-container>
+  <!-- Le menu et la barre du haut arrivent à part : la page de connexion n'en a pas besoin. -->
+  @defer (on immediate) {
+    <app-coquille [role]="utilisateur.role" />
+  } @placeholder {
+    <app-cadre />
+  } @loading (after 1s) {
+    <app-cadre><p role="status">Chargement…</p></app-cadre>
+  } @error {
+    <app-cadre><app-echec-chargement /></app-cadre>
+  }
 } @else {
   <router-outlet />
 }
