@@ -24,6 +24,7 @@ import jakarta.persistence.LockModeType;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.commun.Fuseau;
+import td.insta.pfe.commun.MotifInterne;
 import td.insta.pfe.soutenance.AjustementsPlanning.Contexte;
 import td.insta.pfe.soutenance.EvenementsConvocations.ConvocationNotifiee;
 import td.insta.pfe.soutenance.ModelesConvocations.Avis;
@@ -57,8 +58,6 @@ import td.insta.pfe.utilisateur.Utilisateur;
 @Transactional
 public class RetraitPublicationService {
 
-    static final int MOTIF_MIN = 10;
-    static final int MOTIF_MAX = 500;
     private static final Logger LOG = LoggerFactory.getLogger(RetraitPublicationService.class);
     private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH);
 
@@ -117,7 +116,7 @@ public class RetraitPublicationService {
      */
     @Transactional(propagation = Propagation.SUPPORTS)
     public PlanningFiliere retirer(Long utilisateurId, Long planningId, DemandeRetrait demande) {
-        String motif = motif(demande.motif());
+        String motif = MotifInterne.verifier(demande.motif(), "du retrait");
         return verrou.publier(() -> ajustements.sousVerrou(utilisateurId, () -> {
             Contexte ctx = ajustements.contexte(utilisateurId, planningId);
             Planning planning = ctx.planning();
@@ -307,14 +306,5 @@ public class RetraitPublicationService {
     /** Début de la première soutenance placée, à l'heure de N'Djamena. */
     static Optional<Instant> premiereSoutenance(Planning planning) {
         return planning.getSoutenances().stream().map(Soutenance::debut).min(Comparator.naturalOrder());
-    }
-
-    private static String motif(String motif) {
-        String texte = motif == null ? "" : motif.strip();
-        if (texte.length() < MOTIF_MIN || texte.length() > MOTIF_MAX) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le motif du retrait doit compter de "
-                    + MOTIF_MIN + " à " + MOTIF_MAX + " caractères (il en compte " + texte.length() + ").");
-        }
-        return texte;
     }
 }

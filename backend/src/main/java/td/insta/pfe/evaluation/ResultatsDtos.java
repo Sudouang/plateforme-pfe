@@ -1,6 +1,7 @@
 package td.insta.pfe.evaluation;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -8,7 +9,7 @@ import java.util.List;
 import td.insta.pfe.evaluation.GrilleEvaluationDtos.CritereVue;
 import td.insta.pfe.soutenance.RoleJury;
 
-/** Les résultats des soutenances (US-51), pour le responsable de la filière et l'administrateur. */
+/** Les résultats des soutenances (US-51) et leur validation (US-52), pour le responsable de la filière et l'administrateur. */
 public final class ResultatsDtos {
 
     private ResultatsDtos() {
@@ -30,11 +31,33 @@ public final class ResultatsDtos {
     /**
      * @param commencee l'heure de début est atteinte, à l'heure de N'Djamena : le jury peut noter
      * @param vousSiegez la personne connectée est membre de ce jury : les notes des autres ne sont pas envoyées
-     * @param noteFinale sur 20, au centième ; {@code null} tant qu'une seule note manque
+     * @param noteFinale sur 20, au centième ; {@code null} tant qu'une seule note manque ;
+     *        une fois validée, celle enregistrée, qui ne se recalcule plus
+     * @param versionNotes à renvoyer pour valider : elle révèle une note changée depuis l'affichage
+     * @param validation la validation en cours, ou {@code null}
+     * @param annulations les validations annulées, la plus récente d'abord
+     * @param quiValide qui peut valider à la place de la personne connectée, si elle siège ; {@code null} sinon
      */
     public record ResultatSoutenance(Long id, String projet, List<String> etudiants, LocalDate date,
             LocalTime heureDebut, LocalTime heureFin, String salle, boolean commencee, boolean vousSiegez,
-            int notesSaisies, int notesAttendues, BigDecimal noteFinale, List<ResultatJure> jury) {
+            int notesSaisies, int notesAttendues, BigDecimal noteFinale, List<ResultatJure> jury,
+            long versionNotes, ValidationVue validation, List<AnnulationVue> annulations, String quiValide) {
+    }
+
+    public record ValidationVue(Long id, Instant valideeLe, String valideePar) {
+    }
+
+    /** @param motif {@code null} pour une personne qui siège : il peut parler des notes des autres jurés */
+    public record AnnulationVue(BigDecimal noteFinale, Instant valideeLe, String valideePar, Instant annuleeLe,
+            String annuleePar, String motif) {
+    }
+
+    /** @param versionNotes celle du résultat affiché */
+    public record DemandeValidation(long versionNotes) {
+    }
+
+    /** @param motif interne, de 10 à 500 caractères */
+    public record DemandeAnnulation(Long validationId, String motif) {
     }
 
     /**

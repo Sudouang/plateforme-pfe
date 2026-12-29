@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import td.insta.pfe.commun.Formats;
 import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.evaluation.NotesDtos.CritereNote;
 import td.insta.pfe.evaluation.NotesDtos.DemandeNote;
@@ -33,7 +34,8 @@ import td.insta.pfe.utilisateur.Utilisateur;
 /**
  * Notes du jury par critère (US-50). Seuls les membres du jury d'une soutenance publiée de l'année
  * active la notent, dès son heure de début, et chacun ne lit que ses propres notes. L'encadrant externe
- * invité ne note pas (H-32). Les notes partielles sont permises et restent modifiables.
+ * invité ne note pas (H-32). Les notes partielles sont permises et restent modifiables jusqu'à leur
+ * validation (US-52).
  */
 @Service
 @Transactional
@@ -44,13 +46,15 @@ public class NotesService {
 
     private final NoteRepository notes;
     private final GrilleEvaluationRepository grilles;
+    private final ValidationNotesRepository validations;
     private final EntityManager entityManager;
     private final Clock horloge;
 
-    public NotesService(NoteRepository notes, GrilleEvaluationRepository grilles, EntityManager entityManager,
-            Clock horloge) {
+    public NotesService(NoteRepository notes, GrilleEvaluationRepository grilles,
+            ValidationNotesRepository validations, EntityManager entityManager, Clock horloge) {
         this.notes = notes;
         this.grilles = grilles;
+        this.validations = validations;
         this.entityManager = entityManager;
         this.horloge = horloge;
     }
@@ -67,12 +71,15 @@ public class NotesService {
     /**
      * Enregistre les notes changées. La ligne du planning puis celle de la grille restent verrouillées
      * jusqu'à la fin de la transaction : la publication ne peut pas être retirée pendant la saisie, la
-     * modification de la grille passe avant ou après, et deux fenêtres du même juré se suivent.
+     * modification de la grille et la validation des notes passent avant ou après, et deux fenêtres du même
+     * juré se suivent.
      */
     public FicheNotes enregistrer(Long utilisateurId, Long soutenanceId, DemandeNotes demande) {
         MembreJury membre = place(utilisateurId, soutenanceId);
         Planning planning = membre.getSoutenance().getPlanning();
         entityManager.refresh(planning, LockModeType.PESSIMISTIC_WRITE);
+        // Relue sous le verrou : son compteur de notes est bien le dernier.
+        entityManager.refresh(membre.getSoutenance());
         verifierModifiable(membre.getSoutenance());
 
         String code = planning.getFiliere().getCode();
@@ -86,16 +93,20 @@ public class NotesService {
         }
         // Lues après les verrous : ce sont bien les dernières notes enregistrées.
         Map<Long, Note> actuelles = parCritere(membre);
-        appliquer(membre, grille, actuelles, demande.notes());
+        if (appliquer(membre, grille, actuelles, demande.notes())) {
+            membre.getSoutenance().notesModifiees();
+        }
         notes.flush();
         return fiche(membre, grille, actuelles);
     }
 
-    private void appliquer(MembreJury membre, GrilleEvaluation grille, Map<Long, Note> actuelles,
+    /** Vrai si au moins une note a changé. */
+    private boolean appliquer(MembreJury membre, GrilleEvaluation grille, Map<Long, Note> actuelles,
             List<DemandeNote> demandes) {
         Map<Long, Critere> restants = grille.getCriteres().stream()
                 .collect(Collectors.toMap(Critere::getId, Function.identity()));
         Instant maintenant = horloge.instant();
+        boolean change = false;
         for (DemandeNote d : demandes) {
             Critere critere = restants.remove(d.critereId());
             if (critere == null) {
@@ -115,6 +126,7 @@ public class NotesService {
                 throw conflit("Votre note du critère « " + critere.getLibelle() + " » a changé dans une autre "
                         + "fenêtre ou sur un autre appareil : rechargez vos notes, puis refaites vos changements.");
             }
+            change = true;
             if (d.valeur() == null) {
                 notes.delete(actuelles.remove(critere.getId()));
             } else if (note == null) {
@@ -123,9 +135,10 @@ public class NotesService {
                 note.modifier(d.valeur(), maintenant);
             }
         }
+        return change;
     }
 
-    /** Le seul endroit qui décide si les notes se modifient ; la validation (US-52) s'y ajoutera. */
+    /** Le seul endroit qui décide si les notes se modifient. */
     private void verifierModifiable(Soutenance soutenance) {
         if (!soutenance.getPlanning().estPublie()) {
             throw introuvable();
@@ -134,6 +147,10 @@ public class NotesService {
             LocalDateTime debut = LocalDateTime.ofInstant(soutenance.debut(), Fuseau.TCHAD);
             throw conflit("La saisie des notes s'ouvrira le " + DEBUT.format(debut) + " (heure de N'Djamena).");
         }
+        validations.findBySoutenanceIdAndActiveTrue(soutenance.getId()).ifPresent(v -> {
+            throw conflit("Les notes de cette soutenance ont été validées le " + Formats.dateHeure(v.getValideeLe())
+                    + " : elles ne se modifient plus. Votre saisie n'a pas été enregistrée.");
+        });
     }
 
     /** 404 pour tous les autres cas : la réponse ne dit pas si la soutenance existe. */
@@ -156,6 +173,7 @@ public class NotesService {
         return new FicheNotes(s.getId(), s.getPlanning().getFiliere().getCode(), s.getProjet().getSujet().getTitre(),
                 etudiants, s.getCreneau().getDate(), s.getCreneau().getHeureDebut(), s.getCreneau().getHeureFin(),
                 s.getSalle().getNom(), membre.getRole(), s.estCommencee(horloge.instant()),
+                validations.findBySoutenanceIdAndActiveTrue(s.getId()).map(ValidationNotes::getValideeLe).orElse(null),
                 grille == null ? null : grille.getVersion(), criteres);
     }
 

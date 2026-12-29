@@ -5,10 +5,12 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -32,11 +34,14 @@ import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.openpdf.text.pdf.PdfName;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -67,13 +72,16 @@ import td.insta.pfe.utilisateur.Role;
 import td.insta.pfe.utilisateur.Utilisateur;
 
 /**
- * US-51 : avancement, note finale, détail par juré et procès-verbal. Brahim est responsable de RT : il ne siège pas pour
+ * US-51 : avancement, note finale, détail par juré et procès-verbal. US-52 : validation et annulation. Brahim est responsable de RT : il ne siège pas pour
  * « Annuaire », mais préside « Capteurs ». Haoua est responsable d'IG.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@ExtendWith(OutputCaptureExtension.class)
 class ResultatsControllerTest {
+
+    private static final String MOTIF = "Le président a inversé deux notes (fictif)";
 
     private static final String URL = "/api/filieres/resultats";
     private static final String ANNUAIRE = "$.filieres[0].soutenances[0]";
@@ -375,6 +383,220 @@ class ResultatsControllerTest {
         procesVerbal(brahim, 999_999L).andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").value(message));
     }
 
+    @Test
+    void laValidationFigeLaNoteLaSaisieEtLaMentionDuProcesVerbal() throws Exception {
+        toutNoter(annuaire);
+        valider(brahim, annuaire, 0).andExpect(status().isOk())
+                .andExpect(jsonPath("$.noteFinale").value(13.69))
+                .andExpect(jsonPath("$.validation.valideePar").value("Brahim Oumar"))
+                .andExpect(jsonPath("$.validation.valideeLe").value(horloge.instant().toString()))
+                .andExpect(jsonPath("$.annulations", empty()));
+
+        String quand = Formats.dateHeure(horloge.instant());
+        Long rapport = grille.getCriteres().getFirst().getId();
+        saisir(kaltouma, rapport, "20", "14.5").andExpect(status().isConflict()).andExpect(jsonPath("$.detail")
+                .value("Les notes de cette soutenance ont été validées le " + quand
+                        + " : elles ne se modifient plus. Votre saisie n'a pas été enregistrée."));
+        mesNotes(kaltouma).andExpect(jsonPath("$.valideeLe").value(horloge.instant().toString()))
+                .andExpect(jsonPath("$.criteres[0].note").value(14.5));
+
+        assertThat(pages(contenu(procesVerbal(brahim, annuaire))).getFirst()).contains("Modèle provisoire",
+                "Note finale : 13,69 / 20").doesNotContain("notes non validées");
+        valider(admin, annuaire, 0).andExpect(status().isConflict()).andExpect(jsonPath("$.detail")
+                .value("Les notes de cette soutenance sont déjà validées, depuis le " + quand + "."));
+    }
+
+    /** Une note changée directement en base donne le même effet qu'une nouvelle formule de calcul. */
+    @Test
+    void laNoteValideeNeSeRecalculePlus() throws Exception {
+        toutNoter(annuaire);
+        valider(brahim, annuaire, 0).andExpect(status().isOk());
+        jdbc.update("update note set valeur = 0");
+
+        lire(brahim).andExpect(jsonPath(ANNUAIRE + ".noteFinale").value(13.69));
+        assertThat(pages(contenu(procesVerbal(brahim, annuaire))).getFirst()).contains("Note finale : 13,69 / 20");
+    }
+
+    @Test
+    void lAnnulationRouvreLaSaisieEtGardeLaTraceSansJournaliserLeMotif(CapturedOutput journal) throws Exception {
+        toutNoter(annuaire);
+        valider(brahim, annuaire, 0);
+        Long premiere = validation(annuaire);
+        heure(LocalTime.of(9, 15));
+        annuler(admin, annuaire, premiere, "  " + MOTIF + " ").andExpect(status().isOk())
+                .andExpect(jsonPath("$.validation").value(nullValue()))
+                .andExpect(jsonPath("$.noteFinale").value(13.69))
+                .andExpect(jsonPath("$.annulations", hasSize(1)))
+                .andExpect(jsonPath("$.annulations[0].noteFinale").value(13.69))
+                .andExpect(jsonPath("$.annulations[0].valideePar").value("Brahim Oumar"))
+                .andExpect(jsonPath("$.annulations[0].annuleePar").value("Fictif Admin"))
+                .andExpect(jsonPath("$.annulations[0].annuleeLe").value(horloge.instant().toString()))
+                .andExpect(jsonPath("$.annulations[0].motif").value(MOTIF));
+        assertThat(journal.getAll()).contains("Validation des notes de la soutenance " + annuaire + " annulée")
+                .doesNotContain(MOTIF);
+
+        assertThat(pages(contenu(procesVerbal(brahim, annuaire))).getFirst())
+                .contains("Modèle provisoire", "Projet – notes non validées");
+        annuler(admin, annuaire, premiere, MOTIF).andExpect(status().isConflict()).andExpect(jsonPath("$.detail")
+                .value("Cette validation a déjà été annulée depuis votre affichage : rien n'a changé."));
+
+        // La saisie reprend, puis une seconde validation fige la nouvelle note ; la première reste lisible.
+        mesNotes(kaltouma).andExpect(jsonPath("$.valideeLe").value(nullValue()));
+        enregistrer(grille.getCriteres().getFirst().getId(), "20", "14.5");
+        valider(brahim, annuaire, 1).andExpect(status().isOk()).andExpect(jsonPath("$.noteFinale").value(14.24))
+                .andExpect(jsonPath("$.annulations[0].noteFinale").value(13.69));
+        // L'ancienne validation, affichée ailleurs, n'annule pas la nouvelle.
+        annuler(brahim, annuaire, premiere, MOTIF).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select count(*) from validation_notes where active", Long.class)).isOne();
+        // Ni un juré ni un autre non-décideur ne lit le motif.
+        assertThat(mesNotes(kaltouma).andReturn().getResponse().getContentAsString()).doesNotContain(MOTIF);
+    }
+
+    @Test
+    void laValidationEstRefuseeSiUneNoteManqueOuAChange() throws Exception {
+        toutNoter(annuaire);
+        Long rapport = grille.getCriteres().getFirst().getId();
+        // Rien ne change, donc le compteur ne bouge pas : la page affichée reste valable.
+        enregistrer(rapport, "14.50", "14.5");
+        lire(brahim).andExpect(jsonPath(ANNUAIRE + ".versionNotes").value(0));
+
+        enregistrer(rapport, "20", "14.5");
+        valider(brahim, annuaire, 0).andExpect(status().isConflict()).andExpect(jsonPath("$.detail")
+                .value("Une note a changé depuis votre affichage : rien n'a été validé. Vérifiez la note finale avant "
+                        + "de valider."));
+
+        enregistrer(rapport, "null", "20");
+        lire(brahim).andExpect(jsonPath(ANNUAIRE + ".versionNotes").value(2));
+        valider(brahim, annuaire, 2).andExpect(status().isConflict()).andExpect(jsonPath("$.detail")
+                .value("Validation impossible : il n'y a pas encore de note finale (11 sur 12 notes saisies)."));
+        assertThat(jdbc.queryForObject("select count(*) from validation_notes", Long.class)).isZero();
+    }
+
+    /** Le responsable juré ne valide ni n'annule, et n'apprend rien de plus à aucun moment. */
+    @Test
+    void leResponsableJureNeDecidePasEtNeRecoitJamaisLeDetail() throws Exception {
+        noter(capteurs, brahim, "10", "10", "10", "10");
+        noter(capteurs, mariam, "17.25", "17.25", "17.25", "17.25");
+        noter(capteurs, idriss, "18.5", "18.5", "18.5", "18.5");
+        String refus = "Vous faites partie de ce jury : une autre personne doit valider les notes de cette soutenance "
+                + "ou annuler leur validation.";
+        valider(brahim, capteurs, 0).andExpect(status().isForbidden()).andExpect(jsonPath("$.detail").value(refus));
+        seulesSesNotes(nullValue());
+        lire(brahim).andExpect(jsonPath(CAPTEURS + ".quiValide").value("Un administrateur doit la valider."))
+                .andExpect(jsonPath(ANNUAIRE + ".quiValide").value(nullValue()));
+
+        valider(admin, capteurs, 0).andExpect(status().isOk()).andExpect(jsonPath("$.jury[1].notes[0]").value(17.25));
+        seulesSesNotes(notNullValue());
+        annuler(brahim, capteurs, validation(capteurs), MOTIF).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value(refus));
+
+        annuler(admin, capteurs, validation(capteurs), MOTIF).andExpect(status().isOk());
+        seulesSesNotes(nullValue());
+        // Le motif peut citer les notes des autres : il ne le reçoit pas non plus.
+        String corps = lire(brahim).andExpect(jsonPath(CAPTEURS + ".annulations", hasSize(1)))
+                .andExpect(jsonPath(CAPTEURS + ".annulations[0].motif").value(nullValue()))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(corps).doesNotContain(MOTIF);
+    }
+
+    /** Précision A : la règle regarde le jury, pas le rôle. */
+    @Test
+    void unJureDevenuAdministrateurNeValidePasSaSoutenance() throws Exception {
+        noter(capteurs, brahim, "10", "10", "10", "10");
+        noter(capteurs, mariam, "17.25", "17.25", "17.25", "17.25");
+        noter(capteurs, idriss, "18.5", "18.5", "18.5", "18.5");
+        jdbc.update("update utilisateur set role = 'ADMINISTRATEUR' where id = ?", mariam.getId());
+        em.clear();
+        mariam = em.find(Utilisateur.class, mariam.getId());
+
+        valider(mariam, capteurs, 0).andExpect(status().isForbidden());
+        // Un autre administrateur existe ; puis Mariam reste seule.
+        quiValide(CAPTEURS).value("Un autre administrateur doit la valider.");
+        jdbc.update("update utilisateur set actif = false where role = 'ADMINISTRATEUR' and id <> ?", mariam.getId());
+        quiValide(CAPTEURS).value("Un autre administrateur, qui ne siège pas dans ce jury, doit la valider : aucun "
+                + "compte actif ne le permet pour l'instant.");
+        // Le responsable de RT ne siège pas pour « Annuaire » : lui peut valider.
+        quiValide(ANNUAIRE).value("Le responsable de la filière doit la valider.");
+        jdbc.update("update utilisateur set actif = true where id = ?", admin.getId());
+        quiValide(ANNUAIRE).value("Le responsable de la filière ou un autre administrateur doit la valider.");
+        valider(admin, capteurs, 0).andExpect(status().isOk());
+    }
+
+    @Test
+    void lesDroitsLeMotifEtLePlanningSontControles() throws Exception {
+        toutNoter(annuaire);
+        for (Utilisateur u : List.of(kaltouma, nour, abdel)) {
+            valider(u, annuaire, 0).andExpect(status().isForbidden());
+            annuler(u, annuaire, 1L, MOTIF).andExpect(status().isForbidden());
+        }
+        valider(haoua, annuaire, 0).andExpect(status().isNotFound());
+        valider(brahim, 999_999L, 0).andExpect(status().isNotFound());
+
+        valider(brahim, annuaire, 0).andExpect(status().isOk());
+        for (String motif : List.of("Court", "x".repeat(501))) {
+            annuler(brahim, annuaire, validation(annuaire), motif).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.detail").value("Le motif de l'annulation doit compter de 10 à 500 "
+                            + "caractères (il en compte " + motif.length() + ")."));
+        }
+        annuler(haoua, annuaire, validation(annuaire), MOTIF).andExpect(status().isNotFound());
+
+        jdbc.update("update annee_universitaire set active = null");
+        annuler(brahim, annuaire, validation(annuaire), MOTIF).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Le planning de cette soutenance n'est pas publié pour l'année "
+                        + "active : ses notes ne se valident pas."));
+    }
+
+    /** Brahim relit la page et le PDF : ses notes et la note finale, jamais 17,25 ni 18,5. */
+    private void seulesSesNotes(Matcher<Object> validation) throws Exception {
+        String corps = lire(brahim).andExpect(jsonPath(CAPTEURS + ".validation").value(validation))
+                .andExpect(jsonPath(CAPTEURS + ".noteFinale").value(15.25))
+                .andExpect(jsonPath(CAPTEURS + ".jury[0].notes[0]").value(is("10")))
+                .andExpect(jsonPath(CAPTEURS + ".jury[1].notes").value(nullValue()))
+                .andExpect(jsonPath(CAPTEURS + ".jury[2].moyenne").value(nullValue()))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(corps).doesNotContain("17.25", "18.5");
+        assertThat(pages(contenu(procesVerbal(brahim, capteurs))).getFirst()).doesNotContain("17,25", "18,5");
+    }
+
+    /** Ce que lit Mariam, administratrice ; la filière RT vient après IG. */
+    private AttenteJson quiValide(String soutenance) throws Exception {
+        ResultActions reponse = lire(mariam);
+        return attendu -> reponse.andExpect(jsonPath(soutenance.replace("filieres[0]", "filieres[1]") + ".quiValide")
+                .value(attendu));
+    }
+
+    private interface AttenteJson {
+        void value(String attendu) throws Exception;
+    }
+
+    private Long validation(Long soutenance) {
+        em.flush();
+        return jdbc.queryForObject("select id from validation_notes where active and soutenance_id = ?", Long.class,
+                soutenance);
+    }
+
+    private ResultActions valider(Utilisateur u, Long soutenance, long versionNotes) throws Exception {
+        return poster(u, soutenance, "", "{\"versionNotes\":" + versionNotes + "}");
+    }
+
+    private ResultActions annuler(Utilisateur u, Long soutenance, Long validation, String motif) throws Exception {
+        return poster(u, soutenance, "/annulation", "{\"validationId\":" + validation + ",\"motif\":\"" + motif
+                + "\"}");
+    }
+
+    private ResultActions poster(Utilisateur u, Long soutenance, String suite, String corps) throws Exception {
+        em.flush();
+        em.clear();
+        return mockMvc.perform(post("/api/soutenances/" + soutenance + "/validation" + suite).with(en(u))
+                .contentType(MediaType.APPLICATION_JSON).content(corps));
+    }
+
+    private ResultActions mesNotes(Utilisateur u) throws Exception {
+        em.flush();
+        em.clear();
+        return mockMvc.perform(get("/api/soutenances/" + annuaire + "/mes-notes").with(en(u)));
+    }
+
     private ResultActions procesVerbal(Utilisateur u, Long soutenance) throws Exception {
         em.flush();
         em.clear();
@@ -426,12 +648,16 @@ class ResultatsControllerTest {
     }
 
     private void enregistrer(Long critere, String valeur, String precedente) throws Exception {
+        saisir(kaltouma, critere, valeur, precedente).andExpect(status().isOk());
+    }
+
+    private ResultActions saisir(Utilisateur u, Long critere, String valeur, String precedente) throws Exception {
+        em.flush();
         em.clear();
-        mockMvc.perform(put("/api/soutenances/" + annuaire + "/mes-notes").with(en(kaltouma))
+        return mockMvc.perform(put("/api/soutenances/" + annuaire + "/mes-notes").with(en(u))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"versionGrille\":" + grille.getVersion() + ",\"notes\":[{\"critereId\":" + critere
-                        + ",\"valeur\":" + valeur + ",\"precedente\":" + precedente + "}]}"))
-                .andExpect(status().isOk());
+                        + ",\"valeur\":" + valeur + ",\"precedente\":" + precedente + "}]}"));
     }
 
     private ResultActions lire(Utilisateur u) throws Exception {
