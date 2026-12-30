@@ -39,6 +39,8 @@ export interface MonBinome {
   /** Dernier refus reçu, tant que l'étudiant est seul et n'attend aucune réponse. */
   dernierRefus: Refus | null;
   invitationsRecues: InvitationVue[];
+  /** Année du projet que l'étudiant reprend (US-80) ; son groupe ne change alors plus. */
+  reprisDe?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

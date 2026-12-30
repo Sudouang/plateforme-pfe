@@ -18,5 +18,8 @@ public enum ActionJournal {
     MOYENNE_SAISIE,
     MOYENNE_MODIFIEE,
     MOYENNE_EFFACEE,
-    MOYENNES_IMPORTEES
+    MOYENNES_IMPORTEES,
+    /** Un projet non soutenu continue dans l'année active (US-80). */
+    PROJET_REPRIS,
+    REPRISE_ANNULEE
 }

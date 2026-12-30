@@ -22,6 +22,7 @@ import td.insta.pfe.jalon.JalonDtos.ProjetSuivi;
 import td.insta.pfe.jalon.JalonDtos.SuiviFiliere;
 import td.insta.pfe.jalon.JalonService;
 import td.insta.pfe.livrable.LivrableDtos.LivrableVue;
+import td.insta.pfe.projet.Projet;
 import td.insta.pfe.reunion.ReunionDtos.ProjetReunions;
 import td.insta.pfe.reunion.ReunionDtos.ReunionVue;
 import td.insta.pfe.reunion.ReunionService;
@@ -75,8 +76,9 @@ public class TableauEtudiantService {
         MesJalons mesJalons = jalons.mesJalons(etudiantId);
         SuiviFiliere filiere = mesJalons.filieres().stream().findFirst().orElse(null);
         List<JalonVue> calendrier = filiere == null ? List.of() : filiere.jalons();
-        List<LivrableVue> deposes = filiere == null ? List.of()
-                : filiere.projets().stream().findFirst().map(ProjetSuivi::livrables).orElse(List.of());
+        ProjetSuivi sien = filiere == null ? null : filiere.projets().stream().findFirst().orElse(null);
+        List<LivrableVue> deposes = sien == null ? List.of() : sien.livrables();
+        LocalDate reprisLe = sien == null ? null : sien.reprisLe();
         // Les versions arrivent les plus récentes d'abord pour chaque jalon : la première vue est la dernière.
         Map<Long, LivrableVue> dernieres = new HashMap<>();
         deposes.forEach(l -> dernieres.putIfAbsent(l.jalonId(), l));
@@ -84,7 +86,8 @@ public class TableauEtudiantService {
         List<Echeance> echeances = calendrier.stream()
                 .map(j -> echeance(j, dernieres.get(j.id()), aujourdhui)).toList();
         Echeance prochaine = echeances.stream().filter(e -> e.jours() >= 0).findFirst().orElse(null);
-        List<Echeance> retards = echeances.stream().filter(e -> e.jours() < 0 && e.etat() != Etat.VALIDE).toList();
+        List<Echeance> retards = echeances.stream().filter(e -> e.jours() < 0 && e.etat() != Etat.VALIDE
+                && Projet.attendu(e.dateLimite(), reprisLe)).toList();
         Map<Long, String> noms = new HashMap<>();
         calendrier.forEach(j -> noms.put(j.id(), j.nom()));
         List<Relecture> relectures = deposes.stream().filter(l -> l.reluLe() != null)

@@ -25,7 +25,7 @@ export function etatGroupe(e: MonBinome): { etat: EtatEtiquette; libelle: string
   if (e.invitationEnvoyee) {
     return { etat: 'info', libelle: 'Invitation en attente', icone: 'schedule_send' };
   }
-  if (!e.binomesAutorises) {
+  if (!e.binomesAutorises || e.reprisDe) {
     return { etat: 'neutre', libelle: 'PFE réalisé seul', icone: 'person' };
   }
   return { etat: 'neutre', libelle: 'Sans binôme', icone: 'person' };

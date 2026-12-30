@@ -13,6 +13,9 @@ public interface ValidationNotesRepository extends JpaRepository<ValidationNotes
     /** La validation en cours de cette soutenance, si ses notes sont validées. */
     Optional<ValidationNotes> findBySoutenanceIdAndActiveTrue(Long soutenanceId);
 
+    /** US-80 : le résultat de cette soutenance est-il publié ? */
+    boolean existsBySoutenanceIdAndActiveTrueAndPublieeLeIsNotNull(Long soutenanceId);
+
     /** Toutes les validations de ces plannings, annulées comprises, les plus récentes d'abord. */
     @Query("select v from ValidationNotes v join fetch v.valideePar left join fetch v.annuleePar"
             + " left join fetch v.publieePar"

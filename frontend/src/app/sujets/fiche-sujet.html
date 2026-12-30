@@ -12,7 +12,8 @@
       <app-etiquette [etat]="statuts[s.statut].etat">{{ statuts[s.statut].libelle }}</app-etiquette>
       <h1>{{ s.titre }}</h1>
       <p>
-        Proposé par {{ s.auteur.prenom }} {{ s.auteur.nom }} · année {{ s.annee }} · modifié le
+        {{ s.reprise ? 'Encadré' : 'Proposé' }} par {{ s.auteur.prenom }} {{ s.auteur.nom }} · année
+        {{ s.annee }} · modifié le
         {{ s.dateModification | date: 'd MMMM y à HH:mm' }}
       </p>
       @if (s.entreprise) {
@@ -37,6 +38,15 @@
       </div>
     }
   </div>
+
+  @if (s.reprise; as r) {
+    <p class="info" role="status">
+      Projet repris de {{ r.annee }} : ce sujet en est la copie et ne se modifie pas.
+      @if (r.auteurOrigine) {
+        Il a été proposé à l'origine par {{ r.auteurOrigine }}.
+      }
+    </p>
+  }
 
   @switch (s.statut) {
     @case ('BROUILLON') {

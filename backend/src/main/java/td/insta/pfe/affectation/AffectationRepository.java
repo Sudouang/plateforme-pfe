@@ -16,6 +16,9 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
     @EntityGraph(attributePaths = {"groupe", "sujet", "sujet.auteur", "campagne"})
     Optional<Affectation> findByCampagneIdAndGroupeId(Long campagneId, Long groupeId);
 
+    /** US-80 : ce groupe figure-t-il dans le résultat d'une affectation ? */
+    boolean existsByGroupeId(Long groupeId);
+
     /** Vrai si un autre groupe a déjà ce sujet. */
     boolean existsBySujetIdAndIdNot(Long sujetId, Long id);
 

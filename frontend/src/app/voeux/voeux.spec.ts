@@ -86,6 +86,15 @@ describe('Voeux', () => {
     return [...el.querySelectorAll('.classement li a')].map((x) => x.textContent!.trim());
   }
 
+  it('ne propose aucun classement à celui qui reprend un projet (US-80)', () => {
+    const el = ouvrir({ ...ouverts, reprisDe: '2024-2025', sujetAffecte: a })
+      .nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Vous reprenez votre projet de 2024-2025');
+    expect(el.textContent).toContain('Projet repris');
+    expect(el.textContent).not.toContain('Mon classement');
+    expect(bouton(el, 'Enregistrer mes vœux')).toBeUndefined();
+  });
+
   it('classe des sujets, les réordonne et enregistre la liste', () => {
     const fixture = ouvrir(ouverts);
     const el = fixture.nativeElement as HTMLElement;

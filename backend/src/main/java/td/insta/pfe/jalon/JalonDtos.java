@@ -39,9 +39,11 @@ public final class JalonDtos {
 
     /**
      * Un projet qui suit les jalons : celui de l'étudiant, ou ceux de l'encadrant, avec toutes les
-     * versions déposées (US-27), les plus récentes d'abord pour chaque jalon.
+     * versions déposées (US-27), les plus récentes d'abord pour chaque jalon. {@code reprisLe} : jour de
+     * la reprise d'un projet non soutenu (US-80), sinon null ; un jalon passé avant n'est pas en retard.
      */
-    public record ProjetSuivi(Long id, String titre, String etudiants, List<LivrableVue> livrables) {
+    public record ProjetSuivi(Long id, String titre, String etudiants, List<LivrableVue> livrables,
+            LocalDate reprisLe) {
     }
 
     public record SuiviFiliere(String code, String nom, List<JalonVue> jalons, List<ProjetSuivi> projets) {

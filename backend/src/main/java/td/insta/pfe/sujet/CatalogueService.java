@@ -19,6 +19,7 @@ import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.binome.BinomeInterditRepository;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.sujet.SujetDtos.Catalogue;
 import td.insta.pfe.sujet.SujetDtos.Facettes;
@@ -45,15 +46,17 @@ public class CatalogueService {
     private final UtilisateurRepository utilisateurs;
     private final ProfilEtudiantRepository profilsEtudiants;
     private final BinomeInterditRepository binomesInterdits;
+    private final ProjetRepository projets;
 
     public CatalogueService(SujetRepository sujets, AnneeUniversitaireRepository annees,
             UtilisateurRepository utilisateurs, ProfilEtudiantRepository profilsEtudiants,
-            BinomeInterditRepository binomesInterdits) {
+            BinomeInterditRepository binomesInterdits, ProjetRepository projets) {
         this.sujets = sujets;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
         this.profilsEtudiants = profilsEtudiants;
         this.binomesInterdits = binomesInterdits;
+        this.projets = projets;
     }
 
     public Catalogue consulter(FiltresCatalogue filtres, Long utilisateurId) {
@@ -84,10 +87,12 @@ public class CatalogueService {
 
     /**
      * Un sujet validé est lisible par le personnel enseignant et l'administrateur, et par les
-     * étudiants des filières qu'il vise (US-17).
+     * étudiants des filières qu'il vise (US-17). Un sujet affecté, copie d'un projet repris (US-80), n'est
+     * lisible, côté étudiants, que par ceux qui le réalisent.
      */
     boolean lisibleAuCatalogue(Sujet s, Long utilisateurId) {
-        if (s.getStatut() != StatutSujet.VALIDE) {
+        boolean affecte = s.getStatut() == StatutSujet.AFFECTE;
+        if (s.getStatut() != StatutSujet.VALIDE && !affecte) {
             return false;
         }
         Utilisateur u = utilisateurs.findById(utilisateurId).orElse(null);
@@ -96,7 +101,7 @@ public class CatalogueService {
         }
         return switch (u.getRole()) {
             case ENSEIGNANT, RESPONSABLE, ADMINISTRATEUR -> true;
-            case ETUDIANT -> profilsEtudiants.findById(utilisateurId)
+            case ETUDIANT -> affecte ? projets.realisePar(s.getId(), utilisateurId) : profilsEtudiants.findById(utilisateurId)
                     .map(p -> s.getFilieres().stream().anyMatch(f -> f.getId().equals(p.getFiliere().getId())))
                     .orElse(false);
             default -> false;

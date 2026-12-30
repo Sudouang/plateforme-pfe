@@ -20,6 +20,10 @@ const GROUPES: { titre: string; actions: Record<string, string> }[] = [
     },
   },
   {
+    titre: 'Projets repris',
+    actions: { PROJET_REPRIS: 'Projet repris', REPRISE_ANNULEE: 'Reprise annulée' },
+  },
+  {
     titre: 'Notes',
     actions: {
       NOTES_MODIFIEES: "Notes d'un juré enregistrées",

@@ -111,9 +111,12 @@ public class Livrable {
         return true;
     }
 
-    /** Déposé après la fin du jour limite du jalon, heure de N'Djamena. */
+    /**
+     * Déposé après la fin du jour limite du jalon, heure de N'Djamena. Un jalon déjà passé quand le projet a
+     * été repris n'est pas un retard (US-80).
+     */
     public boolean isEnRetard() {
-        return deposeLe.atZone(Fuseau.TCHAD).toLocalDate().isAfter(jalon.getDateLimite());
+        return projet.doitRespecter(jalon.getDateLimite()) && deposeLe.atZone(Fuseau.TCHAD).toLocalDate().isAfter(jalon.getDateLimite());
     }
 
     public Long getId() {

@@ -37,6 +37,8 @@ export interface SujetResume {
   annee: string;
   filieres: FiliereCourte[];
   dateModification: string;
+  /** Année du projet repris dont ce sujet est la copie (US-80), dans « Mes sujets » ; sinon null. */
+  reprisDe?: string | null;
 }
 
 export interface Personne {
@@ -67,6 +69,8 @@ export interface Sujet extends SujetResume {
   decidable: boolean;
   /** Pourquoi rien ne se modifie : l'année du sujet n'est pas active ou est archivée (US-54). */
   raisonVerrou: string | null;
+  /** Copie du sujet d'un projet repris (US-80), et son premier auteur s'il a changé ; sinon null. */
+  reprise?: { annee: string; auteurOrigine: string | null } | null;
 }
 
 /** Ligne de la liste « Sujets à valider » (US-16). */

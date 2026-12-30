@@ -123,6 +123,20 @@ public class Sujet {
         appliquer(contenu);
     }
 
+    /**
+     * US-80 : la copie du sujet d'un projet repris, dans l'année active. Déjà affectée, elle n'entre ni au
+     * catalogue ni dans les vœux et ne se modifie pas. Son auteur est l'encadrant du projet repris.
+     */
+    public static Sujet copiePourReprise(Sujet origine, Utilisateur encadrant, AnneeUniversitaire annee,
+            Filiere filiere, int nbEtudiants) {
+        Sujet copie = new Sujet(encadrant, annee, new Contenu(origine.getTitre(), origine.getDescription(),
+                origine.getObjectifs(), origine.getPrerequis(), origine.getDomaine(), nbEtudiants, List.of(filiere),
+                origine.getTechnologies()));
+        copie.entreprise = origine.getEntreprise();
+        copie.statut = StatutSujet.AFFECTE;
+        return copie;
+    }
+
     /** Ce que l'enseignant saisit : regroupé pour ne pas multiplier les paramètres. */
     public record Contenu(String titre, String description, String objectifs, String prerequis,
             String domaine, int nbEtudiants, Collection<Filiere> filieres, List<String> technologies) {

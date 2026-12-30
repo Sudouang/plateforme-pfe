@@ -96,6 +96,9 @@ public class SecurityConfig {
                         // US-23 : moyennes et affectation automatique, par filière.
                         .requestMatchers("/api/moyennes/**", "/api/affectations", "/api/affectations/**")
                                 .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
+                        // US-80 : reprise d'un projet non soutenu, par filière.
+                        .requestMatchers("/api/reprises", "/api/reprises/**")
+                                .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")
                         // US-39 : période et créneaux des soutenances, par filière.
                         .requestMatchers("/api/soutenances/periodes", "/api/soutenances/periodes/**")
                                 .hasAnyRole("RESPONSABLE", "ADMINISTRATEUR")

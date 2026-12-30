@@ -133,7 +133,9 @@
                     }
                   } @else {
                     <!-- US-72 : « passe » vient du serveur (fuseau de N'Djamena) ; faux le jour même. -->
-                    @if (j.passe) {
+                    @if (avantReprise(p, j)) {
+                      <app-etiquette class="avant-reprise">Passé avant la reprise</app-etiquette>
+                    } @else if (j.passe) {
                       <app-etiquette class="retard" etat="danger">En retard</app-etiquette>
                     }
                     <app-etiquette class="aucun-depot" icone="upload_file"

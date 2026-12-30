@@ -41,3 +41,11 @@ a.titre + app-etiquette {
   background: var(--pfe-externe-fond);
   color: var(--pfe-externe);
 }
+
+.reprise {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--pfe-texte-secondaire);
+}

@@ -73,7 +73,8 @@ public final class AffectationDtos {
      * Statistiques d'une affectation lancée (US-25). Sur les groupes ayant classé des sujets :
      * {@code parRang} (nombre ayant obtenu leur 1er, 2e… vœu), {@code horsVoeux} (sujet attribué
      * hors de leur liste), {@code sansSujet} et {@code tauxPremierVoeu} (en %). Sur les étudiants de
-     * la filière : {@code etudiants} et {@code etudiantsAffectes} (pourvus d'un sujet).
+     * la filière : {@code etudiants} et {@code etudiantsAffectes} (pourvus d'un sujet,
+     * y compris ceux qui reprennent un projet, US-80).
      */
     public record Statistiques(int groupesAvecVoeux, List<Integer> parRang, int horsVoeux, int sansSujet,
             Integer tauxPremierVoeu, int etudiants, int etudiantsAffectes) {
@@ -91,11 +92,12 @@ public final class AffectationDtos {
      * moyenne, qui empêchent le lancement ; {@code sansVoeux} : groupes qui n'ont classé aucun
      * sujet et pas encore de ligne ; {@code statistiques} : null tant que l'affectation n'est pas
      * lancée ; {@code binomesInterdits} : un étudiant seul peut recevoir un sujet prévu pour deux ;
-     * {@code sujetsLibres} : ceux qu'on peut encore attribuer à la main.
+     * {@code sujetsLibres} : ceux qu'on peut encore attribuer à la main ; {@code etudiantsRepris} : étudiants
+     * qui reprennent un projet d'une année passée (US-80), hors de l'affectation.
      */
     public record ResultatAffectation(String annee, Long filiereId, String code, String nom, LocalDate dateLimite,
             boolean voeuxClos, int groupesAvecVoeux, List<Etudiant> moyennesManquantes, Lancement lancement,
             Publication publication, List<LigneAffectation> lignes, List<SansVoeux> sansVoeux,
-            Statistiques statistiques, boolean binomesInterdits, List<SujetLibre> sujetsLibres) {
+            Statistiques statistiques, boolean binomesInterdits, List<SujetLibre> sujetsLibres, int etudiantsRepris) {
     }
 }

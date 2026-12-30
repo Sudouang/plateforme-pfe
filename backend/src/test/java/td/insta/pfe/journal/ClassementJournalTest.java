@@ -43,6 +43,8 @@ class ClassementJournalTest {
                     Set.of(ActionJournal.VALIDATION_ANNULEE)),
             Map.entry("POST /api/filieres/{filiereId}/publication-resultats",
                     Set.of(ActionJournal.RESULTATS_PUBLIES)),
+            Map.entry("POST /api/reprises/{projetId}", Set.of(ActionJournal.PROJET_REPRIS)),
+            Map.entry("DELETE /api/reprises/{projetId}", Set.of(ActionJournal.REPRISE_ANNULEE)),
             Map.entry("PUT /api/moyennes/{filiereId}/{etudiantId}", Set.of(ActionJournal.MOYENNE_SAISIE,
                     ActionJournal.MOYENNE_MODIFIEE, ActionJournal.MOYENNE_EFFACEE)),
             Map.entry("POST /api/moyennes/{filiereId}/import", Set.of(ActionJournal.MOYENNES_IMPORTEES)));

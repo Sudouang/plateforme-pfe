@@ -38,6 +38,8 @@ export interface MesVoeux {
   proposables: SujetVoeu[];
   /** Le sujet du projet du groupe, une fois l'affectation publiée (US-24). */
   sujetAffecte: SujetVoeu | null;
+  /** Année du projet que le groupe reprend (US-80) : il n'a alors pas de vœux à classer. */
+  reprisDe?: string | null;
 }
 
 /** Date limite d'une filière, vue par son responsable ou l'administrateur. */

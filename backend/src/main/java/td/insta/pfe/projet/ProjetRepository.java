@@ -1,5 +1,6 @@
 package td.insta.pfe.projet;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -45,6 +46,56 @@ public interface ProjetRepository extends JpaRepository<Projet, Long> {
     @Query("select p.encadrant.id, count(p) from Projet p where p.groupe.annee.id = :anneeId"
             + " group by p.encadrant.id")
     List<Object[]> parEncadrant(@Param("anneeId") Long anneeId);
+
+    /** US-80 : ce groupe reprend-il un projet d'une année passée ? */
+    boolean existsByGroupeIdAndReprisLeIsNotNull(Long groupeId);
+
+    /** US-80 : les étudiants qui reprennent un projet cette année : [filiereId, etudiantId]. */
+    @Query("select g.filiere.id, m.etudiant.id from Projet p join p.groupe g join g.membres m"
+            + " where g.annee.id = :anneeId and p.reprisLe is not null")
+    List<Object[]> etudiantsRepris(@Param("anneeId") Long anneeId);
+
+    /** US-80 : nombre de projets repris cette année par encadrant : [encadrantId, projets]. */
+    @Query("select p.encadrant.id, count(p) from Projet p"
+            + " where p.groupe.annee.id = :anneeId and p.reprisLe is not null group by p.encadrant.id")
+    List<Object[]> reprisParEncadrant(@Param("anneeId") Long anneeId);
+
+    /** US-80 : les sujets de cet encadrant qui sont des copies de reprise : [sujetId, année d'origine]. */
+    @Query("select p.sujet.id, p.anneeOrigine from Projet p"
+            + " where p.sujet.auteur.id = :auteurId and p.reprisLe is not null")
+    List<Object[]> copiesDe(@Param("auteurId") Long auteurId);
+
+    Optional<Projet> findBySujetIdAndReprisLeIsNotNull(Long sujetId);
+
+    /** US-80 : cet étudiant fait-il partie du groupe qui réalise ce sujet ? */
+    @Query("select count(p) > 0 from Projet p join p.groupe.membres m"
+            + " where p.sujet.id = :sujetId and m.etudiant.id = :etudiantId")
+    boolean realisePar(@Param("sujetId") Long sujetId, @Param("etudiantId") Long etudiantId);
+
+    /**
+     * US-80 : les projets de ces filières, commencés dans une année d'avant cette date et sans résultat
+     * publié, l'année la plus récente d'abord.
+     */
+    @Query("select p from Projet p join fetch p.sujet join fetch p.encadrant join fetch p.groupe g"
+            + " join fetch g.filiere join fetch g.annee a"
+            + " where g.filiere.id in :filieres and a.dateDebut < :debut and not exists (select v.id"
+            + " from ValidationNotes v where v.soutenance.projet = p and v.active = true and v.publieeLe is not null)"
+            + " order by a.dateDebut desc, p.id")
+    List<Projet> nonSoutenusAvant(@Param("filieres") Collection<Long> filieres, @Param("debut") LocalDate debut);
+
+    /** US-80 : les projets de cet étudiant dans cette filière avant cette date, le plus récent d'abord. */
+    @Query("select p from Projet p join fetch p.groupe g join fetch g.annee a join g.membres m"
+            + " where m.etudiant.id = :etudiantId and g.filiere.id = :filiereId and a.dateDebut < :debut"
+            + " order by a.dateDebut desc")
+    List<Projet> passesDe(@Param("etudiantId") Long etudiantId, @Param("filiereId") Long filiereId,
+            @Param("debut") LocalDate debut);
+
+    /** US-80 : les projets repris cette année dans ces filières, les derniers repris d'abord. */
+    @Query("select p from Projet p join fetch p.sujet join fetch p.encadrant join fetch p.reprisPar"
+            + " join fetch p.groupe g join fetch g.filiere"
+            + " where g.filiere.id in :filieres and g.annee.id = :anneeId and p.reprisLe is not null"
+            + " order by p.reprisLe desc, p.id desc")
+    List<Projet> repris(@Param("filieres") Collection<Long> filieres, @Param("anneeId") Long anneeId);
 
     /** Vrai si le groupe a déposé au moins un livrable pour ce projet (US-27). */
     @Query("select count(l) > 0 from Livrable l where l.projet.id = :projetId")

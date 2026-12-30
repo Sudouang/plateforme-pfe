@@ -43,6 +43,7 @@ const CAMPAGNE: RubriqueMenu = {
     { libelle: 'Binômes', lien: '/regles-binome', icone: 'group' },
     { libelle: 'Vœux', lien: '/calendrier-voeux', icone: 'format_list_numbered' },
     { libelle: 'Affectation', lien: '/affectation', icone: 'assignment_turned_in' },
+    { libelle: 'Projets repris', lien: '/projets-repris', icone: 'history' },
     { libelle: 'Jalons par filière', lien: '/jalons/filieres', icone: 'flag' },
   ],
 };

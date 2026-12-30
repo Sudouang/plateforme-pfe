@@ -80,6 +80,8 @@ export interface ProjetSuivi {
   etudiants: string;
   /** Toutes les versions, les plus récentes d'abord pour chaque jalon. */
   livrables: LivrableVue[];
+  /** Jour de la reprise d'un projet non soutenu (US-80) ; un jalon passé avant n'est pas en retard. */
+  reprisLe?: string | null;
 }
 
 export interface SuiviFiliere {

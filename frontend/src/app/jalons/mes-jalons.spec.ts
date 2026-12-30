@@ -150,6 +150,27 @@ describe('MesJalons', () => {
     }
   });
 
+  it('ne compte pas en retard un jalon passé avant la reprise du projet (US-80)', () => {
+    const repris = (reprisLe: string): Suivi => ({
+      annee: '2026-2027',
+      filieres: [
+        {
+          ...suivi.filieres[0],
+          jalons: [{ id: 4, nom: 'Maquettes', dateLimite: dans(-3), passe: true }],
+          projets: [{ ...suivi.filieres[0].projets[0], livrables: [], reprisLe }],
+        },
+      ],
+    });
+    const el = ouvrir('ETUDIANT', repris(dans(-1)));
+    expect(el.textContent).toContain('Passé avant la reprise');
+    expect(el.querySelector('app-etiquette.retard')).toBeNull();
+    TestBed.resetTestingModule();
+    // Repris le jour de l'échéance : elle compte.
+    expect(
+      ouvrir('ETUDIANT', repris(dans(-3))).querySelector('app-etiquette.retard'),
+    ).not.toBeNull();
+  });
+
   it('montre à l’encadrant ses projets, et les filières sans jalons', () => {
     const el = ouvrir('ENSEIGNANT', {
       ...suivi,

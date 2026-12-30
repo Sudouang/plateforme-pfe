@@ -62,6 +62,13 @@ public class Groupe {
         membres.add(new MembreGroupe(this, fondateur));
     }
 
+    /** US-80 : le groupe qui reprend un projet, formé d'emblée avec tous ceux qui reviennent. */
+    public static Groupe repris(AnneeUniversitaire annee, Filiere filiere, List<Utilisateur> etudiants) {
+        Groupe g = new Groupe(annee, filiere, etudiants.getFirst());
+        etudiants.stream().skip(1).forEach(g::accueillir);
+        return g;
+    }
+
     /** Un camarade rejoint le groupe (acceptation d'une invitation, US-21). */
     void accueillir(Utilisateur etudiant) {
         if (estComplet()) {
