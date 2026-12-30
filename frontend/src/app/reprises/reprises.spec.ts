@@ -233,7 +233,7 @@ describe('ReprendreDialog (US-80)', () => {
   it('annonce l’effet sur le planning et exige de confirmer ce qui sera perdu', () => {
     const f = ouvrir(preparation);
     expect(texteDe(f)).toContain('Le brouillon du planning de RT');
-    expect(texteDe(f)).toContain('Idriss Saleh : 1 projet sur 5');
+    expect(texteDe(f)).toContain('Idriss Saleh – 1 projet sur 5 cette année');
     expect(texteDe(f)).toContain('perdra ses 2 vœux');
     expect(bouton(f, 'Reprendre le projet').disabled).toBe(true);
     cliquer(f, 2);
@@ -295,7 +295,7 @@ describe('ReprendreDialog (US-80)', () => {
     page['encadrantId'].set(8);
     f.detectChanges();
     expect(page['libelle'](page['encadrant']()!)).toBe(
-      'Nour Hissein (Banque du Ouaddaï) : 0 projet',
+      'Nour Hissein (Banque du Ouaddaï) – 0 projet',
     );
     bouton(f, 'Reprendre le projet').click();
     const requete = http.expectOne({ method: 'POST', url: '/api/reprises/4' });

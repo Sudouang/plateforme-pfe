@@ -50,7 +50,8 @@
   padding: 10px 14px;
   border-radius: 8px;
   background: var(--pfe-accent-fond);
-  color: var(--pfe-accent);
+  // La couleur --pfe-accent n'atteint pas 4,5:1 sur ce fond.
+  color: var(--pfe-accent-fort);
 
   &.attente {
     background: var(--pfe-attention-fond);

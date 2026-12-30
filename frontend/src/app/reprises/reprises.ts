@@ -73,7 +73,7 @@ export class Reprises implements OnInit {
           `Le projet de ${p.anneeOrigine} reste inchangé et pourra être repris de nouveau. ` +
           'Les vœux et les invitations supprimés par la reprise ne reviennent pas. ' +
           "Les étudiants et l'encadrant seront prévenus.",
-        action: 'Annuler la reprise',
+        action: "Confirmer l'annulation",
         danger: true,
       })
       .subscribe((oui) => {

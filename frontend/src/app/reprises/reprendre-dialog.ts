@@ -113,13 +113,13 @@ export class ReprendreDialog implements OnInit {
     this.confirmes.set(coche ? this.cle() : null);
   }
 
-  /** « Kaltouma Djibrine : 2 projets sur 5 ». */
+  /** « Kaltouma Djibrine – 2 projets sur 5 ». */
   protected libelle(e: EncadrantPossible): string {
     const charge = `${e.encadres} projet${e.encadres > 1 ? 's' : ''}`;
     return (
       e.nom +
       (e.entreprise ? ` (${e.entreprise})` : '') +
-      ` : ${charge}` +
+      ` – ${charge}` +
       (e.capacite === null ? '' : ` sur ${e.capacite}`)
     );
   }
