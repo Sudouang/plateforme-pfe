@@ -141,6 +141,27 @@ class JournalActionsTest {
         rienDeSecret();
     }
 
+    /** Un sujet importé est validé sans passer par « Valider » : on doit retrouver qui l'a validé. */
+    @Test
+    void unImportExcelLaisseUneLigneParSujetEtLaSimulationAucune() throws Exception {
+        String[] annuaire = {"Annuaire", idriss.getEmail(), "Réseaux", "2", "RT", "Une description", "Des objectifs"};
+        String[] capteurs = {"Capteurs", kaltouma.getEmail(), "Réseaux", "1", "RT", "Une description",
+                "Des objectifs"};
+        String[] inconnu = {"Paie", "inconnu@insta.example", "Réseaux", "1", "RT", "Une description",
+                "Des objectifs"};
+        importerSujets(true, annuaire, capteurs).andExpect(jsonPath("$.sujets", hasSize(2)));
+        // Une seule ligne fautive empêche tout l'import.
+        importerSujets(false, annuaire, inconnu).andExpect(jsonPath("$.erreurs", hasSize(1)));
+        assertThat(lignes()).isEmpty();
+
+        importerSujets(false, annuaire, capteurs).andExpect(jsonPath("$.importe").value(true));
+        assertThat(lignes()).containsExactly("SUJET_VALIDE | RESPONSABLE | RT | Annuaire | Import Excel.",
+                "SUJET_VALIDE | RESPONSABLE | RT | Capteurs | Import Excel.");
+        assertThat(jdbc.queryForList("select distinct auteur_id from journal_action", Long.class))
+                .containsExactly(brahim.getId());
+        rienDeSecret();
+    }
+
     @Test
     void lAffectationLaisseUneLigneParActionEtNonParGroupe() throws Exception {
         Long annuaire = valide("Annuaire");
@@ -451,6 +472,12 @@ class JournalActionsTest {
     private void importer(String fichier, boolean simulation) throws Exception {
         ok(brahim, multipart("/api/moyennes/" + rt.getId() + "/import").file(new MockMultipartFile("fichier",
                 "moyennes.csv", "text/csv", fichier.getBytes(StandardCharsets.UTF_8)))
+                .param("simulation", String.valueOf(simulation)));
+    }
+
+    private ResultActions importerSujets(boolean simulation, String[]... sujets) throws Exception {
+        return ok(brahim, multipart("/api/sujets/import").file(new MockMultipartFile("fichier", "sujets.xlsx",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ClasseurSujets.de(sujets)))
                 .param("simulation", String.valueOf(simulation)));
     }
 

@@ -162,8 +162,12 @@ public class SujetService {
     private void journaliser(ActionJournal action, Sujet sujet, Long responsableId) {
         sujets.flush();
         journal.noter(action, responsableId, sujet.getAnnee(),
-                sujet.getFilieres().stream().map(Filiere::getCode).sorted().collect(Collectors.joining(", ")),
-                sujet.getTitre(), null);
+                codesFilieres(sujet), sujet.getTitre(), null);
+    }
+
+    /** « GL, RT » : les filières visées, telles que le journal les garde. */
+    static String codesFilieres(Sujet sujet) {
+        return sujet.getFilieres().stream().map(Filiere::getCode).sorted().collect(Collectors.joining(", "));
     }
 
     /** Un sujet que ce responsable peut voir, et qui attend encore une décision. */

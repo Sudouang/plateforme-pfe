@@ -27,6 +27,7 @@ class ClassementJournalTest {
 
     private static final Map<String, Set<ActionJournal>> JOURNALISEES = Map.ofEntries(
             Map.entry("POST /api/sujets/{id}/validation", Set.of(ActionJournal.SUJET_VALIDE)),
+            Map.entry("POST /api/sujets/import", Set.of(ActionJournal.SUJET_VALIDE)),
             Map.entry("POST /api/sujets/{id}/refus", Set.of(ActionJournal.SUJET_REFUSE)),
             Map.entry("POST /api/affectations/{filiereId}/lancement",
                     Set.of(ActionJournal.AFFECTATION_LANCEE, ActionJournal.AFFECTATION_RELANCEE)),
@@ -80,7 +81,6 @@ class ClassementJournalTest {
             "POST /api/plannings/{planningId}/retrait",
             "POST /api/reunions/projets/{projetId}",
             "POST /api/sujets",
-            "POST /api/sujets/import",
             "POST /api/sujets/{id}/soumission",
             "PUT /api/admin/annees/{id}",
             "PUT /api/admin/departements/{id}",
