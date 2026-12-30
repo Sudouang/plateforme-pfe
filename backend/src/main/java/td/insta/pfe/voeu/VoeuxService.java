@@ -24,6 +24,7 @@ import td.insta.pfe.commun.Formats;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.sujet.Sujet;
 import td.insta.pfe.sujet.SujetRepository;
@@ -83,13 +84,14 @@ public class VoeuxService {
         ListeVoeux liste = groupe == null ? null : listes.findByGroupeId(groupe.getId()).orElse(null);
         List<VoeuVue> voeux = liste == null ? List.of()
                 : liste.getVoeux().stream().map(v -> new VoeuVue(v.getRang(), SujetVoeu.de(v.getSujet()))).toList();
+        Projet projet = groupe == null ? null : projets.findByGroupeId(groupe.getId()).orElse(null);
         return new MesVoeux(annee.getLibelle(), profil.getFiliere().getCode(),
                 calendrier == null ? null : calendrier.getDateLimite(), CalendrierVoeuxService.ouverts(calendrier),
                 taille, camarade(groupe, etudiantId), liste == null ? null : liste.getVersion(), voeux,
                 liste == null ? null : nomComplet(liste.getModifiePar()), liste == null ? null : liste.getModifieLe(),
                 proposables(profil, annee, taille).stream().map(SujetVoeu::de).toList(),
-                groupe == null ? null : projets.findByGroupeId(groupe.getId()).map(p -> SujetVoeu.de(p.getSujet()))
-                        .orElse(null));
+                projet == null ? null : SujetVoeu.de(projet.getSujet()),
+                projet == null ? null : projet.getAnneeOrigine());
     }
 
     public MesVoeux enregistrer(Long etudiantId, DemandeVoeux demande) {
@@ -116,6 +118,9 @@ public class VoeuxService {
         Utilisateur moi = profil.getUtilisateur();
         Groupe groupe = groupes.deLEtudiant(etudiantId, annee.getId())
                 .orElseGet(() -> groupes.save(new Groupe(annee, profil.getFiliere(), moi)));
+        if (projets.existsByGroupeIdAndReprisLeIsNotNull(groupe.getId())) {
+            throw conflit("Vous reprenez votre projet d'une année précédente : vous n'avez pas de vœux à classer.");
+        }
         int taille = groupe.estComplet() ? Groupe.TAILLE_MAX : 1;
         Map<Long, Sujet> permis = proposables(profil, annee, taille).stream()
                 .collect(Collectors.toMap(Sujet::getId, Function.identity()));

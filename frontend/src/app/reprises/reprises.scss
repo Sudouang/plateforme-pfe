@@ -1,0 +1,20 @@
+.meta {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--pfe-texte-secondaire);
+}
+
+.raison {
+  max-width: 36ch;
+}
+
+.etudiant {
+  display: block;
+}
+
+.alerte .mat-mdc-button:not(:disabled) {
+  // La couleur primaire n'atteint pas 4,5:1 sur ce fond (voir planning.scss).
+  color: var(--pfe-danger);
+}

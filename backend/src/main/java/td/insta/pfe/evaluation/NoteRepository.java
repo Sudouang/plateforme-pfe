@@ -15,6 +15,9 @@ public interface NoteRepository extends JpaRepository<Note, Long> {
 
     List<Note> findByMembreId(Long membreId);
 
+    /** US-80 : au moins une note a-t-elle été donnée à cette soutenance ? */
+    boolean existsByMembreSoutenanceId(Long soutenanceId);
+
     /** US-51 : toutes les notes données dans ces plannings, en une requête. */
     @Query("select n from Note n where n.membre.soutenance.planning.id in :planningIds")
     List<Note> desPlannings(@Param("planningIds") Collection<Long> planningIds);

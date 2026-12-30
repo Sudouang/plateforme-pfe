@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import td.insta.pfe.projet.Projet;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -43,12 +44,12 @@ public final class SujetDtos {
         }
     }
 
-    /** Ligne de la liste « Mes sujets ». */
+    /** Ligne de la liste « Mes sujets » ; {@code reprisDe} : année du projet repris, sinon null (US-80). */
     public record SujetResume(Long id, String titre, String domaine, int nbEtudiants, StatutSujet statut,
-            String annee, List<FiliereCourte> filieres, Instant dateModification) {
-        static SujetResume de(Sujet s) {
+            String annee, List<FiliereCourte> filieres, Instant dateModification, String reprisDe) {
+        static SujetResume de(Sujet s, String reprisDe) {
             return new SujetResume(s.getId(), s.getTitre(), s.getDomaine(), s.getNbEtudiants(), s.getStatut(),
-                    s.getAnnee().getLibelle(), filieresDe(s), s.getDateModification());
+                    s.getAnnee().getLibelle(), filieresDe(s), s.getDateModification(), reprisDe);
         }
     }
 
@@ -69,6 +70,15 @@ public final class SujetDtos {
         }
     }
 
+    /** US-80 : ce sujet est la copie de celui d'un projet de cette année ; son premier auteur, s'il a changé. */
+    public record Reprise(String annee, String auteurOrigine) {
+        static Reprise de(Projet p) {
+            Utilisateur premier = p.auteurOrigine();
+            return new Reprise(p.getAnneeOrigine(),
+                    premier == null ? null : premier.getPrenom() + " " + premier.getNom());
+        }
+    }
+
     /**
      * Fiche d'un sujet. Les drapeaux disent ce que la personne qui consulte peut faire :
      * modifier ou soumettre (son auteur), valider ou refuser (un responsable concerné). Hors de l'année
@@ -79,8 +89,8 @@ public final class SujetDtos {
             StatutSujet statut, String motifRefus, String annee, PersonneCourte auteur, String entreprise,
             Instant dateCreation, Instant dateModification, Instant dateSoumission,
             PersonneCourte decideur, Instant dateDecision,
-            boolean modifiable, boolean soumettable, boolean decidable, String raisonVerrou) {
-        static SujetVue de(Sujet s, Droits d) {
+            boolean modifiable, boolean soumettable, boolean decidable, String raisonVerrou, Reprise reprise) {
+        static SujetVue de(Sujet s, Droits d, Reprise reprise) {
             boolean modifiable = d.auteur() && s.isModifiable();
             boolean soumettable = d.auteur() && s.getStatut() == StatutSujet.BROUILLON;
             boolean decidable = d.responsable() && s.getStatut() == StatutSujet.SOUMIS;
@@ -93,7 +103,7 @@ public final class SujetDtos {
                     s.getEntreprise(), s.getDateCreation(), s.getDateModification(), s.getDateSoumission(),
                     PersonneCourte.de(s.getDecideur()), s.getDateDecision(),
                     ouverte && modifiable, ouverte && soumettable, ouverte && decidable,
-                    enCours && (d.auteur() || d.responsable()) ? verrou : null);
+                    enCours && (d.auteur() || d.responsable()) ? verrou : null, reprise);
         }
     }
 

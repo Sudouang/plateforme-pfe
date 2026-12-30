@@ -121,6 +121,8 @@ export interface ResultatAffectation {
   /** Binômes interdits cette année dans la filière : un étudiant seul peut prendre un sujet pour deux. */
   binomesInterdits: boolean;
   sujetsLibres: SujetLibre[];
+  /** Étudiants qui reprennent un projet d'une année passée (US-80), hors de l'affectation. */
+  etudiantsRepris?: number;
 }
 
 /** Un étudiant de la filière et sa moyenne de l'année (null tant qu'elle n'est pas saisie). */

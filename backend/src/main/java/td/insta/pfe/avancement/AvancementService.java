@@ -89,7 +89,8 @@ public class AvancementService {
         List<ProjetAvancement> lignes = new ArrayList<>();
         for (Projet p : siens) {
             List<EtatJalon> etats = calendrier.stream()
-                    .map(j -> etat(j, dernieres.get(cle(p.getId(), j.getId())), aujourdhui)).toList();
+                    .map(j -> etat(j, dernieres.get(cle(p.getId(), j.getId())), aujourdhui, p.jourDeReprise()))
+                    .toList();
             int retards = (int) etats.stream().filter(EtatJalon::enRetard).count();
             lignes.add(new ProjetAvancement(p.getId(), p.getSujet().getTitre(), etudiants(p), nom(p.getEncadrant()),
                     etats, retards));
@@ -113,8 +114,9 @@ public class AvancementService {
         return new AvancementFiliere(f.getId(), f.getCode(), f.getNom(), jalonsVus, lignes, projetsEnRetard);
     }
 
-    static EtatJalon etat(Jalon j, Livrable derniere, LocalDate aujourdhui) {
-        boolean passe = j.getDateLimite().isBefore(aujourdhui);
+    /** {@code reprisLe} : jour de la reprise (US-80) ; un jalon passé avant n'est pas en retard. */
+    static EtatJalon etat(Jalon j, Livrable derniere, LocalDate aujourdhui, LocalDate reprisLe) {
+        boolean passe = j.getDateLimite().isBefore(aujourdhui) && Projet.attendu(j.getDateLimite(), reprisLe);
         if (derniere == null) {
             return new EtatJalon(j.getId(), Etat.AUCUN, null, null, false, passe);
         }

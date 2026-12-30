@@ -104,6 +104,11 @@ export class MesJalons implements OnInit {
     return jalons.find((j) => !j.passe);
   }
 
+  /** US-80 : la date limite était passée quand le projet a été repris ; rien n'est en retard. */
+  protected avantReprise(p: ProjetSuivi, j: JalonVue): boolean {
+    return !!p.reprisLe && j.dateLimite < p.reprisLe;
+  }
+
   protected echeance(j: JalonVue): string {
     const n = joursAvant(j.dateLimite);
     if (n <= 0) {

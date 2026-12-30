@@ -142,6 +142,12 @@ export const routes: Routes = [
     title: 'Affectation des sujets – Plateforme PFE',
   },
   {
+    path: 'projets-repris',
+    loadComponent: () => import('./reprises/reprises').then((m) => m.Reprises),
+    canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],
+    title: 'Projets repris – Plateforme PFE',
+  },
+  {
     path: 'regles-binome',
     loadComponent: () => import('./binome/regles-binome').then((m) => m.ReglesBinome),
     canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],

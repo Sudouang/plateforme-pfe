@@ -201,6 +201,14 @@ describe('Affectation', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
+  it('dit combien d’étudiants reprennent un projet (US-80)', () => {
+    const texte = (n: number) =>
+      ouvrir([gl], { ...affecte, etudiantsRepris: n }).el.textContent!.replace(/\s+/g, ' ');
+    expect(texte(1)).toContain("1 étudiant reprend un projet d'une année passée");
+    expect(texte(2)).toContain("2 étudiants reprennent un projet d'une année passée");
+    expect(texte(0)).not.toContain("d'une année passée");
+  });
+
   it('lance l’affectation de la seule filière et affiche le résultat', () => {
     const { fixture, el } = ouvrir([gl], pret);
     expect(el.textContent).toContain('date limite : 15 mars 2026');

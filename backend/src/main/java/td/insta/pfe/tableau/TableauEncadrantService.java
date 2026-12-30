@@ -19,6 +19,7 @@ import td.insta.pfe.jalon.JalonDtos.SuiviFiliere;
 import td.insta.pfe.jalon.JalonService;
 import td.insta.pfe.livrable.LivrableDtos.LivrableVue;
 import td.insta.pfe.livrable.StatutRelecture;
+import td.insta.pfe.projet.Projet;
 import td.insta.pfe.reunion.ReunionDtos.ProjetReunions;
 import td.insta.pfe.reunion.ReunionDtos.TacheVue;
 import td.insta.pfe.reunion.ReunionService;
@@ -85,7 +86,7 @@ public class TableauEncadrantService {
             boolean valide = derniere != null && derniere.statut() == StatutRelecture.VALIDE;
             if (valide) {
                 valides++;
-            } else if (j.passe()) {
+            } else if (j.passe() && Projet.attendu(j.dateLimite(), suivi.reprisLe())) {
                 retards.add(j.nom());
             }
         }

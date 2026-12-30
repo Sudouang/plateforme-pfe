@@ -52,6 +52,7 @@ class ClassementEcrituresTest {
     /** Celles-ci écrivent dans une année : la garde les refuse quand elle est archivée. */
     private static final List<String> LIEES_A_UNE_ANNEE = List.of(
             "DELETE /api/binome/invitation",
+            "DELETE /api/reprises/{projetId}",
             "DELETE /api/reunions/{reunionId}",
             "DELETE /api/sujets/{id}",
             "POST /api/admin/annees",
@@ -72,6 +73,7 @@ class ClassementEcrituresTest {
             "POST /api/plannings/{planningId}/non-placees/{projetId}/placement",
             "POST /api/plannings/{planningId}/publication",
             "POST /api/plannings/{planningId}/retrait",
+            "POST /api/reprises/{projetId}",
             "POST /api/reunions/projets/{projetId}",
             "POST /api/soutenances/{soutenanceId}/validation",
             "POST /api/soutenances/{soutenanceId}/validation/annulation",

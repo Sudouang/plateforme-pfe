@@ -242,7 +242,7 @@ public class JalonService {
         String etudiants = p.getGroupe().getMembres().stream()
                 .map(m -> m.getEtudiant().getPrenom() + " " + m.getEtudiant().getNom())
                 .collect(Collectors.joining(" et "));
-        return new ProjetSuivi(p.getId(), p.getSujet().getTitre(), etudiants, deposes);
+        return new ProjetSuivi(p.getId(), p.getSujet().getTitre(), etudiants, deposes, p.jourDeReprise());
     }
 
     private List<JalonsFiliere> vues(List<Filiere> liste, AnneeUniversitaire annee) {

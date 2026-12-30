@@ -196,6 +196,14 @@
               </p>
             }
 
+            @if (r.etudiantsRepris; as n) {
+              <p class="info">
+                {{ n }} étudiant{{ n > 1 ? 's reprennent' : ' reprend' }} un projet d'une année
+                passée : {{ n > 1 ? 'ils ne figurent' : 'il ne figure' }} pas dans le résultat, mais
+                {{ n > 1 ? 'sont comptés' : 'est compté' }} parmi les étudiants pourvus d'un sujet.
+              </p>
+            }
+
             @if (r.statistiques; as st) {
               <div class="chiffres">
                 <app-carte-indicateur

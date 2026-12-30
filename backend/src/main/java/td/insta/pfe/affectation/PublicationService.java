@@ -122,6 +122,10 @@ public class PublicationService {
                 .filter(p -> p.getFiliere().getId().equals(filiere.getId()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Étudiant introuvable."));
         Groupe groupe = groupes.deLEtudiant(etudiantId, annee.getId()).orElse(null);
+        if (groupe != null && projets.existsByGroupeIdAndReprisLeIsNotNull(groupe.getId())) {
+            throw AffectationService.conflit("Ce groupe reprend un projet d'une année passée : il a déjà son "
+                    + "sujet.");
+        }
         Affectation existante = groupe == null ? null
                 : affectations.findByCampagneIdAndGroupeId(campagne.getId(), groupe.getId()).orElse(null);
         if (existante != null) {

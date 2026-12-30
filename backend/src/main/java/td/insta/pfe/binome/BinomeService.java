@@ -3,6 +3,7 @@ package td.insta.pfe.binome;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -21,6 +22,8 @@ import td.insta.pfe.binome.EvenementsGroupe.GroupeVaDisparaitre;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.projet.Projet;
+import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.utilisateur.Role;
 import td.insta.pfe.utilisateur.Utilisateur;
 
@@ -45,10 +48,11 @@ public class BinomeService {
     private final ApplicationEventPublisher evenements;
     private final BinomeInterditRepository interdits;
     private final VerrouFormation verrou;
+    private final ProjetRepository projets;
 
     public BinomeService(GroupeRepository groupes, InvitationRepository invitations, ProfilEtudiantRepository profils,
             AnneeUniversitaireRepository annees, ApplicationEventPublisher evenements,
-            BinomeInterditRepository interdits, VerrouFormation verrou) {
+            BinomeInterditRepository interdits, VerrouFormation verrou, ProjetRepository projets) {
         this.groupes = groupes;
         this.invitations = invitations;
         this.profils = profils;
@@ -56,6 +60,7 @@ public class BinomeService {
         this.evenements = evenements;
         this.interdits = interdits;
         this.verrou = verrou;
+        this.projets = projets;
     }
 
     /** Invitation enregistrée : l'e-mail à l'invité part après la validation de la transaction. */
@@ -91,8 +96,10 @@ public class BinomeService {
         List<InvitationVue> recues = invitations.recues(etudiantId, annee.getId()).stream()
                 .map(i -> new InvitationVue(i.getId(), Etudiant.de(fondateur(i.getGroupe())), i.getDateEnvoi()))
                 .toList();
+        String reprisDe = groupe == null ? null
+                : projets.findByGroupeId(groupe.getId()).map(Projet::getAnneeOrigine).orElse(null);
         return new MonBinome(annee.getLibelle(), profil.getFiliere().getCode(), autorises(profil, annee), membres,
-                complet, envoyee, refus, recues);
+                complet, envoyee, refus, recues, reprisDe);
     }
 
     /**
@@ -103,10 +110,11 @@ public class BinomeService {
     public List<Etudiant> camarades(Long etudiantId, String texte) {
         AnneeUniversitaire annee = anneeActive();
         ProfilEtudiant profil = profil(etudiantId);
-        if (!autorises(profil, annee)) {
+        Set<Long> pris = new HashSet<>(groupes.etudiantsEnBinomeComplet(annee.getId()));
+        projets.etudiantsRepris(annee.getId()).forEach(r -> pris.add((Long) r[1]));
+        if (!autorises(profil, annee) || pris.contains(etudiantId)) {
             return List.of();
         }
-        Set<Long> pris = new HashSet<>(groupes.etudiantsEnBinomeComplet(annee.getId()));
         String recherche = Textes.normaliser(texte);
         return profils.findByFiliereId(profil.getFiliere().getId()).stream()
                 .filter(p -> !p.getId().equals(etudiantId) && invitable(p.getUtilisateur()) && !pris.contains(p.getId()))
@@ -135,6 +143,10 @@ public class BinomeService {
             if (groupe.estComplet()) {
                 throw conflit("Vous avez déjà un binôme.");
             }
+            if (reprend(groupe)) {
+                throw conflit("Vous reprenez votre projet d'une année précédente : vous ne pouvez plus former de "
+                        + "binôme cette année.");
+            }
             invitations.findByGroupeIdAndStatut(groupe.getId(), StatutInvitation.EN_ATTENTE).ifPresent(i -> {
                 throw conflit("Vous avez déjà invité " + nomComplet(i.getInvite())
                         + " : annulez cette invitation avant d'en envoyer une autre.");
@@ -147,9 +159,14 @@ public class BinomeService {
             throw conflit("Vous ne pouvez inviter qu'un étudiant de votre filière (" + auteur.getFiliere().getCode()
                     + ").");
         }
-        if (groupes.deLEtudiant(inviteId, annee.getId()).filter(Groupe::estComplet).isPresent()) {
-            throw conflit(nomComplet(invite.getUtilisateur()) + " a déjà un binôme.");
-        }
+        groupes.deLEtudiant(inviteId, annee.getId()).ifPresent(g -> {
+            if (g.estComplet()) {
+                throw conflit(nomComplet(invite.getUtilisateur()) + " a déjà un binôme.");
+            }
+            if (reprend(g)) {
+                throw conflit(dejaUnProjet(invite.getUtilisateur()));
+            }
+        });
         if (groupe == null) {
             groupe = groupes.save(new Groupe(annee, auteur.getFiliere(), auteur.getUtilisateur()));
         }
@@ -192,6 +209,10 @@ public class BinomeService {
             if (ancien.estComplet()) {
                 throw conflit("Vous avez déjà un binôme.");
             }
+            if (reprend(ancien)) {
+                throw conflit("Vous reprenez votre projet d'une année précédente : vous ne pouvez plus former de "
+                        + "binôme cette année.");
+            }
             // Invitations croisées : celle adressée à l'auteur disparaît sans e-mail, il forme le binôme.
             invitations.findByGroupeIdAndStatut(ancien.getId(), StatutInvitation.EN_ATTENTE)
                     .filter(i -> !i.getInvite().getId().equals(auteur.getId()))
@@ -199,13 +220,13 @@ public class BinomeService {
                             + " n'est plus valable : " + nomComplet(moi) + " a formé un binôme avec "
                             + nomComplet(auteur) + "."));
             // Le groupe seul disparaît, avec ses invitations, avant que l'étudiant en rejoigne un autre.
-            evenements.publishEvent(new GroupeVaDisparaitre(ancien.getId()));
-            invitations.deleteAll(invitations.findByGroupeId(ancien.getId()));
-            groupes.delete(ancien);
-            groupes.flush();
+            supprimer(ancien);
         }
         if (rejoint.estComplet()) {
             throw conflit(nomComplet(auteur) + " a déjà un binôme.");
+        }
+        if (reprend(rejoint)) {
+            throw conflit(dejaUnProjet(auteur));
         }
         rejoint.accueillir(moi);
         invitation.accepter();
@@ -241,6 +262,48 @@ public class BinomeService {
                         + nomComplet(camarade) + ".");
             }
         }
+    }
+
+    /**
+     * US-80 : ces étudiants reprennent un projet. Le groupe que chacun a peut-être ouvert seul disparaît
+     * avec ses vœux ; leurs invitations, envoyées et reçues, sont annulées et les autres étudiants prévenus.
+     */
+    public void quitterPourReprise(List<Utilisateur> etudiants, AnneeUniversitaire annee) {
+        Set<Long> repris = etudiants.stream().map(Utilisateur::getId).collect(Collectors.toSet());
+        for (Utilisateur e : etudiants) {
+            for (Invitation i : invitations.recues(e.getId(), annee.getId())) {
+                Utilisateur auteur = fondateur(i.getGroupe());
+                i.annuler();
+                if (!repris.contains(auteur.getId())) {
+                    caduque(auteur, "Votre invitation à " + nomComplet(e) + " a été annulée : " + dejaUnProjet(e));
+                }
+            }
+        }
+        invitations.flush();
+        for (Utilisateur e : etudiants) {
+            groupes.deLEtudiant(e.getId(), annee.getId()).ifPresent(g -> {
+                invitations.findByGroupeIdAndStatut(g.getId(), StatutInvitation.EN_ATTENTE)
+                        .ifPresent(i -> caduque(i.getInvite(), "L'invitation de " + nomComplet(e)
+                                + " n'est plus valable : " + dejaUnProjet(e)));
+                supprimer(g);
+            });
+        }
+    }
+
+    private void supprimer(Groupe groupe) {
+        evenements.publishEvent(new GroupeVaDisparaitre(groupe.getId()));
+        invitations.deleteAll(invitations.findByGroupeId(groupe.getId()));
+        groupes.delete(groupe);
+        groupes.flush();
+    }
+
+    /** Le groupe reprend un projet d'une année passée (US-80) : sa composition ne change plus. */
+    private boolean reprend(Groupe groupe) {
+        return projets.existsByGroupeIdAndReprisLeIsNotNull(groupe.getId());
+    }
+
+    private static String dejaUnProjet(Utilisateur u) {
+        return nomComplet(u) + " a déjà un projet cette année.";
     }
 
     private void caduque(Utilisateur destinataire, String explication) {

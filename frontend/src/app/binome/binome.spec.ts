@@ -72,6 +72,15 @@ describe('Binome', () => {
     return fixture;
   }
 
+  it('fige le groupe de celui qui reprend un projet (US-80)', async () => {
+    const repris = { ...seul, reprisDe: '2024-2025' };
+    const el = (await ouvrir(repris, [])).nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Vous reprenez votre projet de 2024-2025');
+    expect(el.textContent).toContain('Vous réalisez ce projet seul.');
+    expect(bouton(el, "Envoyer l'invitation")).toBeUndefined();
+    expect(etatGroupe(repris).libelle).toBe('PFE réalisé seul');
+  });
+
   it('invite un camarade choisi dans la liste, cherché sans tenir compte des accents', async () => {
     const fixture = await ouvrir(seul, [yacoub, zara]);
     const el = fixture.nativeElement as HTMLElement;

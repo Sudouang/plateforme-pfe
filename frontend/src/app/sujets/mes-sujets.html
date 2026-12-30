@@ -37,6 +37,9 @@
           <tr>
             <th scope="row">
               <a class="titre" [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
+              @if (s.reprisDe) {
+                <span class="reprise">Projet repris de {{ s.reprisDe }}</span>
+              }
             </th>
             <td>{{ s.domaine }}</td>
             <td>

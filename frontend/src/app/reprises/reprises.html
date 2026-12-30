@@ -1,0 +1,149 @@
+<div class="entete">
+  <div>
+    <h1>Projets repris</h1>
+    <p>
+      Un projet qui n'a pas été soutenu peut continuer dans l'année active : il garde son sujet et
+      son encadrant, sans repasser par les vœux. L'ancien projet ne change pas.
+      @if (liste(); as l) {
+        Année {{ l.annee }}.
+      }
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }} <button mat-button type="button" (click)="charger()">Recharger</button>
+  </p>
+}
+
+@if (liste(); as l) {
+  <section class="bloc" aria-labelledby="titre-a-reprendre">
+    <app-en-tete-carte
+      titre="À reprendre"
+      idTitre="titre-a-reprendre"
+      [compteur]="l.aReprendre.length || null"
+    />
+    @if (l.aReprendre.length === 0) {
+      <app-etat-vide icone="check_circle"
+        >Aucun projet des années passées n'attend d'être repris.</app-etat-vide
+      >
+    } @else {
+      <div class="defilement">
+        <table class="tableau">
+          <thead>
+            <tr>
+              <th scope="col">Projet</th>
+              <th scope="col">Étudiants</th>
+              <th scope="col">Encadrant</th>
+              <th scope="col">Reprise</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of l.aReprendre; track p.projetId) {
+              <tr>
+                <th scope="row">
+                  {{ p.titre }}
+                  <span class="meta">{{ p.filiere }} · {{ p.annee }}</span>
+                </th>
+                <td>
+                  @for (e of p.etudiants; track e) {
+                    <span class="etudiant">{{ e }}</span>
+                  }
+                </td>
+                <td>
+                  {{ p.encadrant }}
+                  @if (p.encadrantParti) {
+                    <app-etiquette etat="attention">À remplacer</app-etiquette>
+                  }
+                </td>
+                <td>
+                  @if (p.refus) {
+                    <app-etiquette icone="block">Impossible pour l'instant</app-etiquette>
+                    <span class="meta raison">{{ p.refus }}</span>
+                  } @else {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="reprendre(p)"
+                      [attr.aria-label]="'Reprendre « ' + p.titre + ' »'"
+                    >
+                      <mat-icon>history</mat-icon> Reprendre
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section class="bloc" aria-labelledby="titre-repris">
+    <app-en-tete-carte
+      titre="Repris cette année"
+      idTitre="titre-repris"
+      [compteur]="l.repris.length || null"
+    />
+    @if (l.repris.length === 0) {
+      <app-etat-vide icone="history">Aucun projet repris en {{ l.annee }}.</app-etat-vide>
+    } @else {
+      <div class="defilement">
+        <table class="tableau">
+          <thead>
+            <tr>
+              <th scope="col">Projet</th>
+              <th scope="col">Étudiants</th>
+              <th scope="col">Encadrant</th>
+              <th scope="col">Repris</th>
+              <th scope="col"><span class="invisible">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of l.repris; track p.projetId) {
+              <tr>
+                <th scope="row">
+                  {{ p.titre }}
+                  <span class="meta">{{ p.filiere }} · projet de {{ p.anneeOrigine }}</span>
+                </th>
+                <td>
+                  @for (e of p.etudiants; track e) {
+                    <span class="etudiant">{{ e }}</span>
+                  }
+                </td>
+                <td>
+                  {{ p.encadrant }}
+                  @if (p.auteurOrigine) {
+                    <span class="meta">Sujet proposé à l'origine par {{ p.auteurOrigine }}</span>
+                  }
+                </td>
+                <td>
+                  le {{ p.reprisLe | date: 'd MMMM y' }}
+                  <span class="meta">par {{ p.reprisPar }}</span>
+                </td>
+                <td>
+                  @if (p.nonAnnulable) {
+                    <span class="meta raison">{{ p.nonAnnulable }}</span>
+                  } @else {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      (click)="annuler(p)"
+                      [disabled]="enCours()"
+                      [attr.aria-label]="'Annuler la reprise de « ' + p.titre + ' »'"
+                    >
+                      Annuler la reprise
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+} @else if (!erreur()) {
+  <app-chargement />
+}

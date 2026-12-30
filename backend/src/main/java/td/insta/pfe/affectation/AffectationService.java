@@ -52,6 +52,7 @@ import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.journal.ActionJournal;
 import td.insta.pfe.journal.Journal;
+import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.PerimetreFilieres;
 import td.insta.pfe.sujet.Sujet;
@@ -106,6 +107,7 @@ public class AffectationService {
     private final BinomeInterditRepository interdits;
     private final GroupeRepository groupes;
     private final Journal journal;
+    private final ProjetRepository projets;
     private final SecureRandom hasard = new SecureRandom();
 
     public AffectationService(CampagneAffectationRepository campagnes, AffectationRepository affectations,
@@ -113,7 +115,8 @@ public class AffectationService {
             MoyenneEtudiantRepository moyennes, ProfilEtudiantRepository profilsEtudiants,
             ProfilEnseignantRepository profilsEnseignants, PerimetreFilieres perimetre,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
-            BinomeInterditRepository interdits, GroupeRepository groupes, Journal journal) {
+            BinomeInterditRepository interdits, GroupeRepository groupes, Journal journal,
+            ProjetRepository projets) {
         this.campagnes = campagnes;
         this.affectations = affectations;
         this.listes = listes;
@@ -128,6 +131,7 @@ public class AffectationService {
         this.interdits = interdits;
         this.groupes = groupes;
         this.journal = journal;
+        this.projets = projets;
     }
 
     @Transactional(readOnly = true)
@@ -146,6 +150,8 @@ public class AffectationService {
         affectations.etudiantsAffectes(annee.getId()).forEach(e -> pourvus.put((Long) e[0], (Long) e[1]));
         Map<Long, Long> effectifs = new HashMap<>();
         profilsEtudiants.effectifs().forEach(e -> effectifs.put((Long) e[0], (Long) e[1]));
+        Map<Long, Long> repris = projets.etudiantsRepris(annee.getId()).stream()
+                .collect(Collectors.groupingBy(r -> (Long) r[0], Collectors.counting()));
         return new Filieres(annee.getLibelle(), perimetre.de(utilisateurId).stream().map(f -> {
             CalendrierVoeux c = parFiliere.get(f.getId());
             CampagneAffectation campagne = lancees.get(f.getId());
@@ -156,7 +162,8 @@ public class AffectationService {
                     campagne == null ? null : campagne.getPublieeLe(),
                     campagne == null ? null : pourcentage(bilan[3], (int) bilan[2]),
                     campagne == null ? null
-                            : effectifs.getOrDefault(f.getId(), 0L) - pourvus.getOrDefault(campagne.getId(), 0L));
+                            : effectifs.getOrDefault(f.getId(), 0L) - pourvus.getOrDefault(campagne.getId(), 0L)
+                                    - repris.getOrDefault(f.getId(), 0L));
         }).toList());
     }
 
@@ -254,7 +261,8 @@ public class AffectationService {
 
     /**
      * Sujets ouverts à la filière et pas encore attribués ailleurs, avec les places restantes de
-     * chaque enseignant : sa capacité moins les projets que lui confient déjà les autres filières.
+     * chaque enseignant : sa capacité moins les projets que lui confient déjà les autres filières et ceux
+     * repris d'une année passée, dans toutes les filières (US-80).
      */
     private Offre offre(Filiere filiere, AnneeUniversitaire annee) {
         Set<Long> pris = new HashSet<>(affectations.sujetsPrisAilleurs(annee.getId(), filiere.getId()));
@@ -266,6 +274,8 @@ public class AffectationService {
         Map<Long, Long> dejaConfies = new HashMap<>();
         affectations.encadrementsAilleurs(annee.getId(), filiere.getId())
                 .forEach(e -> dejaConfies.put((Long) e[0], (Long) e[1]));
+        projets.reprisParEncadrant(annee.getId())
+                .forEach(e -> dejaConfies.merge((Long) e[0], (Long) e[1], Long::sum));
         Map<Long, Integer> places = new HashMap<>();
         capacites.forEach((id, capacite) -> places.put(id,
                 (int) Math.max(0, capacite - dejaConfies.getOrDefault(id, 0L))));
@@ -318,15 +328,18 @@ public class AffectationService {
         Set<Long> places = new HashSet<>();
         candidates.forEach(l -> l.getGroupe().getMembres().forEach(m -> places.add(m.getEtudiant().getId())));
         obtenues.forEach(a -> a.getGroupe().getMembres().forEach(m -> places.add(m.getEtudiant().getId())));
+        Set<Long> repris = projets.etudiantsRepris(annee.getId()).stream().filter(r -> r[0].equals(filiere.getId()))
+                .map(r -> (Long) r[1]).collect(Collectors.toSet());
+        places.addAll(repris);
         return new ResultatAffectation(annee.getLibelle(), filiere.getId(), filiere.getCode(), filiere.getNom(),
                 calendrier == null ? null : calendrier.getDateLimite(), CalendrierVoeuxService.clos(calendrier),
                 candidates.size(), manquantes(candidates, notes, etudiants), lancement, publication, lignes,
-                sansVoeux(filiere, annee, etudiants, places), campagne == null ? null : statistiques(lignes, etudiants),
-                interdits.existsByFiliereIdAndAnneeId(filiere.getId(), annee.getId()), sujetsLibres);
+                sansVoeux(filiere, annee, etudiants, places), campagne == null ? null : statistiques(lignes, etudiants, repris.size()),
+                interdits.existsByFiliereIdAndAnneeId(filiere.getId(), annee.getId()), sujetsLibres, repris.size());
     }
 
     /**
-     * Étudiants de la filière absents du résultat, faute de vœux : un binôme forme une seule entrée,
+     * Étudiants de la filière absents du résultat, faute de vœux, et qui ne reprennent pas un projet : un binôme forme une seule entrée,
      * désignée par son premier membre ; par ordre alphabétique.
      */
     private List<SansVoeux> sansVoeux(Filiere filiere, AnneeUniversitaire annee, Map<Long, ProfilEtudiant> etudiants,
@@ -353,12 +366,13 @@ public class AffectationService {
     }
 
     /** Statistiques d'une affectation lancée : rangs obtenus par les groupes ayant classé des sujets. */
-    static Statistiques statistiques(List<LigneAffectation> lignes, Map<Long, ProfilEtudiant> etudiants) {
+    static Statistiques statistiques(List<LigneAffectation> lignes, Map<Long, ProfilEtudiant> etudiants,
+            int repris) {
         int[] parRang = new int[RANGS];
         int horsVoeux = 0;
         int sansSujet = 0;
         int groupesAvecVoeux = 0;
-        int affectes = 0;
+        int affectes = repris;
         for (LigneAffectation l : lignes) {
             if (l.sujet() != null) {
                 affectes += l.membres().size();
@@ -392,7 +406,7 @@ public class AffectationService {
     }
 
     /** Capacité d'encadrement de ceux de ces auteurs qui sont enseignants ; les autres n'ont pas de limite. */
-    Map<Long, Integer> capacites(Collection<Long> auteurs) {
+    public Map<Long, Integer> capacites(Collection<Long> auteurs) {
         if (auteurs.isEmpty()) {
             return Map.of();
         }
@@ -400,10 +414,14 @@ public class AffectationService {
                 .collect(Collectors.toMap(ProfilEnseignant::getId, ProfilEnseignant::getCapaciteEncadrement));
     }
 
-    /** Projets confiés cette année à chaque encadrant, toutes filières. */
-    Map<Long, Long> encadrements(AnneeUniversitaire annee) {
+    /**
+     * Projets confiés cette année à chaque encadrant, toutes filières : ceux de l'affectation, publiée ou
+     * non, et les projets repris (US-80), qui n'y figurent jamais.
+     */
+    public Map<Long, Long> encadrements(AnneeUniversitaire annee) {
         Map<Long, Long> confies = new HashMap<>();
         affectations.encadrements(annee.getId()).forEach(e -> confies.put((Long) e[0], (Long) e[1]));
+        projets.reprisParEncadrant(annee.getId()).forEach(e -> confies.merge((Long) e[0], (Long) e[1], Long::sum));
         return confies;
     }
 
@@ -481,7 +499,7 @@ public class AffectationService {
                         s.getEntreprise());
     }
 
-    static String nomComplet(Utilisateur u) {
+    public static String nomComplet(Utilisateur u) {
         return u.getPrenom() + " " + u.getNom();
     }
 

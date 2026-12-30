@@ -1,9 +1,11 @@
 package td.insta.pfe.sujet;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -21,10 +23,12 @@ import td.insta.pfe.compte.ProfilExterne;
 import td.insta.pfe.compte.ProfilExterneRepository;
 import td.insta.pfe.journal.ActionJournal;
 import td.insta.pfe.journal.Journal;
+import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.FiliereRepository;
 import td.insta.pfe.sujet.SujetDtos.DemandeSujet;
 import td.insta.pfe.sujet.SujetDtos.Droits;
+import td.insta.pfe.sujet.SujetDtos.Reprise;
 import td.insta.pfe.sujet.SujetDtos.SujetAValider;
 import td.insta.pfe.sujet.SujetDtos.SujetResume;
 import td.insta.pfe.sujet.SujetDtos.SujetVue;
@@ -53,10 +57,12 @@ public class SujetService {
     private final ProfilExterneRepository profilsExternes;
     private final GardeAnnee garde;
     private final Journal journal;
+    private final ProjetRepository projets;
 
     public SujetService(SujetRepository sujets, FiliereRepository filieres, AnneeUniversitaireRepository annees,
             UtilisateurRepository utilisateurs, ApplicationEventPublisher evenements, CatalogueService catalogue,
-            ProfilExterneRepository profilsExternes, GardeAnnee garde, Journal journal) {
+            ProfilExterneRepository profilsExternes, GardeAnnee garde, Journal journal,
+            ProjetRepository projets) {
         this.sujets = sujets;
         this.filieres = filieres;
         this.annees = annees;
@@ -66,6 +72,7 @@ public class SujetService {
         this.profilsExternes = profilsExternes;
         this.garde = garde;
         this.journal = journal;
+        this.projets = projets;
     }
 
     /** Décision prise sur un sujet : l'e-mail à l'auteur part après la validation de la transaction. */
@@ -82,7 +89,7 @@ public class SujetService {
         String entreprise = entrepriseDe(auteur);
         Sujet sujet = new Sujet(auteur, annee, contenu(d));
         sujet.rattacherEntreprise(entreprise);
-        return SujetVue.de(sujets.save(sujet), AUTEUR);
+        return SujetVue.de(sujets.save(sujet), AUTEUR, null);
     }
 
     /**
@@ -217,7 +224,10 @@ public class SujetService {
 
     @Transactional(readOnly = true)
     public List<SujetResume> mesSujets(Long auteurId) {
-        return sujets.findByAuteurIdOrderByDateModificationDesc(auteurId).stream().map(SujetResume::de).toList();
+        Map<Long, String> copies = new HashMap<>();
+        projets.copiesDe(auteurId).forEach(c -> copies.put((Long) c[0], (String) c[1]));
+        return sujets.findByAuteurIdOrderByDateModificationDesc(auteurId).stream()
+                .map(s -> SujetResume.de(s, copies.get(s.getId()))).toList();
     }
 
     /**
@@ -231,13 +241,14 @@ public class SujetService {
                 .map(s -> {
                     Droits d = droits(s, utilisateurId);
                     boolean lisible = d.auteur() || d.responsable() || catalogue.lisibleAuCatalogue(s, utilisateurId);
-                    return lisible ? SujetVue.de(s, d) : null;
+                    return lisible ? SujetVue.de(s, d, projets.findBySujetIdAndReprisLeIsNotNull(id)
+                            .map(Reprise::de).orElse(null)) : null;
                 })
                 .orElseThrow(SujetService::introuvable);
     }
 
     private static SujetVue vue(Sujet s, Long utilisateurId) {
-        return SujetVue.de(s, droits(s, utilisateurId));
+        return SujetVue.de(s, droits(s, utilisateurId), null);
     }
 
     /** Le responsable ne voit pas les brouillons des autres : ils restent privés à leur auteur. */

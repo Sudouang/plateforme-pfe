@@ -138,7 +138,9 @@ describe('MesSujets', () => {
   it('liste les sujets avec leur statut et un lien vers leur fiche', async () => {
     const fixture = TestBed.createComponent(MesSujets);
     fixture.detectChanges();
-    http.expectOne('/api/sujets/mes-sujets').flush([resume]);
+    http
+      .expectOne('/api/sujets/mes-sujets')
+      .flush([resume, { ...resume, id: 8, reprisDe: '2024-2025' }]);
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -147,6 +149,8 @@ describe('MesSujets', () => {
     expect(ligne.textContent).toContain('Binôme');
     expect(ligne.textContent).toContain('GL');
     expect(ligne.querySelector('a')!.getAttribute('href')).toBe('/sujets/7');
+    expect(ligne.textContent).not.toContain('Projet repris');
+    expect(el.querySelectorAll('tbody tr')[1].textContent).toContain('Projet repris de 2024-2025');
   });
 
   it('invite à proposer un premier sujet quand la liste est vide', async () => {
@@ -459,6 +463,15 @@ describe('FicheSujet', () => {
     expect(etiquettes[0].getAttribute('data-etat')).toBe('info');
     expect(etiquettes[0].textContent).toContain('GL');
     expect([...etiquettes].some((e) => e.textContent?.includes('Spring Boot'))).toBe(true);
+  });
+
+  it("présente la copie du sujet d'un projet repris (US-80)", async () => {
+    const reprise = { annee: '2024-2025', auteurOrigine: 'Idriss Saleh' };
+    const el = await creer({ ...sujet, statut: 'AFFECTE', modifiable: false, reprise });
+    const texte = el.textContent!.replace(/\s+/g, ' ');
+    expect(texte).toContain('Encadré par Ousmane Brahim');
+    expect(texte).toContain('Projet repris de 2024-2025 : ce sujet en est la copie');
+    expect(texte).toContain("proposé à l'origine par Idriss Saleh");
   });
 
   it("signale un sujet d'entreprise et son entreprise", async () => {

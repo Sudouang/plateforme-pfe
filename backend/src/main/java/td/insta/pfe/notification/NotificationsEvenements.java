@@ -18,6 +18,8 @@ import td.insta.pfe.livrable.LivrableDtos.LivrableRelu;
 import td.insta.pfe.livrable.StatutRelecture;
 import td.insta.pfe.rappel.CourrielsRappels;
 import td.insta.pfe.rappel.EcheanceProche;
+import td.insta.pfe.reprise.CourrielsReprise;
+import td.insta.pfe.reprise.EvenementsReprise.AvisReprise;
 import td.insta.pfe.reunion.ReunionDtos.ReunionConsignee;
 import td.insta.pfe.soutenance.EvenementsConvocations.ConvocationNotifiee;
 import td.insta.pfe.sujet.SujetService.SujetDecide;
@@ -181,6 +183,12 @@ public class NotificationsEvenements {
     @EventListener
     public void convocation(ConvocationNotifiee c) {
         service.notifier(c.email(), c.titre(), c.message(), MES_SOUTENANCES);
+    }
+
+    /** US-80 : projet d'une année passée repris, ou reprise annulée. */
+    @EventListener
+    public void reprise(AvisReprise a) {
+        service.notifier(a.email(), CourrielsReprise.titre(a), CourrielsReprise.annonce(a), JALONS);
     }
 
     /** US-52 : sans la note ; le lien mène à « Mes soutenances », où l'étudiant la lit (US-53). */

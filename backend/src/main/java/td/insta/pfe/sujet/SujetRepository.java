@@ -45,17 +45,23 @@ public interface SujetRepository extends JpaRepository<Sujet, Long> {
 
     /**
      * Sujets non brouillons d'une année qui visent au moins une de ces filières : l'export Excel
-     * du responsable (US-18).
+     * du responsable (US-18) et les statistiques de l'offre (US-36). La copie d'un projet repris n'est pas
+     * une proposition de l'année : elle n'y figure pas (US-80).
      */
     @EntityGraph(attributePaths = {"auteur", "decideur", "filieres", "technologies"})
     @Query("""
             select distinct s from Sujet s join s.filieres f
             where s.annee.id = :anneeId and s.statut <> td.insta.pfe.sujet.StatutSujet.BROUILLON
-              and f.id in :filiereIds""")
+              and f.id in :filiereIds
+              and not exists (select p.id from Projet p where p.sujet = s and p.reprisLe is not null)""")
     List<Sujet> deFilieres(@Param("anneeId") Long anneeId, @Param("filiereIds") Collection<Long> filiereIds);
 
-    /** Titres déjà employés par cet enseignant cette année, pour repérer les doublons à l'import. */
-    @Query("select lower(s.titre) from Sujet s where s.annee.id = :anneeId and s.auteur.id = :auteurId")
+    /**
+     * Titres déjà employés par cet enseignant cette année, pour repérer les doublons à l'import ; la copie
+     * d'un projet repris n'en est pas un (US-80).
+     */
+    @Query("select lower(s.titre) from Sujet s where s.annee.id = :anneeId and s.auteur.id = :auteurId"
+            + " and not exists (select p.id from Projet p where p.sujet = s and p.reprisLe is not null)")
     List<String> titresDe(@Param("anneeId") Long anneeId, @Param("auteurId") Long auteurId);
 
     /** US-54 : les sujets d'une année dans cet état. */
