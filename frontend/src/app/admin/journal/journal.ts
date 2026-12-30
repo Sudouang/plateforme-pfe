@@ -111,7 +111,10 @@ export class PageDuJournal implements OnInit {
     if (!j?.annee) {
       return '';
     }
-    const page = this.pages() > 1 ? `, page ${this.criteres().page} sur ${this.pages()}` : '';
+    const page =
+      this.pages() > 1 && j.lignes.length > 0
+        ? `, page ${this.criteres().page} sur ${this.pages()}`
+        : '';
     return `${j.total} action${j.total > 1 ? 's' : ''}${page}`;
   });
 

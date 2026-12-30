@@ -112,6 +112,7 @@ describe('PageDuJournal', () => {
     await aller({ page: 7 });
     await repondre('page=6', page({ lignes: [], total: 60 }));
     expect(texte('app-etat-vide')).toContain("Cette page n'existe pas.");
+    expect(texte('.decompte')).toBe('60 actions');
     await aller({});
     await repondre('page=0', page({ annee: null, lignes: [], total: 0, annees: [PASSEE] }));
     expect(texte('app-etat-vide')).toContain('Choisissez une année pour lire son journal.');
