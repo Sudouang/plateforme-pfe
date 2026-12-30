@@ -2,6 +2,10 @@ tbody th {
   min-width: 160px;
 }
 
+td button {
+  white-space: nowrap;
+}
+
 .meta {
   display: block;
   margin-top: 4px;
