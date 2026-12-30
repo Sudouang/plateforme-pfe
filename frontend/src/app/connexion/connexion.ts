@@ -67,11 +67,23 @@ export class Connexion {
     });
   }
 
-  /** Retour à la page demandée avant la connexion, seulement si c'est une adresse interne. */
+  /**
+   * Retour à la page demandée avant la connexion, seulement si c'est une adresse interne. Les gardes
+   * des routes vérifient ensuite le rôle : une page interdite ramène à l'accueil.
+   */
   private adresseDeRetour(): string {
     const retour = this.route.snapshot.queryParamMap.get('retour');
-    return retour?.startsWith('/') && !retour.startsWith('//') ? retour : '/';
+    return retour && estInterne(retour) ? retour : '/';
   }
+}
+
+/** L'adresse est lue comme le ferait le navigateur : « //site », « /\site » ou « /.//site » sont refusées. */
+function estInterne(adresse: string): boolean {
+  if (!adresse.startsWith('/') || !URL.canParse(adresse, location.origin)) {
+    return false;
+  }
+  const url = new URL(adresse, location.origin);
+  return url.origin === location.origin && !url.pathname.startsWith('//');
 }
 
 function messageErreur(e: unknown): string {

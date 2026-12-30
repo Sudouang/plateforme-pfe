@@ -9,9 +9,11 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { RouterLink } from '@angular/router';
+import { NavigationSkipped, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
 import { messageErreurApi } from '../admin/messages';
 import { Chargement } from '../commun/chargement';
 import { EtatVide } from '../commun/etat-vide';
@@ -71,7 +73,25 @@ export class MesSoutenances implements OnInit {
   protected readonly hhmm = hhmm;
   protected readonly capitale = capitale;
 
+  constructor() {
+    // Ouvrir une notification qui mène à cette page, déjà affichée, ne la recrée pas : on la relit.
+    inject(Router)
+      .events.pipe(
+        filter((e) => e instanceof NavigationSkipped),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        // Les cartes sont retirées puis recréées : chacune relit aussi son résultat.
+        this.precedentes.set([]);
+        this.toutCharger();
+      });
+  }
+
   ngOnInit(): void {
+    this.toutCharger();
+  }
+
+  private toutCharger(): void {
     this.charger();
     if (this.etudiant) {
       this.lirePrecedentes();
