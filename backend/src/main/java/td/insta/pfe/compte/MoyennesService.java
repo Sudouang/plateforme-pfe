@@ -28,6 +28,8 @@ import td.insta.pfe.compte.MoyennesDtos.MoyenneLue;
 import td.insta.pfe.compte.MoyennesDtos.MoyenneVue;
 import td.insta.pfe.compte.MoyennesDtos.Moyennes;
 import td.insta.pfe.compte.MoyennesDtos.RapportMoyennes;
+import td.insta.pfe.journal.ActionJournal;
+import td.insta.pfe.journal.Journal;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.PerimetreFilieres;
 import td.insta.pfe.utilisateur.Utilisateur;
@@ -58,14 +60,17 @@ public class MoyennesService {
     private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
+    private final Journal journal;
 
     public MoyennesService(MoyenneEtudiantRepository moyennes, ProfilEtudiantRepository profils,
-            PerimetreFilieres perimetre, AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs) {
+            PerimetreFilieres perimetre, AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
+            Journal journal) {
         this.moyennes = moyennes;
         this.profils = profils;
         this.perimetre = perimetre;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
+        this.journal = journal;
     }
 
     @Transactional(readOnly = true)
@@ -79,13 +84,16 @@ public class MoyennesService {
     }
 
     public MoyenneVue saisir(Long utilisateurId, Long filiereId, Long etudiantId, BigDecimal moyenne) {
-        perimetre.filiere(utilisateurId, filiereId);
+        Filiere filiere = perimetre.filiere(utilisateurId, filiereId);
         AnneeUniversitaire annee = anneeActive();
         ProfilEtudiant profil = profils.findById(etudiantId).filter(p -> p.getFiliere().getId().equals(filiereId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Étudiant introuvable."));
         MoyenneEtudiant.Cle cle = new MoyenneEtudiant.Cle(etudiantId, annee.getId());
         if (moyenne == null) {
-            moyennes.findById(cle).ifPresent(moyennes::delete);
+            moyennes.findById(cle).ifPresent(m -> {
+                moyennes.delete(m);
+                journaliser(ActionJournal.MOYENNE_EFFACEE, utilisateurId, annee, filiere, profil);
+            });
             return vue(profil, null);
         }
         if (!MoyenneEtudiant.valide(moyenne)) {
@@ -95,10 +103,21 @@ public class MoyennesService {
         MoyenneEtudiant m = moyennes.findById(cle).orElse(null);
         if (m == null) {
             m = moyennes.save(new MoyenneEtudiant(etudiantId, annee.getId(), moyenne, auteur));
+            journaliser(ActionJournal.MOYENNE_SAISIE, utilisateurId, annee, filiere, profil);
         } else {
+            boolean autre = m.getMoyenne().compareTo(moyenne) != 0;
             m.changer(moyenne, auteur);
+            if (autre) {
+                journaliser(ActionJournal.MOYENNE_MODIFIEE, utilisateurId, annee, filiere, profil);
+            }
         }
         return vue(profil, m);
+    }
+
+    private void journaliser(ActionJournal action, Long utilisateurId, AnneeUniversitaire annee, Filiere filiere,
+            ProfilEtudiant profil) {
+        moyennes.flush();
+        journal.noter(action, utilisateurId, annee, filiere.getCode(), nomComplet(profil.getUtilisateur()), null);
     }
 
     /**
@@ -157,14 +176,26 @@ public class MoyennesService {
             return new RapportMoyennes(lignes.size(), false, valides, erreurs);
         }
         Utilisateur auteur = auteur(utilisateurId);
+        int saisies = 0;
+        int modifiees = 0;
         for (MoyenneLue v : valides) {
             ProfilEtudiant p = parMatricule.get(v.matricule());
             MoyenneEtudiant m = existantes.get(p.getId());
             if (m == null) {
                 moyennes.save(new MoyenneEtudiant(p.getId(), annee.getId(), v.moyenne(), auteur));
+                saisies++;
             } else {
+                if (m.getMoyenne().compareTo(v.moyenne()) != 0) {
+                    modifiees++;
+                }
                 m.changer(v.moyenne(), auteur);
             }
+        }
+        if (saisies + modifiees > 0) {
+            moyennes.flush();
+            // Une ligne par import, avec le nombre de changements, sans aucune moyenne (US-55).
+            journal.noter(ActionJournal.MOYENNES_IMPORTEES, utilisateurId, annee, filiere.getCode(), filiere.getNom(),
+                    "Moyennes saisies : " + saisies + ". Moyennes modifiées : " + modifiees + ".");
         }
         return new RapportMoyennes(lignes.size(), true, valides, List.of());
     }

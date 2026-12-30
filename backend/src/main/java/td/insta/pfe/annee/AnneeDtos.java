@@ -29,6 +29,19 @@ public final class AnneeDtos {
         }
     }
 
+    /** Une année proposée à la lecture (US-54) ; seules les données de l'année active se modifient. */
+    public record AnneeLue(Long id, String libelle, EtatAnnee etat) {
+
+        public static AnneeLue de(AnneeUniversitaire a) {
+            EtatAnnee autre = a.isArchivee() ? EtatAnnee.ARCHIVEE : EtatAnnee.NON_ACTIVE;
+            return new AnneeLue(a.getId(), a.getLibelle(), a.isActive() ? EtatAnnee.ACTIVE : autre);
+        }
+    }
+
+    public enum EtatAnnee {
+        ACTIVE, NON_ACTIVE, ARCHIVEE
+    }
+
     /**
      * Ce que donnerait l'archivage de cette année maintenant (US-54).
      *

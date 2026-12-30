@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
-import td.insta.pfe.annee.AnneeUniversitaire;
+import td.insta.pfe.annee.AnneeDtos.AnneeLue;
 import td.insta.pfe.evaluation.GrilleEvaluationDtos.CritereVue;
 import td.insta.pfe.soutenance.RoleJury;
 
@@ -21,19 +21,6 @@ public final class ResultatsDtos {
      * @param annees celles que l'on peut choisir (US-54), la plus récente d'abord
      */
     public record Resultats(AnneeLue annee, List<AnneeLue> annees, List<ResultatsFiliere> filieres) {
-    }
-
-    /** Une année proposée à la lecture ; seuls les résultats de l'année active se modifient (US-54). */
-    public record AnneeLue(Long id, String libelle, EtatAnnee etat) {
-
-        static AnneeLue de(AnneeUniversitaire a) {
-            EtatAnnee autre = a.isArchivee() ? EtatAnnee.ARCHIVEE : EtatAnnee.NON_ACTIVE;
-            return new AnneeLue(a.getId(), a.getLibelle(), a.isActive() ? EtatAnnee.ACTIVE : autre);
-        }
-    }
-
-    public enum EtatAnnee {
-        ACTIVE, NON_ACTIVE, ARCHIVEE
     }
 
     /**

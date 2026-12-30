@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import td.insta.pfe.compte.ImportDtos.ErreurLigne;
+import td.insta.pfe.journal.ActionJournal;
+import td.insta.pfe.journal.Journal;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.sujet.PerimetreResponsable.Perimetre;
 import td.insta.pfe.sujet.SujetService.SujetDecide;
@@ -38,7 +40,8 @@ import td.insta.pfe.utilisateur.UtilisateurRepository;
  * <p>Comme l'import des étudiants, il est « tout ou rien » : tout le fichier est vérifié, et rien
  * n'est créé tant qu'une ligne est en erreur. Chaque sujet a pour auteur l'encadrant désigné par
  * son e-mail, et entre directement validé par le responsable qui importe, dans ses seules
- * filières. L'encadrant en est prévenu par e-mail, comme pour une validation ordinaire.
+ * filières. L'encadrant en est prévenu par e-mail, comme pour une validation ordinaire, et le journal
+ * garde une ligne par sujet : on retrouve toujours qui a validé un sujet (US-55).
  */
 @Service
 @Transactional
@@ -52,14 +55,16 @@ public class ImportSujetsService {
     private final UtilisateurRepository utilisateurs;
     private final PerimetreResponsable perimetres;
     private final ApplicationEventPublisher evenements;
+    private final Journal journal;
 
     public ImportSujetsService(SujetRepository sujets, SujetService sujetService, UtilisateurRepository utilisateurs,
-            PerimetreResponsable perimetres, ApplicationEventPublisher evenements) {
+            PerimetreResponsable perimetres, ApplicationEventPublisher evenements, Journal journal) {
         this.sujets = sujets;
         this.sujetService = sujetService;
         this.utilisateurs = utilisateurs;
         this.perimetres = perimetres;
         this.evenements = evenements;
+        this.journal = journal;
     }
 
     /**
@@ -97,14 +102,19 @@ public class ImportSujetsService {
             return new RapportImportSujets(lignes.size(), false, apercu, erreurs);
         }
         Utilisateur responsable = utilisateurs.findById(responsableId).orElseThrow();
+        List<Sujet> importes = new ArrayList<>();
         for (LigneValide v : valides) {
             Sujet s = new Sujet(v.auteur(), p.annee(), v.contenu());
             s.soumettre();
             s.valider(responsable);
-            sujets.save(s);
+            importes.add(sujets.save(s));
             evenements.publishEvent(new SujetDecide(s.getId(), s.getTitre(), v.auteur().getEmail(),
                     v.auteur().getPrenom(), true, null));
         }
+        // Le journal en dernier, une fois tous les sujets écrits. L'e-mail de l'encadrant n'y entre pas.
+        sujets.flush();
+        importes.forEach(s -> journal.noter(ActionJournal.SUJET_VALIDE, responsableId, p.annee(),
+                SujetService.codesFilieres(s), s.getTitre(), "Import Excel."));
         return new RapportImportSujets(lignes.size(), true, apercu, List.of());
     }
 

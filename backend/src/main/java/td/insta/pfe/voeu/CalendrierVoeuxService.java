@@ -89,7 +89,7 @@ public class CalendrierVoeuxService implements VerrouFormation {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         calendriers.findByFiliereIdAndAnneeId(filiereId, annee.getId()).ifPresentOrElse(c -> {
             if (clos(c)) {
-                evenements.publishEvent(new VoeuxRouverts(filiereId, annee.getId()));
+                evenements.publishEvent(new VoeuxRouverts(filiereId, annee.getId(), utilisateurId));
             }
             c.fixer(dateLimite, auteur);
         }, () -> calendriers.save(new CalendrierVoeux(filiere, annee, dateLimite, auteur)));

@@ -52,6 +52,12 @@ export const routes: Routes = [
     title: 'Salles – Plateforme PFE',
   },
   {
+    path: 'admin/journal',
+    loadComponent: () => import('./admin/journal/journal').then((m) => m.PageDuJournal),
+    canActivate: [roleGuard('ADMINISTRATEUR')],
+    title: 'Journal – Plateforme PFE',
+  },
+  {
     path: 'soutenances/periodes',
     loadComponent: () => import('./soutenances/periodes').then((m) => m.Periodes),
     canActivate: [roleGuard('RESPONSABLE', 'ADMINISTRATEUR')],

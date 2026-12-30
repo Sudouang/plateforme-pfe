@@ -27,6 +27,8 @@ import td.insta.pfe.binome.GroupeRepository;
 import td.insta.pfe.binome.MembreGroupe;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.journal.ActionJournal;
+import td.insta.pfe.journal.Journal;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.soutenance.SoutenanceRepository;
@@ -66,6 +68,7 @@ public class PublicationService {
     private final ApplicationEventPublisher evenements;
     private final SoutenanceRepository soutenances;
     private final VerrouPublication verrouPublication;
+    private final Journal journal;
 
     public PublicationService(AffectationService affectation, CampagneAffectationRepository campagnes,
             AffectationRepository affectations, ProjetRepository projets, ListeVoeuxRepository listes,
@@ -73,9 +76,10 @@ public class PublicationService {
             ProfilEtudiantRepository profils, PerimetreFilieres perimetre,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
             ApplicationEventPublisher evenements, SoutenanceRepository soutenances,
-            VerrouPublication verrouPublication) {
+            VerrouPublication verrouPublication, Journal journal) {
         this.soutenances = soutenances;
         this.verrouPublication = verrouPublication;
+        this.journal = journal;
         this.affectation = affectation;
         this.campagnes = campagnes;
         this.affectations = affectations;
@@ -99,7 +103,7 @@ public class PublicationService {
         CampagneAffectation campagne = campagne(filiere, annee);
         Affectation a = affectations.findByCampagneIdAndGroupeId(campagne.getId(), groupeId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Groupe introuvable."));
-        changer(filiere, annee, campagne, a, demande);
+        changer(utilisateurId, campagne, a, demande);
         return affectation.resultat(filiere, annee);
     }
 
@@ -121,7 +125,7 @@ public class PublicationService {
         Affectation existante = groupe == null ? null
                 : affectations.findByCampagneIdAndGroupeId(campagne.getId(), groupe.getId()).orElse(null);
         if (existante != null) {
-            changer(filiere, annee, campagne, existante, demande);
+            changer(utilisateurId, campagne, existante, demande);
             return affectation.resultat(filiere, annee);
         }
         if (demande.sujetId() == null) {
@@ -139,12 +143,15 @@ public class PublicationService {
         if (campagne.estPubliee()) {
             appliquer(cible, filiere, null, nouveau);
         }
+        journaliser(utilisateurId, campagne, cible, null, nouveau);
         return affectation.resultat(filiere, annee);
     }
 
     /** Change le sujet d'une ligne du résultat ; publiée, le projet suit et chacun est prévenu. */
-    private void changer(Filiere filiere, AnneeUniversitaire annee, CampagneAffectation campagne, Affectation a,
+    private void changer(Long utilisateurId, CampagneAffectation campagne, Affectation a,
             DemandeAjustement demande) {
+        Filiere filiere = campagne.getFiliere();
+        AnneeUniversitaire annee = campagne.getAnnee();
         Sujet ancien = a.getSujet();
         if (Objects.equals(ancien == null ? null : ancien.getId(), demande.sujetId())) {
             return;
@@ -163,6 +170,18 @@ public class PublicationService {
         if (campagne.estPubliee()) {
             appliquer(a.getGroupe(), filiere, ancien, nouveau);
         }
+        journaliser(utilisateurId, campagne, a.getGroupe(), ancien, nouveau);
+    }
+
+    private void journaliser(Long utilisateurId, CampagneAffectation campagne, Groupe groupe, Sujet ancien,
+            Sujet nouveau) {
+        journal.noter(ActionJournal.AFFECTATION_AJUSTEE, utilisateurId, campagne.getAnnee(),
+                campagne.getFiliere().getCode(), Journal.noms(groupe),
+                "Ancien sujet : " + titre(ancien) + ". Nouveau sujet : " + titre(nouveau) + ".");
+    }
+
+    private static String titre(Sujet s) {
+        return s == null ? "aucun" : "« " + s.getTitre() + " »";
     }
 
     /**
@@ -207,6 +226,8 @@ public class PublicationService {
         parEncadrant.forEach((encadrant, liste) -> evenements.publishEvent(new AvisEncadrant(encadrant.getEmail(),
                 encadrant.getPrenom(), filiere.getCode(), false, liste)));
         campagnes.flush();
+        journal.noter(ActionJournal.AFFECTATION_PUBLIEE, utilisateurId, annee, filiere.getCode(), filiere.getNom(),
+                AffectationService.bilan(campagne));
         return affectation.resultat(filiere, annee);
     }
 

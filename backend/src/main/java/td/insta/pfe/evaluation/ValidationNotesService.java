@@ -16,6 +16,9 @@ import td.insta.pfe.commun.MotifInterne;
 import td.insta.pfe.evaluation.ResultatsDtos.DemandeAnnulation;
 import td.insta.pfe.evaluation.ResultatsDtos.DemandeValidation;
 import td.insta.pfe.evaluation.ResultatsDtos.ResultatSoutenance;
+import td.insta.pfe.journal.ActionJournal;
+import td.insta.pfe.journal.Journal;
+import td.insta.pfe.projet.Projet;
 import td.insta.pfe.soutenance.Planning;
 import td.insta.pfe.soutenance.Soutenance;
 import td.insta.pfe.utilisateur.Utilisateur;
@@ -41,13 +44,15 @@ public class ValidationNotesService {
     private final ResultatsService resultats;
     private final EntityManager entityManager;
     private final Clock horloge;
+    private final Journal journal;
 
     public ValidationNotesService(ValidationNotesRepository validations, ResultatsService resultats,
-            EntityManager entityManager, Clock horloge) {
+            EntityManager entityManager, Clock horloge, Journal journal) {
         this.validations = validations;
         this.resultats = resultats;
         this.entityManager = entityManager;
         this.horloge = horloge;
+        this.journal = journal;
     }
 
     public ResultatSoutenance valider(Long utilisateurId, Long soutenanceId, DemandeValidation demande) {
@@ -67,6 +72,7 @@ public class ValidationNotesService {
         }
         validations.saveAndFlush(new ValidationNotes(soutenance, resultat.noteFinale(), auteur(utilisateurId),
                 horloge.instant()));
+        journaliser(ActionJournal.NOTES_VALIDEES, utilisateurId, soutenance);
         LOG.info("Notes de la soutenance {} validées.", soutenanceId);
         return resultats.resultat(utilisateurId, soutenance);
     }
@@ -86,8 +92,16 @@ public class ValidationNotesService {
         validation.annuler(auteur(utilisateurId), motif, horloge.instant());
         validations.flush();
         // Le motif n'est jamais journalisé : il est interne.
+        journaliser(ActionJournal.VALIDATION_ANNULEE, utilisateurId, soutenance);
         LOG.info("Validation des notes de la soutenance {} annulée.", soutenanceId);
         return resultats.resultat(utilisateurId, soutenance);
+    }
+
+    private void journaliser(ActionJournal action, Long utilisateurId, Soutenance soutenance) {
+        Planning planning = soutenance.getPlanning();
+        Projet projet = soutenance.getProjet();
+        journal.noter(action, utilisateurId, planning.getAnnee(), planning.getFiliere().getCode(),
+                projet.getSujet().getTitre() + " (" + Journal.noms(projet.getGroupe()) + ")", null);
     }
 
     /** La soutenance du périmètre, relue sous le verrou du planning, si cette personne peut décider pour elle. */

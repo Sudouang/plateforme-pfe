@@ -13,8 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
@@ -108,9 +106,7 @@ class ClassementEcrituresTest {
 
     @Test
     void chaqueAdresseQuiEcritEstClassee() {
-        List<String> ecritures = adresses.getHandlerMethods().keySet().stream()
-                .filter(i -> i.getMethodsCondition().getMethods().stream().anyMatch(m -> m != RequestMethod.GET))
-                .flatMap(ClassementEcrituresTest::adresses).sorted().toList();
+        List<String> ecritures = AdressesQuiEcrivent.de(adresses);
         assertThat(ecritures).containsExactlyInAnyOrderElementsOf(
                 Stream.concat(HORS_ANNEE.stream(), LIEES_A_UNE_ANNEE.stream()).toList());
     }
@@ -125,11 +121,6 @@ class ClassementEcrituresTest {
                 "PeriodeService.java");
         assertThat(fichiers("JdbcTemplate|JdbcClient|createNativeQuery|nativeQuery|executeUpdate|createMutationQuery"))
                 .isEmpty();
-    }
-
-    private static Stream<String> adresses(RequestMappingInfo info) {
-        return info.getMethodsCondition().getMethods().stream()
-                .flatMap(m -> info.getPatternValues().stream().map(a -> m + " " + a));
     }
 
     private static List<String> fichiers(String motif) throws IOException {

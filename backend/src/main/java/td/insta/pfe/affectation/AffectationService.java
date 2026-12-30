@@ -50,6 +50,8 @@ import td.insta.pfe.compte.ProfilEnseignant;
 import td.insta.pfe.compte.ProfilEnseignantRepository;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.journal.ActionJournal;
+import td.insta.pfe.journal.Journal;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.PerimetreFilieres;
 import td.insta.pfe.sujet.Sujet;
@@ -103,6 +105,7 @@ public class AffectationService {
     private final UtilisateurRepository utilisateurs;
     private final BinomeInterditRepository interdits;
     private final GroupeRepository groupes;
+    private final Journal journal;
     private final SecureRandom hasard = new SecureRandom();
 
     public AffectationService(CampagneAffectationRepository campagnes, AffectationRepository affectations,
@@ -110,7 +113,7 @@ public class AffectationService {
             MoyenneEtudiantRepository moyennes, ProfilEtudiantRepository profilsEtudiants,
             ProfilEnseignantRepository profilsEnseignants, PerimetreFilieres perimetre,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
-            BinomeInterditRepository interdits, GroupeRepository groupes) {
+            BinomeInterditRepository interdits, GroupeRepository groupes, Journal journal) {
         this.campagnes = campagnes;
         this.affectations = affectations;
         this.listes = listes;
@@ -124,6 +127,7 @@ public class AffectationService {
         this.utilisateurs = utilisateurs;
         this.interdits = interdits;
         this.groupes = groupes;
+        this.journal = journal;
     }
 
     @Transactional(readOnly = true)
@@ -193,10 +197,11 @@ public class AffectationService {
             throw conflit(messageManquantes(manquantes));
         }
 
-        campagnes.findByFiliereIdAndAnneeId(filiereId, annee.getId()).ifPresent(c -> {
-            campagnes.delete(c);
+        CampagneAffectation precedente = campagnes.findByFiliereIdAndAnneeId(filiereId, annee.getId()).orElse(null);
+        if (precedente != null) {
+            campagnes.delete(precedente);
             campagnes.flush();
-        });
+        }
         long graine = hasard.nextLong(GRAINE_MAX);
         List<Choix> choix = AlgorithmeAffectation.affecter(
                 candidates.stream().map(l -> new Candidat(l.getGroupe().getId(), moyenne(l.getGroupe(), notes),
@@ -216,6 +221,8 @@ public class AffectationService {
         }
         campagne.terminer((System.nanoTime() - debut) / 1_000_000);
         campagnes.saveAndFlush(campagne);
+        journal.noter(precedente == null ? ActionJournal.AFFECTATION_LANCEE : ActionJournal.AFFECTATION_RELANCEE,
+                utilisateurId, annee, filiere.getCode(), filiere.getNom(), bilan(campagne));
         return resultat(filiere, annee);
     }
 
@@ -230,9 +237,19 @@ public class AffectationService {
                 throw conflit("L'affectation de " + c.getFiliere().getCode()
                         + " est publiée : les vœux ne peuvent plus être rouverts.");
             }
+            String groupesEffaces = Journal.nombre(c.getAffectations().size(), "groupe");
             campagnes.delete(c);
             campagnes.flush();
+            journal.noter(ActionJournal.AFFECTATION_ANNULEE, e.auteurId(), c.getAnnee(), c.getFiliere().getCode(),
+                    c.getFiliere().getNom(), "Les vœux ont rouvert. " + groupesEffaces + ".");
         });
+    }
+
+    /** « 12 groupes, dont 10 avec un sujet. » : le journal ne donne pas une ligne par groupe (US-55). */
+    static String bilan(CampagneAffectation campagne) {
+        List<Affectation> lignes = campagne.getAffectations();
+        return Journal.nombre(lignes.size(), "groupe") + ", dont "
+                + lignes.stream().filter(a -> a.getSujet() != null).count() + " avec un sujet.";
     }
 
     /**
