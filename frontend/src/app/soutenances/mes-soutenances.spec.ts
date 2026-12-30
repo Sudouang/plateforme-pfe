@@ -5,7 +5,9 @@ import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { AuthService } from '../core/auth/auth.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { capitale, MesSoutenances } from './mes-soutenances';
 import { AnneePrecedente, MaSoutenance } from './mes-soutenances.api';
 
@@ -364,5 +366,59 @@ describe('MesSoutenances', () => {
         env['TZ'] = avant;
       }
     }
+  });
+
+  it('se relit quand on ouvre sa notification alors que la page est déjà affichée', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([{ path: 'soutenances/mes-soutenances', component: MesSoutenances }]),
+        { provide: LOCALE_ID, useValue: 'fr' },
+        {
+          provide: AuthService,
+          useValue: { aLeRole: (role: string) => role === 'ETUDIANT', estConnecte: () => false },
+        },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const navigateur = await RouterTestingHarness.create('/soutenances/mes-soutenances');
+    const page = navigateur.routeNativeElement!;
+    const RESULTATS = '/api/soutenances/mes-resultats';
+    const passee = { annee: '2025-2026', soutenances: [soutenance({ soutenanceId: 5 })] };
+
+    // Un seul chargement à l'ouverture ; aucun résultat n'est encore publié.
+    http.expectOne(URL).flush([soutenance()]);
+    http.expectOne(PRECEDENTES).flush([passee]);
+    navigateur.detectChanges();
+    http.match(RESULTATS).forEach((r) => r.flush([]));
+    navigateur.detectChanges();
+    http.verify();
+    expect(page.textContent).not.toContain('14,33');
+
+    TestBed.inject(NotificationsService)
+      .ouvrirNotification({
+        id: 9,
+        titre: 'Résultats publiés',
+        message: 'Message',
+        lien: '/soutenances/mes-soutenances',
+        creeLe: '2026-12-29T10:00:00Z',
+        lue: true,
+      })
+      .subscribe();
+    await navigateur.fixture.whenStable();
+    navigateur.detectChanges();
+
+    http.expectOne(URL).flush([soutenance({ salle: 'Salle B' })]);
+    http.expectOne(PRECEDENTES).flush([passee]);
+    navigateur.detectChanges();
+    http
+      .match(RESULTATS)
+      .forEach((r) => r.flush([11, 5].map((soutenanceId) => ({ ...RESULTAT, soutenanceId }))));
+    navigateur.detectChanges();
+    http.verify();
+    expect(page.textContent).toContain('Salle B');
+    // La soutenance de l'année et celle de l'année précédente relisent toutes deux leur résultat.
+    expect(page.textContent?.match(/14,33/g)).toHaveLength(2);
   });
 });
