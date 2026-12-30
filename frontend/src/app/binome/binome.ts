@@ -12,6 +12,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Observable } from 'rxjs';
 import { messageErreurApi } from '../admin/messages';
 import { BinomeApi, Etudiant, InvitationVue, MOTIF_MAX, MonBinome, normaliser } from './binome.api';
+import { DejaSoutenu } from '../commun/deja-soutenu';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { Etiquette, EtatEtiquette } from '../commun/etiquette';
 import { EtatVide } from '../commun/etat-vide';
@@ -44,6 +45,7 @@ export function etatGroupe(e: MonBinome): { etat: EtatEtiquette; libelle: string
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    DejaSoutenu,
     EnTeteCarte,
     Etiquette,
     EtatVide,

@@ -30,6 +30,7 @@ import td.insta.pfe.compte.MoyennesDtos.Moyennes;
 import td.insta.pfe.compte.MoyennesDtos.RapportMoyennes;
 import td.insta.pfe.journal.ActionJournal;
 import td.insta.pfe.journal.Journal;
+import td.insta.pfe.projet.AnciensEtudiants;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.PerimetreFilieres;
 import td.insta.pfe.utilisateur.Utilisateur;
@@ -57,16 +58,18 @@ public class MoyennesService {
 
     private final MoyenneEtudiantRepository moyennes;
     private final ProfilEtudiantRepository profils;
+    private final AnciensEtudiants anciens;
     private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
     private final Journal journal;
 
-    public MoyennesService(MoyenneEtudiantRepository moyennes, ProfilEtudiantRepository profils,
+    public MoyennesService(MoyenneEtudiantRepository moyennes, ProfilEtudiantRepository profils, AnciensEtudiants anciens,
             PerimetreFilieres perimetre, AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
             Journal journal) {
         this.moyennes = moyennes;
         this.profils = profils;
+        this.anciens = anciens;
         this.perimetre = perimetre;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
@@ -77,7 +80,7 @@ public class MoyennesService {
     public Moyennes consulter(Long utilisateurId, Long filiereId) {
         Filiere filiere = perimetre.filiere(utilisateurId, filiereId);
         AnneeUniversitaire annee = anneeActive();
-        List<ProfilEtudiant> etudiants = etudiants(filiereId);
+        List<ProfilEtudiant> etudiants = etudiants(filiereId, annee);
         Map<Long, MoyenneEtudiant> parEtudiant = parEtudiant(annee, etudiants);
         return new Moyennes(annee.getLibelle(), filiere.getId(), filiere.getCode(), filiere.getNom(),
                 etudiants.stream().map(p -> vue(p, parEtudiant.get(p.getId()))).toList());
@@ -88,6 +91,9 @@ public class MoyennesService {
         AnneeUniversitaire annee = anneeActive();
         ProfilEtudiant profil = profils.findById(etudiantId).filter(p -> p.getFiliere().getId().equals(filiereId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Étudiant introuvable."));
+        anciens.retireDepuis(profil, annee).ifPresent(a -> {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, dejaSoutenu(profil, a));
+        });
         MoyenneEtudiant.Cle cle = new MoyenneEtudiant.Cle(etudiantId, annee.getId());
         if (moyenne == null) {
             moyennes.findById(cle).ifPresent(m -> {
@@ -114,6 +120,18 @@ public class MoyennesService {
         return vue(profil, m);
     }
 
+    /** Pourquoi ce matricule n'est pas dans la liste de l'année : inconnu, ou étudiant qui a déjà soutenu. */
+    private String inconnu(String matricule, Filiere filiere, AnneeUniversitaire annee) {
+        return profils.findByMatricule(matricule).filter(p -> p.getFiliere().getId().equals(filiere.getId()))
+                .flatMap(p -> anciens.retireDepuis(p, annee).map(a -> dejaSoutenu(p, a)))
+                .orElse("Aucun étudiant de " + filiere.getCode() + " n'a le matricule " + matricule + ".");
+    }
+
+    private static String dejaSoutenu(ProfilEtudiant p, String annee) {
+        return nomComplet(p.getUtilisateur()) + " a déjà soutenu, en " + annee
+                + " : réinscrivez cet étudiant sur la page « Projets repris » s'il refait un PFE cette année.";
+    }
+
     private void journaliser(ActionJournal action, Long utilisateurId, AnneeUniversitaire annee, Filiere filiere,
             ProfilEtudiant profil) {
         moyennes.flush();
@@ -137,7 +155,7 @@ public class MoyennesService {
             throw invalide("Le fichier contient " + lignes.size() + " lignes ; la limite est de " + LIGNES_MAX
                     + " par import.");
         }
-        List<ProfilEtudiant> etudiants = etudiants(filiereId);
+        List<ProfilEtudiant> etudiants = etudiants(filiereId, annee);
         Map<String, ProfilEtudiant> parMatricule = etudiants.stream()
                 .collect(Collectors.toMap(ProfilEtudiant::getMatricule, Function.identity()));
         Map<Long, MoyenneEtudiant> existantes = parEtudiant(annee, etudiants);
@@ -152,7 +170,7 @@ public class MoyennesService {
             if (matricule.isEmpty()) {
                 messages.add("Matricule manquant.");
             } else if (p == null) {
-                messages.add("Aucun étudiant de " + filiere.getCode() + " n'a le matricule " + matricule + ".");
+                messages.add(inconnu(matricule, filiere, annee));
             } else if (vus.containsKey(matricule)) {
                 messages.add("Matricule " + matricule + " déjà présent à la ligne " + vus.get(matricule) + ".");
             }
@@ -269,8 +287,10 @@ public class MoyennesService {
         return sb.toString();
     }
 
-    private List<ProfilEtudiant> etudiants(Long filiereId) {
-        return profils.findByFiliereId(filiereId).stream()
+    /** Les étudiants de la filière, sans ceux qui ont déjà soutenu (US-80). */
+    private List<ProfilEtudiant> etudiants(Long filiereId, AnneeUniversitaire annee) {
+        Set<Long> retires = anciens.retires(filiereId, annee);
+        return profils.findByFiliereId(filiereId).stream().filter(p -> !retires.contains(p.getId()))
                 .sorted(Comparator.comparing((ProfilEtudiant p) -> Textes.normaliser(p.getUtilisateur().getNom()))
                         .thenComparing(p -> Textes.normaliser(p.getUtilisateur().getPrenom()))
                         .thenComparing(ProfilEtudiant::getMatricule))

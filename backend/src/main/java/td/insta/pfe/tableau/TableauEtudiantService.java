@@ -67,9 +67,13 @@ public class TableauEtudiantService {
         MonBinome binome = binomes.etat(etudiantId);
         MesVoeux mesVoeux = voeux.etat(etudiantId);
         ProjetReunions suivi = reunions.mesReunions(etudiantId).projets().stream().findFirst().orElse(null);
+        if (binome.dejaSoutenu() != null) {
+            return new TableauEtudiant(binome.annee(), binome.filiere(), null, null, null, List.of(), List.of(), null,
+                    false, binome.dejaSoutenu());
+        }
         if (suivi == null) {
             return new TableauEtudiant(binome.annee(), binome.filiere(), null, etapes(binome, mesVoeux, etudiantId),
-                    null, List.of(), List.of(), null, false);
+                    null, List.of(), List.of(), null, false, null);
         }
         ProjetResume projet = new ProjetResume(suivi.id(), suivi.titre(), suivi.encadrant(),
                 mesVoeux.sujetAffecte() == null ? null : mesVoeux.sujetAffecte().entreprise(), suivi.etudiants());
@@ -97,7 +101,7 @@ public class TableauEtudiantService {
                         l.reluLe()))
                 .toList();
         return new TableauEtudiant(binome.annee(), binome.filiere(), projet, null, prochaine, retards, relectures,
-                reunion(suivi), resultats.publie(etudiantId));
+                reunion(suivi), resultats.publie(etudiantId), null);
     }
 
     static Echeance echeance(JalonVue j, LivrableVue derniere, LocalDate aujourdhui) {

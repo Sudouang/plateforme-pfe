@@ -21,7 +21,13 @@ const GROUPES: { titre: string; actions: Record<string, string> }[] = [
   },
   {
     titre: 'Projets repris',
-    actions: { PROJET_REPRIS: 'Projet repris', REPRISE_ANNULEE: 'Reprise annulée' },
+    actions: {
+      PROJET_REPRIS: 'Projet repris',
+      REPRISE_ANNULEE: 'Reprise annulée',
+      PROJET_ANTERIEUR_AJOUTE: "Projet d'avant la plateforme ajouté",
+      ETUDIANT_REINSCRIT: 'Étudiant réinscrit',
+      REINSCRIPTION_ANNULEE: 'Réinscription annulée',
+    },
   },
   {
     titre: 'Notes',

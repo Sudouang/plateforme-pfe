@@ -24,6 +24,7 @@ import td.insta.pfe.commun.Formats;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.projet.AnciensEtudiants;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.sujet.Sujet;
@@ -54,11 +55,13 @@ public class VoeuxService {
     private final AnneeUniversitaireRepository annees;
     private final BinomeInterditRepository interdits;
     private final ProjetRepository projets;
+    private final AnciensEtudiants anciens;
     private final ApplicationEventPublisher evenements;
 
     public VoeuxService(ListeVoeuxRepository listes, CalendrierVoeuxRepository calendriers, GroupeRepository groupes,
             SujetRepository sujets, ProfilEtudiantRepository profils, AnneeUniversitaireRepository annees,
-            BinomeInterditRepository interdits, ProjetRepository projets, ApplicationEventPublisher evenements) {
+            BinomeInterditRepository interdits, ProjetRepository projets, AnciensEtudiants anciens,
+            ApplicationEventPublisher evenements) {
         this.listes = listes;
         this.calendriers = calendriers;
         this.groupes = groupes;
@@ -67,6 +70,7 @@ public class VoeuxService {
         this.annees = annees;
         this.interdits = interdits;
         this.projets = projets;
+        this.anciens = anciens;
         this.evenements = evenements;
     }
 
@@ -91,12 +95,17 @@ public class VoeuxService {
                 liste == null ? null : nomComplet(liste.getModifiePar()), liste == null ? null : liste.getModifieLe(),
                 proposables(profil, annee, taille).stream().map(SujetVoeu::de).toList(),
                 projet == null ? null : SujetVoeu.de(projet.getSujet()),
-                projet == null ? null : projet.getAnneeOrigine());
+                projet == null ? null : projet.getAnneeOrigine(),
+                anciens.retireDepuis(profil, annee).orElse(null));
     }
 
     public MesVoeux enregistrer(Long etudiantId, DemandeVoeux demande) {
         AnneeUniversitaire annee = anneeActive();
         ProfilEtudiant profil = profil(etudiantId);
+        // US-80 : enregistrer des vœux crée un groupe ; un étudiant qui a soutenu se réinscrirait donc lui-même.
+        anciens.retireDepuis(profil, annee).ifPresent(a -> {
+            throw conflit(AnciensEtudiants.explication(a));
+        });
         CalendrierVoeux calendrier = calendrier(profil, annee);
         if (calendrier == null) {
             throw conflit("La date limite des vœux n'est pas encore fixée pour la filière "

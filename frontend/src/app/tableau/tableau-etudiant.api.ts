@@ -70,6 +70,8 @@ export interface TableauEtudiant {
   reunion: DerniereReunion | null;
   /** Le résultat de la soutenance est publié (US-53) ; la note n'est jamais dans cette réponse. */
   resultatPublie: boolean;
+  /** Année où l'étudiant a soutenu, s'il n'est pas réinscrit cette année (US-80) ; sinon null. */
+  dejaSoutenu?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

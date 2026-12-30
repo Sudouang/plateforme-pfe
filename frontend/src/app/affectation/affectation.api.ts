@@ -123,6 +123,8 @@ export interface ResultatAffectation {
   sujetsLibres: SujetLibre[];
   /** Étudiants qui reprennent un projet d'une année passée (US-80), hors de l'affectation. */
   etudiantsRepris?: number;
+  /** Étudiants dont le projet d'une année passée attend d'être repris (US-80). */
+  etudiantsAReprendre?: number;
 }
 
 /** Un étudiant de la filière et sa moyenne de l'année (null tant qu'elle n'est pas saisie). */

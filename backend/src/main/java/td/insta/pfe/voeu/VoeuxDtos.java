@@ -42,10 +42,11 @@ public final class VoeuxDtos {
      * validés de la filière que le groupe peut classer, selon sa taille. {@code sujetAffecte} : le
      * sujet du projet du groupe, une fois l'affectation publiée (US-24). {@code reprisDe} : année du projet
      * que le groupe reprend, sinon null ; il n'a alors aucun vœu à classer (US-80).
+     * {@code dejaSoutenu} : année où l'étudiant a soutenu, s'il n'est pas réinscrit, sinon null.
      */
     public record MesVoeux(String annee, String filiere, LocalDate dateLimite, boolean ouverts, int taille,
             String camarade, Long version, List<VoeuVue> voeux, String modifiePar, Instant modifieLe,
-            List<SujetVoeu> proposables, SujetVoeu sujetAffecte, String reprisDe) {
+            List<SujetVoeu> proposables, SujetVoeu sujetAffecte, String reprisDe, String dejaSoutenu) {
     }
 
     /** Date limite d'une filière, vue par son responsable ou l'administrateur. */

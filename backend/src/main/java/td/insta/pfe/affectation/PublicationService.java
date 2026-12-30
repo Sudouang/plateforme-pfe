@@ -29,6 +29,7 @@ import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.journal.ActionJournal;
 import td.insta.pfe.journal.Journal;
+import td.insta.pfe.projet.AnciensEtudiants;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.soutenance.SoutenanceRepository;
@@ -62,6 +63,7 @@ public class PublicationService {
     private final BinomeInterditRepository interdits;
     private final GroupeRepository groupes;
     private final ProfilEtudiantRepository profils;
+    private final AnciensEtudiants anciens;
     private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
@@ -73,7 +75,7 @@ public class PublicationService {
     public PublicationService(AffectationService affectation, CampagneAffectationRepository campagnes,
             AffectationRepository affectations, ProjetRepository projets, ListeVoeuxRepository listes,
             SujetRepository sujets, BinomeInterditRepository interdits, GroupeRepository groupes,
-            ProfilEtudiantRepository profils, PerimetreFilieres perimetre,
+            ProfilEtudiantRepository profils, AnciensEtudiants anciens, PerimetreFilieres perimetre,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
             ApplicationEventPublisher evenements, SoutenanceRepository soutenances,
             VerrouPublication verrouPublication, Journal journal) {
@@ -89,6 +91,7 @@ public class PublicationService {
         this.interdits = interdits;
         this.groupes = groupes;
         this.profils = profils;
+        this.anciens = anciens;
         this.perimetre = perimetre;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
@@ -126,6 +129,12 @@ public class PublicationService {
             throw AffectationService.conflit("Ce groupe reprend un projet d'une année passée : il a déjà son "
                     + "sujet.");
         }
+        // US-80 : attribuer un sujet crée le groupe ; la réinscription doit être un choix, gardé au journal.
+        anciens.retireDepuis(profil, annee).ifPresent(a -> {
+            throw AffectationService.conflit(AffectationService.nomComplet(profil.getUtilisateur())
+                    + " a déjà soutenu, en " + a + " : réinscrivez d'abord cet étudiant sur la page « Projets "
+                    + "repris ».");
+        });
         Affectation existante = groupe == null ? null
                 : affectations.findByCampagneIdAndGroupeId(campagne.getId(), groupe.getId()).orElse(null);
         if (existante != null) {

@@ -10,11 +10,18 @@ import { vi } from 'vitest';
 import { Confirmation } from '../commun/confirmation';
 import { ReprendreDialog } from './reprendre-dialog';
 import { Reprises } from './reprises';
-import { PreparationReprise, Reprises as Liste } from './reprises.api';
+import { AnterieurDialog, anneesPassees } from './anterieur-dialog';
+import { Candidats, DejaSoutenu, PreparationReprise, Reprises as Liste } from './reprises.api';
 
 registerLocaleData(localeFr);
 
-const vide: Liste = { annee: '2026-2027', aReprendre: [], repris: [] };
+const vide: Liste = {
+  annee: '2026-2027',
+  aReprendre: [],
+  repris: [],
+  dejaSoutenus: [],
+  filieres: [],
+};
 const liste: Liste = {
   annee: '2026-2027',
   aReprendre: [
@@ -48,6 +55,7 @@ const liste: Liste = {
       auteurOrigine: 'Idriss Saleh',
       etudiants: ['Moussa Hassan'],
       anneeOrigine: '2025-2026',
+      anterieur: false,
       reprisLe: '2026-11-03T09:00:00Z',
       reprisPar: 'Brahim Oumar',
       nonAnnulable: null,
@@ -60,12 +68,27 @@ const liste: Liste = {
       auteurOrigine: null,
       etudiants: ['Zara Djibrine'],
       anneeOrigine: '2025-2026',
+      anterieur: false,
       reprisLe: '2026-11-02T09:00:00Z',
       reprisPar: 'Brahim Oumar',
       nonAnnulable: "Un livrable est déjà déposé : la reprise ne s'annule plus.",
     },
   ],
+  dejaSoutenus: [],
+  filieres: [{ id: 3, code: 'RT', nom: 'Réseaux et télécommunications' }],
 };
+
+const soutenu = (etudiantId: number, nom: string): DejaSoutenu => ({
+  etudiantId,
+  nom,
+  matricule: `RT-${etudiantId}`,
+  filiere: 'RT',
+  annee: '2025-2026',
+  titre: 'Capteurs',
+  dansLesListes: false,
+  nonAnnulable: null,
+  refus: null,
+});
 
 const texteDe = (f: ComponentFixture<unknown>) =>
   ((f.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
@@ -166,6 +189,78 @@ describe('Reprises (US-80)', () => {
     f.detectChanges();
     expect(texteDe(f)).toContain('Aucun projet repris en 2026-2027.');
   });
+
+  it('ajoute un projet d’avant la plateforme et adapte le message de son annulation', () => {
+    const f = ouvrir({ ...liste, repris: [{ ...liste.repris[0], anterieur: true }] });
+    expect(texteDe(f)).toContain('projet de 2025-2026, commencé avant la plateforme');
+    confirmation.demander.mockReturnValueOnce(of(false));
+    bouton(f, 'Annuler la reprise').click();
+    expect(confirmation.demander.mock.calls[0][0].message).toContain(
+      'remplir de nouveau le formulaire',
+    );
+    dialogue.open.mockReturnValueOnce({ afterClosed: () => of(undefined) });
+    bouton(f, "Ajouter un projet d'avant").click();
+    expect(dialogue.open.mock.calls[0][1].data).toEqual(liste.filieres);
+    dialogue.open.mockReturnValueOnce({ afterClosed: () => of(vide) });
+    bouton(f, "Ajouter un projet d'avant").click();
+    f.detectChanges();
+    expect(texteDe(f)).toContain('Aucun projet repris en 2026-2027.');
+    expect(bouton(f, "Ajouter un projet d'avant")).toBeUndefined();
+  });
+
+  it('réinscrit un étudiant qui a déjà soutenu, puis annule', () => {
+    const f = ouvrir({ ...vide, dejaSoutenus: [soutenu(1, 'Abdel Mahamat')] });
+    confirmation.demander.mockReturnValueOnce(of(false));
+    bouton(f, 'Réinscrire cette année').click();
+    confirmation.demander.mockReturnValue(of(true));
+    bouton(f, 'Réinscrire cette année').click();
+    const reinscrit = { ...soutenu(1, 'Abdel Mahamat'), dansLesListes: true };
+    http
+      .expectOne({ method: 'POST', url: '/api/reprises/reinscriptions/1' })
+      .flush({ ...vide, dejaSoutenus: [reinscrit] });
+    f.detectChanges();
+    expect(texteDe(f)).toContain("Dans les listes de l'année");
+
+    confirmation.demander.mockReturnValueOnce(of(false));
+    bouton(f, 'Annuler la réinscription').click();
+    bouton(f, 'Annuler la réinscription').click();
+    http
+      .expectOne({ method: 'DELETE', url: '/api/reprises/reinscriptions/1' })
+      .flush({ detail: 'Des vœux sont déjà classés.' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges();
+    expect(texteDe(f)).toContain('Des vœux sont déjà classés.');
+  });
+
+  it('cherche parmi les étudiants qui ont soutenu, les réinscrits d’abord', () => {
+    const beaucoup = Array.from({ length: 11 }, (_, i) => soutenu(i + 1, `Étudiant ${i + 1}`));
+    const f = ouvrir({
+      ...vide,
+      dejaSoutenus: [
+        ...beaucoup,
+        { ...soutenu(20, 'Fatimé Ali'), dansLesListes: true, nonAnnulable: 'Binôme formé.' },
+        { ...soutenu(21, 'Hawa Ahmat'), refus: 'Compte désactivé.' },
+      ],
+    });
+    const lignes = () =>
+      [...(f.nativeElement as HTMLElement).querySelectorAll('tbody tr')].map((l) => l.textContent!);
+    expect(lignes()).toHaveLength(10);
+    expect(lignes()[0]).toContain('Fatimé Ali');
+    expect(lignes()[0]).toContain('Binôme formé.');
+    expect(texteDe(f)).toContain('10 étudiants affichés sur 13');
+    const champ = (f.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input[type=search]',
+    )!;
+    const chercher = (texte: string) => {
+      champ.value = texte;
+      champ.dispatchEvent(new Event('input'));
+      f.detectChanges();
+    };
+    chercher('hawa');
+    expect(lignes()).toHaveLength(1);
+    expect(lignes()[0]).toContain('Compte désactivé.');
+    chercher('personne');
+    expect(texteDe(f)).toContain('Aucun étudiant ne correspond.');
+  });
 });
 
 describe('ReprendreDialog (US-80)', () => {
@@ -184,6 +279,7 @@ describe('ReprendreDialog (US-80)', () => {
     encadrantParti: false,
     auteurOrigine: null,
     refus: null,
+    ensemble: false,
     membres: [
       { id: 1, nom: 'Abdel Mahamat', matricule: 'RT-001', refus: null, confirmation: perte },
       { id: 2, nom: 'Fatimé Ali', matricule: 'RT-002', refus: null, confirmation: null },
@@ -326,6 +422,34 @@ describe('ReprendreDialog (US-80)', () => {
     expect(bouton(f, 'Reprendre le projet').disabled).toBe(true);
   });
 
+  it('coche ou décoche ensemble deux étudiants déjà en binôme', () => {
+    const binome = {
+      ...preparation,
+      ensemble: true,
+      membres: preparation.membres.map((m) => ({ ...m, confirmation: null })),
+      confirmations: [{ code: 'BINOME:8:0', texte: 'Le binôme formé cette année sera remplacé.' }],
+    };
+    const f = ouvrir(binome);
+    expect(texteDe(f)).toContain('ils reprennent leur projet ensemble');
+    cliquer(f, 0);
+    expect([cases(f)[0].checked, cases(f)[1].checked]).toEqual([false, false]);
+    cliquer(f, 1);
+    expect([cases(f)[0].checked, cases(f)[1].checked]).toEqual([true, true]);
+    cliquer(f, 2);
+    bouton(f, 'Reprendre le projet').click();
+    const requete = http.expectOne({ method: 'POST', url: '/api/reprises/4' });
+    expect(requete.request.body.etudiants).toEqual([1, 2]);
+    expect(requete.request.body.confirmations).toEqual(['BINOME:8:0']);
+    requete.flush({ detail: 'Refus.' }, { status: 409, statusText: 'Conflict' });
+    // L'un des deux ne peut plus : l'autre n'est pas repris seul.
+    http.expectOne('/api/reprises/4').flush({
+      ...binome,
+      membres: [binome.membres[0], { ...binome.membres[1], refus: 'Compte désactivé.' }],
+    });
+    f.detectChanges();
+    expect(bouton(f, 'Reprendre le projet').disabled).toBe(true);
+  });
+
   it('ne propose rien quand le projet est refusé ou introuvable', () => {
     const f = ouvrir({ ...preparation, refus: 'Les résultats de ce projet sont publiés.' });
     expect(texteDe(f)).toContain('Les résultats de ce projet sont publiés.');
@@ -338,5 +462,150 @@ describe('ReprendreDialog (US-80)', () => {
       .flush({ detail: 'Projet introuvable.' }, { status: 404, statusText: 'Not Found' });
     g.detectChanges();
     expect(texteDe(g)).toContain('Projet introuvable.');
+  });
+});
+
+describe('AnterieurDialog (US-80)', () => {
+  let http: HttpTestingController;
+  const fermer = vi.fn();
+  const perte = { code: 'PERTES:1:2::0', texte: 'Hawa Ahmat perdra ses 2 vœux.' };
+  const candidats: Candidats = {
+    filiereId: 3,
+    filiere: 'RT',
+    anneeActive: '2026-2027',
+    etudiants: [
+      { id: 1, nom: 'Hawa Ahmat', matricule: 'RT-1', refus: null, confirmation: perte },
+      { id: 2, nom: 'Moussa Hassan', matricule: 'RT-2', refus: null, confirmation: null },
+    ],
+    encadrants: [
+      {
+        id: 7,
+        nom: 'Kaltouma Djibrine',
+        entreprise: null,
+        capacite: 5,
+        encadres: 5,
+        confirmation: { code: 'CAPACITE:7:5', texte: 'Kaltouma Djibrine encadre déjà 5 projets.' },
+      },
+    ],
+    planning: null,
+  };
+
+  beforeEach(() => {
+    fermer.mockClear();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: MAT_DIALOG_DATA,
+          useValue: [
+            { id: 3, code: 'RT', nom: 'Réseaux' },
+            { id: 4, code: 'IG', nom: 'Gestion' },
+          ],
+        },
+        { provide: MatDialogRef, useValue: { close: fermer } },
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+
+  function ouvrir() {
+    const f = TestBed.createComponent(AnterieurDialog);
+    f.detectChanges();
+    http.expectOne('/api/reprises/anterieurs/3').flush(candidats);
+    f.detectChanges();
+    return f;
+  }
+  const saisie = {
+    etudiant: 1,
+    second: 2,
+    annee: '2023-2024',
+    titre: 'Annuaire',
+    domaine: 'Web',
+    description: 'Un annuaire.',
+    encadrantId: 7,
+  };
+  function confirmer(f: ComponentFixture<unknown>) {
+    (f.nativeElement as HTMLElement)
+      .querySelector<HTMLInputElement>('input[type=checkbox]')!
+      .click();
+    f.detectChanges();
+  }
+
+  it('propose les dix années d’avant', () => {
+    expect(anneesPassees('2026-2027').slice(0, 2)).toEqual(['2025-2026', '2024-2025']);
+    expect(anneesPassees('2026-2027')).toHaveLength(10);
+  });
+
+  it('signale les champs vides, puis envoie le projet une fois les points confirmés', () => {
+    const f = ouvrir();
+    bouton(f, 'Ajouter le projet').click();
+    f.detectChanges();
+    expect(texteDe(f)).toContain('Choisissez un étudiant.');
+    expect(texteDe(f)).toContain('Saisissez le titre.');
+    expect(texteDe(f)).toContain("Choisissez l'année.");
+
+    f.componentInstance['formulaire'].setValue(saisie);
+    f.detectChanges();
+    expect(texteDe(f)).toContain('perdra ses 2 vœux');
+    expect(texteDe(f)).toContain('encadre déjà 5 projets');
+    expect(bouton(f, 'Ajouter le projet').disabled).toBe(true);
+    f.componentInstance['ajouter']();
+    confirmer(f);
+    bouton(f, 'Ajouter le projet').click();
+    const requete = http.expectOne({ method: 'POST', url: '/api/reprises/anterieurs/3' });
+    expect(requete.request.body).toEqual({
+      etudiants: [1, 2],
+      titre: 'Annuaire',
+      domaine: 'Web',
+      description: 'Un annuaire.',
+      encadrantId: 7,
+      annee: '2023-2024',
+      confirmations: [perte.code, 'CAPACITE:7:5'],
+    });
+    requete.flush(vide);
+    expect(fermer).toHaveBeenCalledWith(vide);
+  });
+
+  it('garde la saisie après un refus et redemande la confirmation', () => {
+    const f = ouvrir();
+    f.componentInstance['formulaire'].setValue(saisie);
+    f.detectChanges();
+    confirmer(f);
+    bouton(f, 'Ajouter le projet').click();
+    http
+      .expectOne({ method: 'POST', url: '/api/reprises/anterieurs/3' })
+      .flush(
+        { detail: 'Moussa Hassan a déjà un projet cette année.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    http
+      .expectOne('/api/reprises/anterieurs/3')
+      .flush({ ...candidats, etudiants: [candidats.etudiants[0]] });
+    f.detectChanges();
+    expect(texteDe(f)).toContain('a déjà un projet cette année');
+    expect(f.componentInstance['formulaire'].getRawValue()).toEqual({ ...saisie, second: 0 });
+    expect(bouton(f, 'Ajouter le projet').disabled).toBe(true);
+  });
+
+  it('change de filière sans mélanger les réponses, et le dit quand personne ne convient', () => {
+    const f = TestBed.createComponent(AnterieurDialog);
+    f.detectChanges();
+    const premiere = http.expectOne('/api/reprises/anterieurs/3');
+    f.componentInstance['changerFiliere'](4);
+    http
+      .expectOne('/api/reprises/anterieurs/4')
+      .flush({ ...candidats, filiereId: 4, filiere: 'IG', etudiants: [] });
+    premiere.flush(candidats);
+    f.detectChanges();
+    expect(texteDe(f)).toContain('Aucun étudiant de IG ne peut continuer un tel projet');
+    expect(bouton(f, 'Ajouter le projet')).toBeUndefined();
+    f.componentInstance['changerFiliere'](3);
+    http
+      .expectOne('/api/reprises/anterieurs/3')
+      .flush({ detail: 'Filière introuvable.' }, { status: 404, statusText: 'Not Found' });
+    f.detectChanges();
+    expect(texteDe(f)).toContain('Filière introuvable.');
   });
 });

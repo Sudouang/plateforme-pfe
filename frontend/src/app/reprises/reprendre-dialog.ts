@@ -18,9 +18,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { messageErreurApi } from '../admin/messages';
 import { Chargement } from '../commun/chargement';
 import { focaliserApresRendu } from '../commun/focus';
+import { PointsAConfirmer } from './points-a-confirmer';
 import {
   ConfirmationReprise,
-  EncadrantPossible,
+  libelleEncadrant,
   PreparationReprise,
   Reprises,
   ReprisesApi,
@@ -41,6 +42,7 @@ import {
     MatIconModule,
     MatSelectModule,
     Chargement,
+    PointsAConfirmer,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reprendre-dialog.html',
@@ -58,8 +60,9 @@ export class ReprendreDialog implements OnInit {
   protected readonly enCours = signal(false);
   protected readonly choisis = signal<ReadonlySet<number>>(new Set());
   protected readonly encadrantId = signal<number | null>(null);
-  /** Les codes confirmés, tels qu'ils étaient affichés. */
-  private readonly confirmes = signal<string | null>(null);
+  /** Chaque relecture de la situation redemande la confirmation. */
+  protected readonly lecture = signal(0);
+  private readonly points = viewChild(PointsAConfirmer);
 
   protected readonly encadrant = computed(() => {
     const p = this.preparation();
@@ -77,12 +80,6 @@ export class ReprendreDialog implements OnInit {
       (c): c is ConfirmationReprise => !!c,
     );
   });
-  private readonly cle = computed(() =>
-    this.aConfirmer()
-      .map((c) => c.code)
-      .join('|'),
-  );
-  protected readonly confirme = computed(() => this.confirmes() === this.cle());
   protected readonly possible = computed(() => {
     const p = this.preparation();
     return !!p && p.refus === null && p.membres.some((m) => m.refus === null);
@@ -92,7 +89,7 @@ export class ReprendreDialog implements OnInit {
       this.possible() &&
       this.choisis().size > 0 &&
       !!this.encadrant() &&
-      (this.aConfirmer().length === 0 || this.confirme()),
+      !!this.points()?.confirme(),
   );
 
   ngOnInit(): void {
@@ -100,6 +97,12 @@ export class ReprendreDialog implements OnInit {
   }
 
   protected basculer(id: number, coche: boolean): void {
+    const p = this.preparation();
+    if (p?.ensemble) {
+      // Déjà en binôme cette année : l'un ne reprend pas le projet sans l'autre.
+      this.choisis.set(new Set(coche ? p.membres.map((m) => m.id) : []));
+      return;
+    }
     const suivants = new Set(this.choisis());
     if (coche) {
       suivants.add(id);
@@ -109,20 +112,7 @@ export class ReprendreDialog implements OnInit {
     this.choisis.set(suivants);
   }
 
-  protected confirmer(coche: boolean): void {
-    this.confirmes.set(coche ? this.cle() : null);
-  }
-
-  /** « Kaltouma Djibrine – 2 projets sur 5 ». */
-  protected libelle(e: EncadrantPossible): string {
-    const charge = `${e.encadres} projet${e.encadres > 1 ? 's' : ''}`;
-    return (
-      e.nom +
-      (e.entreprise ? ` (${e.entreprise})` : '') +
-      ` – ${charge}` +
-      (e.capacite === null ? '' : ` sur ${e.capacite}`)
-    );
-  }
+  protected readonly libelle = libelleEncadrant;
 
   protected reprendre(): void {
     const p = this.preparation();
@@ -155,10 +145,11 @@ export class ReprendreDialog implements OnInit {
     this.api.preparer(this.projetId).subscribe({
       next: (p) => {
         const possibles = p.membres.filter((m) => m.refus === null).map((m) => m.id);
-        this.choisis.set(
-          new Set(premiere ? possibles : possibles.filter((id) => this.choisis().has(id))),
-        );
-        this.confirmes.set(null);
+        const gardes = possibles.filter((id) => this.choisis().has(id));
+        // À deux seulement, ou aucun, quand ils sont déjà en binôme.
+        const complets = p.ensemble && gardes.length < possibles.length ? [] : gardes;
+        this.choisis.set(new Set(premiere ? possibles : complets));
+        this.lecture.update((n) => n + 1);
         this.preparation.set(p);
       },
       error: (e: unknown) => {

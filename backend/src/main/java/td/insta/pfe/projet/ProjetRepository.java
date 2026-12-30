@@ -90,6 +90,22 @@ public interface ProjetRepository extends JpaRepository<Projet, Long> {
     List<Projet> passesDe(@Param("etudiantId") Long etudiantId, @Param("filiereId") Long filiereId,
             @Param("debut") LocalDate debut);
 
+    /**
+     * US-80 : les projets d'avant cette date des étudiants de ces filières, dans leur filière actuelle, les plus
+     * récents d'abord : [etudiantId, filiereId, année, titre, résultats publiés (0 ou plus)].
+     */
+    @Query("select e.id, g.filiere.id, a.libelle, s.titre, (select count(v.id) from ValidationNotes v"
+            + " where v.soutenance.projet = p and v.active = true and v.publieeLe is not null)"
+            + " from Projet p join p.sujet s join p.groupe g join g.annee a join g.membres m"
+            + " join ProfilEtudiant e on e.id = m.etudiant.id and e.filiere.id = g.filiere.id"
+            + " where g.filiere.id in :filieres and a.dateDebut < :debut order by a.dateDebut desc, p.id desc")
+    List<Object[]> passesDesEtudiants(@Param("filieres") Collection<Long> filieres, @Param("debut") LocalDate debut);
+
+    /** US-80 : les résultats de ce projet sont-ils publiés ? */
+    @Query("select count(v) > 0 from ValidationNotes v"
+            + " where v.soutenance.projet.id = :projetId and v.active = true and v.publieeLe is not null")
+    boolean resultatsPublies(@Param("projetId") Long projetId);
+
     /** US-80 : les projets repris cette année dans ces filières, les derniers repris d'abord. */
     @Query("select p from Projet p join fetch p.sujet join fetch p.encadrant join fetch p.reprisPar"
             + " join fetch p.groupe g join fetch g.filiere"

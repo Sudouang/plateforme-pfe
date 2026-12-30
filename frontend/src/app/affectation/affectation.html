@@ -203,6 +203,14 @@
                 {{ n > 1 ? 'sont comptés' : 'est compté' }} parmi les étudiants pourvus d'un sujet.
               </p>
             }
+            @if (r.etudiantsAReprendre; as n) {
+              <p class="info">
+                {{ n }} étudiant{{ n > 1 ? 's' : '' }} de l'année passée ou d'avant
+                {{ n > 1 ? "n'ont" : "n'a" }} pas encore soutenu :
+                {{ n > 1 ? 'leur' : 'son' }} projet attend d'être repris sur la page
+                <a routerLink="/projets-repris">Projets repris</a>.
+              </p>
+            }
 
             @if (r.statistiques; as st) {
               <div class="chiffres">

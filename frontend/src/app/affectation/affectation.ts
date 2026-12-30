@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
+import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { enregistrer } from '../sujets/sujets.api';
 import {
@@ -104,6 +105,7 @@ export function repartition(r: ResultatAffectation): BarreRepartition[] {
 @Component({
   selector: 'app-affectation',
   imports: [
+    RouterLink,
     DatePipe,
     DecimalPipe,
     MatButtonModule,

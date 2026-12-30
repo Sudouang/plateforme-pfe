@@ -18,6 +18,8 @@ export interface ComptesFiliere {
   nom: string;
   active: boolean;
   etudiants: number;
+  /** Parmi eux, ceux qui ont soutenu une année passée et ne sont pas réinscrits (US-80). */
+  dejaSoutenu: number;
   connectesRecemment: number;
   jamaisConnectes: number;
 }

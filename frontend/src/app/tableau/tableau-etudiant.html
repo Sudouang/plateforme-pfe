@@ -17,6 +17,10 @@
 }
 
 @if (vue(); as v) {
+  @if (v.dejaSoutenu; as annee) {
+    <app-deja-soutenu [annee]="annee" />
+  }
+
   @if (v.etapes; as e) {
     <section class="carte" aria-labelledby="titre-etapes">
       <app-en-tete-carte titre="En attendant votre sujet" idTitre="titre-etapes" />

@@ -1,0 +1,6 @@
+.paire {
+  display: grid;
+  // Côte à côte quand il y a la place, l'un sous l'autre sur un téléphone.
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  column-gap: 12px;
+}

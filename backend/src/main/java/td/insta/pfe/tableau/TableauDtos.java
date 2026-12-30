@@ -52,11 +52,12 @@ public final class TableauDtos {
      * {@code projet} null avant l'affectation, et {@code etapes} null après. {@code prochaine} :
      * le prochain jalon (date limite aujourd'hui ou plus tard) ; {@code retards} : jalons passés
      * sans version validée. {@code resultatPublie} : le résultat de sa soutenance est publié (US-53) ; la
-     * note n'est jamais ici.
+     * note n'est jamais ici. {@code dejaSoutenu} : année où il a soutenu, s'il n'est pas réinscrit cette année ;
+     * tout le reste est alors vide (US-80).
      */
     public record TableauEtudiant(String annee, String filiere, ProjetResume projet, Etapes etapes,
             Echeance prochaine, List<Echeance> retards, List<Relecture> relectures, DerniereReunion reunion,
-            boolean resultatPublie) {
+            boolean resultatPublie, String dejaSoutenu) {
     }
 
     /**
@@ -85,9 +86,12 @@ public final class TableauDtos {
     public record ComptesRole(Role role, int actifs, int desactives, int connectesRecemment, int jamaisConnectes) {
     }
 
-    /** Étudiants actifs d'une filière, avec les mêmes mesures de connexion que par rôle. */
+    /**
+     * Étudiants actifs d'une filière, avec les mêmes mesures de connexion que par rôle. {@code dejaSoutenu} :
+     * ceux d'entre eux qui ont soutenu une année passée et ne sont pas réinscrits (US-80).
+     */
     public record ComptesFiliere(Long id, String code, String nom, boolean active, int etudiants,
-            int connectesRecemment, int jamaisConnectes) {
+            int dejaSoutenu, int connectesRecemment, int jamaisConnectes) {
     }
 
     /** Un département : ses enseignants et responsables actifs, puis ses filières. */

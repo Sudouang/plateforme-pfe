@@ -209,6 +209,18 @@ describe('Affectation', () => {
     expect(texte(0)).not.toContain("d'une année passée");
   });
 
+  it('renvoie vers les projets qui attendent d’être repris (US-80)', () => {
+    const page = (n: number) => ouvrir([gl], { ...affecte, etudiantsAReprendre: n }).el;
+    expect(page(1).textContent!.replace(/\s+/g, ' ')).toContain(
+      "n'a pas encore soutenu : son projet",
+    );
+    expect(page(2).textContent!.replace(/\s+/g, ' ')).toContain(
+      "n'ont pas encore soutenu : leur projet",
+    );
+    expect(page(2).querySelector('a[href="/projets-repris"]')).not.toBeNull();
+    expect(page(0).textContent).not.toContain('pas encore soutenu');
+  });
+
   it('lance l’affectation de la seule filière et affiche le résultat', () => {
     const { fixture, el } = ouvrir([gl], pret);
     expect(el.textContent).toContain('date limite : 15 mars 2026');

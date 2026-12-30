@@ -16,7 +16,9 @@
   </p>
 }
 
-@if (etat(); as e) {
+@if (etat()?.dejaSoutenu; as annee) {
+  <app-deja-soutenu [annee]="annee" />
+} @else if (etat(); as e) {
   <section class="bloc carte" aria-labelledby="titre-groupe">
     <app-en-tete-carte titre="Mon groupe" idTitre="titre-groupe">
       @let g = etatGroupe(e);

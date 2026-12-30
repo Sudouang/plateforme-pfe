@@ -9,7 +9,6 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -19,28 +18,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.event.ApplicationEvents;
-import org.springframework.test.context.event.RecordApplicationEvents;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
-import org.springframework.transaction.annotation.Transactional;
 
-import jakarta.persistence.EntityManager;
 import td.insta.pfe.annee.AnneeUniversitaire;
 import td.insta.pfe.annee.AnneesArchivees;
 import td.insta.pfe.binome.BinomeService.InvitationCaduque;
@@ -49,84 +31,21 @@ import td.insta.pfe.binome.GroupesEssai;
 import td.insta.pfe.binome.Invitation;
 import td.insta.pfe.commun.Fuseau;
 import td.insta.pfe.compte.MoyenneEtudiant;
-import td.insta.pfe.compte.ProfilEnseignant;
-import td.insta.pfe.compte.ProfilEtudiant;
-import td.insta.pfe.compte.ProfilExterne;
 import td.insta.pfe.jalon.Jalon;
 import td.insta.pfe.livrable.Format;
 import td.insta.pfe.livrable.Livrable;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.reprise.EvenementsReprise.AvisReprise;
 import td.insta.pfe.soutenance.PlanningsEssai;
-import td.insta.pfe.structure.Departement;
-import td.insta.pfe.structure.Filiere;
-import td.insta.pfe.structure.Niveau;
 import td.insta.pfe.sujet.Sujet;
-import td.insta.pfe.sujet.SujetRepository;
 import td.insta.pfe.utilisateur.Role;
 import td.insta.pfe.utilisateur.Utilisateur;
-import td.insta.pfe.voeu.CalendrierVoeux;
 
 /**
  * US-80 : le responsable reprend dans l'année active un projet non soutenu. Le projet garde son sujet et
  * son encadrant, sans vœux ; l'ancienne année ne change pas. « Déjà soutenu » veut dire résultats publiés.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Transactional
-@RecordApplicationEvents
-class RepriseControllerTest {
-
-    private static final String REPRISES = "/api/reprises";
-
-    @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
-    private JdbcTemplate jdbc;
-
-    @Autowired
-    private EntityManager em;
-
-    @Autowired
-    private SujetRepository sujets;
-
-    @Autowired
-    private ApplicationEvents evenements;
-
-    private Utilisateur brahim;
-    private Utilisateur admin;
-    private Utilisateur idriss;
-    private Utilisateur kaltouma;
-    private Utilisateur abdel;
-    private Utilisateur fatime;
-    private Utilisateur hawa;
-    private Utilisateur moussa;
-    private Departement gi;
-    private Filiere rt;
-    private Filiere ig;
-    private AnneeUniversitaire ancienne;
-    private AnneeUniversitaire active;
-    private Projet capteurs;
-
-    @BeforeEach
-    void preparer() {
-        brahim = compte("Oumar", "Brahim", Role.RESPONSABLE);
-        admin = compte("Admin", "Fictif", Role.ADMINISTRATEUR);
-        gi = garder(new Departement("GI", "Génie informatique"));
-        idriss = enseignant("Saleh", "Idriss", 1);
-        kaltouma = enseignant("Djibrine", "Kaltouma", 1);
-        rt = garder(new Filiere("RT", "Réseaux et télécommunications", Niveau.LICENCE, gi, brahim));
-        ig = garder(new Filiere("IG", "Informatique de gestion", Niveau.LICENCE, gi, null));
-        abdel = etudiant("Mahamat", "Abdel");
-        fatime = etudiant("Ali", "Fatimé");
-        hawa = etudiant("Ahmat", "Hawa");
-        moussa = etudiant("Hassan", "Moussa");
-        ancienne = annee("2081-2082", -400);
-        active = annee("2082-2083", -30);
-        AnneesArchivees.rendreActive(em, jdbc, active, true);
-        capteurs = projet(ancienne, "Capteurs", idriss, abdel, fatime);
-    }
+class RepriseControllerTest extends EssaiReprise {
 
     // ---------- Le parcours normal ----------
 
@@ -333,6 +252,62 @@ class RepriseControllerTest {
                 "Un binôme est déjà formé cette année : Fatimé Ali et Hawa Ahmat."));
     }
 
+    /** Abdel et Fatimé ont formé leur binôme cette année avant que le responsable reprenne leur projet. */
+    @Test
+    void leBinomeFormeParLesDeuxEtudiantsDuProjetEstRemplaceApresConfirmation() throws Exception {
+        appeler(abdel, json(post("/api/binome/invitation"), "{\"etudiantId\":" + fatime.getId() + "}"))
+                .andExpect(status().isOk());
+        Long invitation = jdbc.queryForObject("select id from invitation_binome", Long.class);
+        appeler(fatime, post("/api/binome/invitations/" + invitation + "/acceptation")).andExpect(status().isOk());
+        Long groupe = jdbc.queryForObject("select id from groupe where annee_id = ?", Long.class, active.getId());
+        preparer(capteurs).andExpect(jsonPath("$.ensemble").value(true))
+                .andExpect(jsonPath("$.confirmations[0].code").value("BINOME:" + groupe + ":0"));
+
+        Sujet stock = new Sujet(ref(kaltouma), ref(active), new Sujet.Contenu("Stock", "Une description",
+                "Des objectifs", null, "Réseaux", 2, List.of(ref(rt)), List.of()));
+        stock.soumettre();
+        stock.valider(ref(brahim));
+        voeux(garder(stock).getId());
+        appeler(abdel, json(put("/api/voeux"), "{\"version\":null,\"sujets\":[" + stock.getId() + "]}"))
+                .andExpect(status().isOk());
+        String code = "BINOME:" + groupe + ":1";
+        preparer(capteurs).andExpect(jsonPath("$.refus", nullValue()))
+                .andExpect(jsonPath("$.membres[*].refus", contains(nullValue(), nullValue())))
+                .andExpect(jsonPath("$.membres[*].confirmation", contains(nullValue(), nullValue())))
+                .andExpect(jsonPath("$.confirmations[0].texte").value("Le binôme formé cette année par Abdel Mahamat "
+                        + "et Fatimé Ali sera remplacé par le groupe qui reprend le projet, et son vœu sera perdu."));
+        reprendre(capteurs, null, List.of("BINOME:" + groupe + ":0"), abdel, fatime).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail", startsWith("À confirmer avant de reprendre ce projet")));
+        reprendre(capteurs, null, List.of(code), abdel).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail", containsString("reprennent leur projet ensemble")));
+
+        reprendre(capteurs, null, List.of(code), abdel, fatime).andExpect(status().isOk());
+        assertThat(projetDe(fatime, active).getGroupe().getId()).isNotEqualTo(groupe);
+        assertThat(jdbc.queryForObject("select count(*) from groupe where annee_id = ?", Long.class, active.getId()))
+                .isOne();
+        assertThat(jdbc.queryForObject("select count(*) from liste_voeux", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("select count(*) from invitation_binome", Long.class)).isZero();
+        assertThat(evenements.stream(InvitationCaduque.class)).isEmpty();
+    }
+
+    @Test
+    void leBinomeDesDeuxEtudiantsResteRefuseSIlEstAffecteOuSiLUnNePeutPasReprendre() throws Exception {
+        Groupe binome = garder(GroupesEssai.binome(ref(active), ref(rt), ref(abdel), ref(fatime)));
+        jdbc.update("update utilisateur set actif = false where id = ?", fatime.getId());
+        preparer(capteurs).andExpect(jsonPath("$.ensemble").value(false));
+        reprendre(capteurs, null, List.of(), abdel).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail", startsWith("Un binôme est déjà formé cette année")));
+        jdbc.update("update utilisateur set actif = true where id = ?", fatime.getId());
+
+        jdbc.update("insert into campagne_affectation (filiere_id, annee_id, lancee_par, lancee_le, graine, duree_ms)"
+                + " values (?, ?, ?, current_timestamp, 1, 1)", rt.getId(), active.getId(), brahim.getId());
+        jdbc.update("insert into affectation (campagne_id, groupe_id, ordre, manuel, sans_voeux) values"
+                + " ((select max(id) from campagne_affectation), ?, 1, false, true)", binome.getId());
+        reprendre(capteurs, null, List.of("BINOME:" + binome.getId() + ":0"), abdel, fatime)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail", containsString("résultat de l'affectation de RT")));
+    }
+
     // ---------- L'encadrant ----------
 
     @Test
@@ -443,14 +418,15 @@ class RepriseControllerTest {
                     .andExpect(jsonPath("$.lignes", hasSize(1)))
                     // Idriss n'a qu'une place, prise par le projet repris : le deuxième vœu est retenu.
                     .andExpect(jsonPath("$.lignes[0].sujet.titre").value("Paie"))
-                    .andExpect(jsonPath("$.sansVoeux[*].etudiantId", hasSize(2)))
-                    .andExpect(jsonPath("$.sansVoeux[*].etudiantId", not(hasItem(abdel.getId().intValue()))))
+                    // Seul Moussa est sans vœux : Abdel a repris le projet, Fatimé peut encore le reprendre.
+                    .andExpect(jsonPath("$.sansVoeux[*].etudiantId", contains(moussa.getId().intValue())))
+                    .andExpect(jsonPath("$.etudiantsAReprendre").value(1))
                     .andExpect(jsonPath("$.etudiantsRepris").value(1))
                     .andExpect(jsonPath("$.statistiques.etudiantsAffectes").value(2))
                     .andExpect(jsonPath("$.sujetsLibres[0].placesRestantes").value(0));
         }
         appeler(brahim, get("/api/affectations"))
-                .andExpect(jsonPath("$.filieres[0].etudiantsNonAffectes").value(2));
+                .andExpect(jsonPath("$.filieres[0].etudiantsNonAffectes").value(1));
         appeler(brahim, json(put(affectation + "/etudiants/" + abdel.getId()), "{\"sujetId\":" + stock
                 + ",\"forcer\":true}")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail", containsString("reprend un projet d'une année passée")));
@@ -590,149 +566,5 @@ class RepriseControllerTest {
         appeler(admin, get(REPRISES)).andExpect(jsonPath("$.aReprendre", hasSize(1)));
         AnneesArchivees.rendreActive(em, jdbc, active, false);
         appeler(admin, get(REPRISES)).andExpect(status().isConflict());
-    }
-
-    // ---------- Aides ----------
-
-    /** Tout ce que l'année contient dans les tables touchées par une reprise, ligne par ligne. */
-    private Map<String, List<Map<String, Object>>> contenuDe(AnneeUniversitaire a) {
-        em.flush();
-        String groupes = "(select id from groupe where annee_id = " + a.getId() + ")";
-        String sujets = "(select id from sujet where annee_id = " + a.getId() + ")";
-        String projets = "(select id from projet where groupe_id in " + groupes + ")";
-        return Stream.of("annee_universitaire where id = " + a.getId(), "groupe where annee_id = " + a.getId(),
-                "membre_groupe where groupe_id in " + groupes, "sujet where annee_id = " + a.getId(),
-                "sujet_filiere where sujet_id in " + sujets, "sujet_technologie where sujet_id in " + sujets,
-                "projet where groupe_id in " + groupes, "soutenance where projet_id in " + projets,
-                "planning where annee_id = " + a.getId())
-                .collect(Collectors.toMap(t -> t, t -> jdbc.queryForList("select * from " + t)));
-    }
-
-    private List<String> journal() {
-        em.flush();
-        return jdbc.query("select * from journal_action order by id", (r, i) -> String.join(" | ",
-                r.getString("action"), r.getString("filieres"), r.getString("objet"), r.getString("detail")));
-    }
-
-    private ResultActions preparer(Projet p) throws Exception {
-        return appeler(brahim, get(REPRISES + "/" + p.getId())).andExpect(status().isOk());
-    }
-
-    private ResultActions reprendre(Projet p, Utilisateur encadrant, List<String> confirmations,
-            Utilisateur... etudiants) throws Exception {
-        return appeler(brahim, json(post(REPRISES + "/" + p.getId()), "{\"etudiants\":"
-                + Arrays.stream(etudiants).map(Utilisateur::getId).toList() + ",\"encadrantId\":"
-                + (encadrant == null ? null : encadrant.getId()) + ",\"confirmations\":"
-                + confirmations.stream().map(c -> "\"" + c + "\"").toList() + "}"));
-    }
-
-    private ResultActions appeler(Utilisateur u, AbstractMockHttpServletRequestBuilder<?> requete) throws Exception {
-        em.flush();
-        em.clear();
-        return mockMvc.perform(requete.with(jwt()
-                .jwt(j -> j.subject(u.getId().toString()).claim("role", u.getRole().name()))
-                .authorities(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()))));
-    }
-
-    private static AbstractMockHttpServletRequestBuilder<?> json(AbstractMockHttpServletRequestBuilder<?> requete,
-            String corps) {
-        return requete.contentType(MediaType.APPLICATION_JSON).content(corps);
-    }
-
-    private Projet projetDe(Utilisateur etudiant, AnneeUniversitaire annee) {
-        em.flush();
-        em.clear();
-        return em.createQuery("select p from Projet p join p.groupe.membres m where m.etudiant.id = :e"
-                + " and p.groupe.annee.id = :a", Projet.class).setParameter("e", etudiant.getId())
-                .setParameter("a", annee.getId()).getSingleResult();
-    }
-
-    private Projet projet(AnneeUniversitaire annee, String titre, Utilisateur encadrant, Utilisateur... etudiants) {
-        Sujet s = new Sujet(ref(encadrant), ref(annee), new Sujet.Contenu(titre, "Une description", "Des objectifs",
-                null, "Réseaux", etudiants.length, List.of(ref(rt)), List.of("Linux")));
-        s.soumettre();
-        s.valider(ref(brahim));
-        Groupe g = Groupe.repris(ref(annee), ref(rt), Arrays.stream(etudiants).map(this::ref).toList());
-        return garder(new Projet(garder(g), garder(s)));
-    }
-
-    private Long valide(String titre, Utilisateur auteur) {
-        Sujet s = new Sujet(ref(auteur), ref(active), new Sujet.Contenu(titre, "Une description", "Des objectifs",
-                null, "Réseaux", 1, List.of(ref(rt)), List.of()));
-        s.soumettre();
-        s.valider(ref(brahim));
-        return garder(s).getId();
-    }
-
-    private void voeux(Long sujet) {
-        assertThat(sujet).isNotNull();
-        garder(new CalendrierVoeux(ref(rt), ref(active), Fuseau.aujourdhui().plusDays(5), ref(brahim)));
-    }
-
-    private Long soutenance(boolean publiee) {
-        PlanningsEssai.uneSoutenance(em, ref(rt), ref(ancienne), em.find(Projet.class, capteurs.getId()), ref(admin),
-                publiee);
-        return jdbc.queryForObject("select id from soutenance where projet_id = ?", Long.class, capteurs.getId());
-    }
-
-    /** Une seule note, celle de l'encadrant, sur un critère. */
-    private void noter(Long soutenance) {
-        jdbc.update("insert into grille_evaluation (filiere_id, annee_id, auteur_id) values (?, ?, ?)", rt.getId(),
-                ancienne.getId(), brahim.getId());
-        jdbc.update("insert into critere (grille_id, libelle, libelle_normalise, ponderation, ordre)"
-                + " values ((select max(id) from grille_evaluation), 'Oral', 'oral', 100, 1)");
-        jdbc.update("insert into note (membre_jury_id, critere_id, valeur, date_modification) values"
-                + " ((select min(id) from membre_jury where soutenance_id = ?), (select max(id) from critere), 12,"
-                + " current_timestamp)", soutenance);
-    }
-
-    private void idrissSansLimite() {
-        jdbc.update("update profil_enseignant set capacite_encadrement = 9 where utilisateur_id = ?", idriss.getId());
-    }
-
-    private AnneeUniversitaire annee(String libelle, int debutDansJours) {
-        LocalDate debut = Fuseau.aujourdhui().plusDays(debutDansJours);
-        return garder(new AnneeUniversitaire(libelle, debut, debut.plusDays(300)));
-    }
-
-    private Utilisateur enseignant(String nom, String prenom, int capacite) {
-        Utilisateur u = compte(nom, prenom, Role.ENSEIGNANT);
-        garder(new ProfilEnseignant(u, "Maître-assistant", gi, capacite));
-        return u;
-    }
-
-    private Utilisateur externe(String nom, String prenom, String entreprise) {
-        Utilisateur u = compte(nom, prenom, Role.ENCADRANT_EXTERNE);
-        garder(new ProfilExterne(u, entreprise, null));
-        return u;
-    }
-
-    private Utilisateur etudiant(String nom, String prenom) {
-        Utilisateur u = compte(nom, prenom, Role.ETUDIANT);
-        garder(new ProfilEtudiant(u, "RT-" + prenom, rt));
-        return u;
-    }
-
-    private Utilisateur compte(String nom, String prenom, Role role) {
-        return garder(new Utilisateur(nom, prenom,
-                prenom.toLowerCase() + "." + nom.toLowerCase() + "@insta.example", "x", role));
-    }
-
-    private Utilisateur ref(Utilisateur u) {
-        return em.find(Utilisateur.class, u.getId());
-    }
-
-    private Filiere ref(Filiere f) {
-        return em.find(Filiere.class, f.getId());
-    }
-
-    private AnneeUniversitaire ref(AnneeUniversitaire a) {
-        return em.find(AnneeUniversitaire.class, a.getId());
-    }
-
-    private <T> T garder(T entite) {
-        em.persist(entite);
-        em.flush();
-        return entite;
     }
 }

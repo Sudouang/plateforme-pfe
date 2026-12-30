@@ -93,11 +93,13 @@ public final class AffectationDtos {
      * sujet et pas encore de ligne ; {@code statistiques} : null tant que l'affectation n'est pas
      * lancée ; {@code binomesInterdits} : un étudiant seul peut recevoir un sujet prévu pour deux ;
      * {@code sujetsLibres} : ceux qu'on peut encore attribuer à la main ; {@code etudiantsRepris} : étudiants
-     * qui reprennent un projet d'une année passée (US-80), hors de l'affectation.
+     * qui reprennent un projet d'une année passée (US-80), hors de l'affectation ; {@code etudiantsAReprendre} :
+     * ceux dont le projet attend encore d'être repris.
      */
     public record ResultatAffectation(String annee, Long filiereId, String code, String nom, LocalDate dateLimite,
             boolean voeuxClos, int groupesAvecVoeux, List<Etudiant> moyennesManquantes, Lancement lancement,
             Publication publication, List<LigneAffectation> lignes, List<SansVoeux> sansVoeux,
-            Statistiques statistiques, boolean binomesInterdits, List<SujetLibre> sujetsLibres, int etudiantsRepris) {
+            Statistiques statistiques, boolean binomesInterdits, List<SujetLibre> sujetsLibres, int etudiantsRepris,
+            int etudiantsAReprendre) {
     }
 }

@@ -26,3 +26,13 @@ td button {
   // La couleur primaire n'atteint pas 4,5:1 sur ce fond (voir planning.scss).
   color: var(--pfe-danger);
 }
+
+.aide {
+  margin: 0;
+  max-width: 80ch;
+  color: var(--pfe-texte-secondaire);
+}
+
+.recherche {
+  width: min(360px, 100%);
+}

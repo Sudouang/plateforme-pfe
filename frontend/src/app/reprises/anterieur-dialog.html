@@ -1,0 +1,117 @@
+<h2 mat-dialog-title>Projet d'avant la plateforme</h2>
+<form [formGroup]="formulaire" (ngSubmit)="ajouter()" novalidate>
+  <!-- Le contenu peut défiler : tabindex le rend lisible au clavier. -->
+  <mat-dialog-content class="champs" tabindex="0" role="region" aria-label="Projet à ajouter">
+    @if (erreur(); as message) {
+      <p #alerte class="erreur" role="alert" tabindex="-1">{{ message }}</p>
+    }
+    <p class="note">
+      Pour un étudiant qui n'a pas encore soutenu un projet commencé avant l'arrivée de la
+      plateforme. Son compte doit déjà exister.
+    </p>
+    @if (filieres.length > 1) {
+      <mat-form-field appearance="outline">
+        <mat-label>Filière</mat-label>
+        <mat-select [value]="filiereId()" (selectionChange)="changerFiliere($event.value)">
+          @for (f of filieres; track f.id) {
+            <mat-option [value]="f.id">{{ f.code }} – {{ f.nom }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    }
+    @if (candidats(); as c) {
+      @if (c.etudiants.length === 0) {
+        <p role="status">
+          Aucun étudiant de {{ c.filiere }} ne peut continuer un tel projet : chacun a déjà un
+          projet dans la plateforme ou un binôme cette année.
+        </p>
+      } @else {
+        <div class="paire">
+          <mat-form-field appearance="outline">
+            <mat-label>Étudiant</mat-label>
+            <mat-select formControlName="etudiant">
+              @for (e of c.etudiants; track e.id) {
+                <mat-option [value]="e.id" [disabled]="e.id === formulaire.controls.second.value"
+                  >{{ e.nom }} · {{ e.matricule }}</mat-option
+                >
+              }
+            </mat-select>
+            @if (formulaire.controls.etudiant.invalid) {
+              <mat-error>Choisissez un étudiant.</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Second étudiant (facultatif)</mat-label>
+            <mat-select formControlName="second">
+              <mat-option [value]="0">Aucun</mat-option>
+              @for (e of seconds(); track e.id) {
+                <mat-option [value]="e.id">{{ e.nom }} · {{ e.matricule }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <mat-form-field appearance="outline">
+          <mat-label>Titre du projet</mat-label>
+          <input matInput formControlName="titre" maxlength="200" />
+          @if (formulaire.controls.titre.invalid) {
+            <mat-error>Saisissez le titre.</mat-error>
+          }
+        </mat-form-field>
+        <div class="paire">
+          <mat-form-field appearance="outline">
+            <mat-label>Domaine</mat-label>
+            <input matInput formControlName="domaine" maxlength="100" />
+            @if (formulaire.controls.domaine.invalid) {
+              <mat-error>Saisissez le domaine.</mat-error>
+            }
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Année où il a commencé</mat-label>
+            <mat-select formControlName="annee">
+              @for (a of annees(); track a) {
+                <mat-option [value]="a">{{ a }}</mat-option>
+              }
+            </mat-select>
+            @if (formulaire.controls.annee.invalid) {
+              <mat-error>Choisissez l'année.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+        <mat-form-field appearance="outline">
+          <mat-label>Description</mat-label>
+          <textarea matInput formControlName="description" rows="4" maxlength="5000"></textarea>
+          @if (formulaire.controls.description.invalid) {
+            <mat-error>Décrivez le projet en quelques phrases.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Encadrant</mat-label>
+          <mat-select formControlName="encadrantId">
+            @for (e of c.encadrants; track e.id) {
+              <mat-option [value]="e.id">{{ libelle(e) }}</mat-option>
+            }
+          </mat-select>
+          @if (formulaire.controls.encadrantId.invalid) {
+            <mat-error>Choisissez l'encadrant.</mat-error>
+          }
+        </mat-form-field>
+        <app-points-a-confirmer
+          [planning]="c.planning"
+          [points]="aConfirmer()"
+          [lecture]="lecture()"
+        />
+        <p class="note">Les étudiants et l'encadrant seront prévenus.</p>
+      }
+    } @else if (!erreur()) {
+      <app-chargement />
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button type="button" mat-dialog-close>Annuler</button>
+    @if (candidats()?.etudiants?.length) {
+      <button mat-flat-button type="submit" [disabled]="enCours() || !points()?.confirme()">
+        Ajouter le projet
+      </button>
+    }
+  </mat-dialog-actions>
+</form>

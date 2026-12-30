@@ -21,5 +21,10 @@ public enum ActionJournal {
     MOYENNES_IMPORTEES,
     /** Un projet non soutenu continue dans l'année active (US-80). */
     PROJET_REPRIS,
-    REPRISE_ANNULEE
+    REPRISE_ANNULEE,
+    /** Un projet commencé avant la plateforme continue dans l'année active (US-80). */
+    PROJET_ANTERIEUR_AJOUTE,
+    /** Un étudiant qui a déjà soutenu revient dans les listes de l'année (US-80). */
+    ETUDIANT_REINSCRIT,
+    REINSCRIPTION_ANNULEE
 }

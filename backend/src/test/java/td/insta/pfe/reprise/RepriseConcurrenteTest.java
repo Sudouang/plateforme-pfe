@@ -37,6 +37,7 @@ import td.insta.pfe.compte.MoyenneEtudiant;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.reprise.RepriseDtos.DemandeReprise;
+import td.insta.pfe.soutenance.PlanningsEssai;
 import td.insta.pfe.structure.Departement;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.Niveau;
@@ -59,6 +60,9 @@ class RepriseConcurrenteTest {
 
     @Autowired
     private RepriseService reprises;
+
+    @Autowired
+    private ReinscriptionService reinscriptions;
 
     @Autowired
     private AffectationService affectations;
@@ -114,6 +118,9 @@ class RepriseConcurrenteTest {
         String annees = "(select id from annee_universitaire where libelle in ('2096-2097', '2097-2098'))";
         String groupes = "(select id from groupe where annee_id in " + annees + ")";
         String sujets = "(select id from sujet where annee_id in " + annees + ")";
+        String soutenances = "(select id from soutenance where projet_id in (select id from projet where groupe_id in "
+                + groupes + "))";
+        String periodes = "(select id from periode_soutenance where annee_id in " + annees + ")";
         String utilisateurs = "(select id from utilisateur where email like '%.reprise@insta.example')";
         for (String sql : List.of(
                 "delete from journal_action where annee_id in " + annees,
@@ -124,6 +131,13 @@ class RepriseConcurrenteTest {
                 "delete from liste_voeux where groupe_id in " + groupes,
                 "delete from calendrier_voeux where annee_id in " + annees,
                 "delete from moyenne_etudiant where annee_id in " + annees,
+                "delete from validation_notes where soutenance_id in " + soutenances,
+                "delete from membre_jury where soutenance_id in " + soutenances,
+                "delete from soutenance where id in " + soutenances,
+                "delete from planning where annee_id in " + annees,
+                "delete from creneau where periode_id in " + periodes,
+                "delete from periode_soutenance where annee_id in " + annees,
+                "delete from salle where nom like 'Salle d''essai %'",
                 "delete from projet where projet_origine_id is not null",
                 "delete from projet where groupe_id in " + groupes,
                 "delete from membre_groupe where groupe_id in " + groupes,
@@ -155,6 +169,45 @@ class RepriseConcurrenteTest {
                 .isOne();
         assertThat(jdbc.queryForObject("select count(*) from journal_action where action = 'PROJET_REPRIS'",
                 Long.class)).isOne();
+    }
+
+    @RepeatedTest(2)
+    void deuxReinscriptionsSimultaneesNeCreentQuUnGroupe() throws Exception {
+        jdbc.update("delete from projet where id = ?", ancien);
+        long soutenu = soutenu();
+        assertThat(soutenu).isPositive();
+        CountDownLatch depart = new CountDownLatch(1);
+        Callable<Object> reinscrire = () -> {
+            reinscriptions.reinscrire(admin, etudiant);
+            return null;
+        };
+        try (ExecutorService fils = Executors.newFixedThreadPool(2)) {
+            List<Future<String>> issues = List.of(fils.submit(essai(depart, reinscrire)),
+                    fils.submit(essai(depart, reinscrire)));
+            depart.countDown();
+            assertThat(List.of(issues.get(0).get(30, TimeUnit.SECONDS), issues.get(1).get(30, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder("ok", "Hawa Essai est déjà dans les listes de cette année.");
+        }
+        assertThat(jdbc.queryForObject("select count(*) from membre_groupe where etudiant_id = ? and annee_id ="
+                + " (select id from annee_universitaire where active)", Long.class, etudiant)).isOne();
+    }
+
+    /** Un autre projet de l'année passée, avec des résultats publiés. */
+    private long soutenu() {
+        return transaction.execute(t -> {
+            Groupe g = em.createQuery("select m.groupe from MembreGroupe m where m.etudiant.id = :e", Groupe.class)
+                    .setParameter("e", etudiant).getSingleResult();
+            Utilisateur a = em.find(Utilisateur.class, admin);
+            Sujet s = em.createQuery("select s from Sujet s where s.titre = 'Capteurs'"
+                    + " and s.annee.libelle = '2096-2097'", Sujet.class).getSingleResult();
+            Projet p = persister(new Projet(g, s));
+            PlanningsEssai.uneSoutenance(em, g.getFiliere(), g.getAnnee(), p, a, true);
+            em.flush();
+            jdbc.update("insert into validation_notes (soutenance_id, note_finale, validee_le, validee_par_id, active,"
+                    + " publiee_le, publiee_par_id) values ((select id from soutenance where projet_id = ?), 8,"
+                    + " current_timestamp, ?, true, current_timestamp, ?)", p.getId(), admin, admin);
+            return p.getId();
+        });
     }
 
     /** Le lancement tient l'année : la reprise l'attend, puis trouve l'étudiant dans le résultat. */

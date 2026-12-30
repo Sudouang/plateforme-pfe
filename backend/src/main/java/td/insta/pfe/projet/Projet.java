@@ -81,9 +81,16 @@ public class Projet {
 
     /** US-80 : la suite d'un projet non soutenu, pour ce groupe de l'année active et cette copie du sujet. */
     public static Projet reprendre(Projet origine, Groupe groupe, Sujet copie, Utilisateur auteur, Instant date) {
-        Projet p = new Projet(groupe, copie);
+        Projet p = anterieur(origine.getGroupe().getAnnee().getLibelle(), groupe, copie, auteur, date);
         p.origine = origine;
-        p.anneeOrigine = origine.getGroupe().getAnnee().getLibelle();
+        return p;
+    }
+
+    /** US-80 : un projet commencé avant la plateforme : seule son année d'origine est connue. */
+    public static Projet anterieur(String anneeOrigine, Groupe groupe, Sujet sujet, Utilisateur auteur,
+            Instant date) {
+        Projet p = new Projet(groupe, sujet);
+        p.anneeOrigine = anneeOrigine;
         p.reprisLe = date;
         p.reprisPar = auteur;
         return p;
