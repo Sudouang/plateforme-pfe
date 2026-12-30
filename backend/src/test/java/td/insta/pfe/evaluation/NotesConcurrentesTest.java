@@ -1,6 +1,7 @@
 package td.insta.pfe.evaluation;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -113,7 +115,8 @@ class NotesConcurrentesTest {
     @AfterEach
     void effacer() {
         fil.shutdownNow();
-        for (String sql : List.of("delete from notification where destinataire_id in (select id from utilisateur where email like "
+        for (String sql : List.of("delete from journal_action",
+                "delete from notification where destinataire_id in (select id from utilisateur where email like "
                 + "'%.notes@insta.example')",
                 "delete from validation_notes",
                 "delete from note",
@@ -234,6 +237,43 @@ class NotesConcurrentesTest {
         assertThat(enMemeTemps(() -> publier(liste), () -> publier(liste))).contains("a changé depuis votre");
         assertThat(publiees()).isOne();
         assertThat(notifications()).isOne();
+    }
+
+    /** US-55 : si la ligne du journal ne peut pas s'écrire, les notes ne sont pas enregistrées non plus. */
+    @Test
+    void sansSaLigneDeJournalLActionEstAnnulee() {
+        jdbc.execute("alter table journal_action add constraint ck_panne check (action <> 'NOTES_MODIFIEES')");
+        try {
+            assertThatThrownBy(() -> noter("12")).isInstanceOf(DataIntegrityViolationException.class);
+        } finally {
+            jdbc.execute("alter table journal_action drop constraint ck_panne");
+        }
+        assertThat(valeurs()).isEmpty();
+        assertThat(lignesDuJournal()).isEmpty();
+    }
+
+    /** Dans l'autre sens : l'action annulée à la fin emporte sa ligne. */
+    @Test
+    void lActionAnnuleeEmporteSaLigneDeJournal() {
+        transaction.executeWithoutResult(t -> {
+            noter("12");
+            assertThat(lignesDuJournal()).containsExactly("NOTES_MODIFIEES");
+            t.setRollbackOnly();
+        });
+        assertThat(valeurs()).isEmpty();
+        assertThat(lignesDuJournal()).isEmpty();
+    }
+
+    /** Deux demandes simultanées, une seule acceptée : une seule ligne. */
+    @Test
+    void uneActionRefuseeNEcritRienDansLeJournal() throws Exception {
+        noter("12");
+        assertThat(enMemeTemps(() -> valider(1), () -> valider(1))).contains("déjà validées");
+        assertThat(lignesDuJournal()).containsExactly("NOTES_MODIFIEES", "NOTES_VALIDEES");
+    }
+
+    private List<String> lignesDuJournal() {
+        return jdbc.queryForList("select action from journal_action order by id", String.class);
     }
 
     private Long notesValidees() {

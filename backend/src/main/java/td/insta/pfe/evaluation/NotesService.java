@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -12,6 +13,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,6 +28,9 @@ import td.insta.pfe.evaluation.NotesDtos.CritereNote;
 import td.insta.pfe.evaluation.NotesDtos.DemandeNote;
 import td.insta.pfe.evaluation.NotesDtos.DemandeNotes;
 import td.insta.pfe.evaluation.NotesDtos.FicheNotes;
+import td.insta.pfe.journal.ActionJournal;
+import td.insta.pfe.journal.Journal;
+import td.insta.pfe.projet.Projet;
 import td.insta.pfe.soutenance.MembreJury;
 import td.insta.pfe.soutenance.Planning;
 import td.insta.pfe.soutenance.Soutenance;
@@ -49,14 +54,17 @@ public class NotesService {
     private final ValidationNotesRepository validations;
     private final EntityManager entityManager;
     private final Clock horloge;
+    private final Journal journal;
 
     public NotesService(NoteRepository notes, GrilleEvaluationRepository grilles,
-            ValidationNotesRepository validations, EntityManager entityManager, Clock horloge) {
+            ValidationNotesRepository validations, EntityManager entityManager, Clock horloge,
+            Journal journal) {
         this.notes = notes;
         this.grilles = grilles;
         this.validations = validations;
         this.entityManager = entityManager;
         this.horloge = horloge;
+        this.journal = journal;
     }
 
     @Transactional(readOnly = true)
@@ -93,20 +101,45 @@ public class NotesService {
         }
         // Lues après les verrous : ce sont bien les dernières notes enregistrées.
         Map<Long, Note> actuelles = parCritere(membre);
-        if (appliquer(membre, grille, actuelles, demande.notes())) {
-            membre.getSoutenance().notesModifiees();
+        Changements changements = appliquer(membre, grille, actuelles, demande.notes());
+        if (changements.aucun()) {
+            return fiche(membre, grille, actuelles);
         }
+        membre.getSoutenance().notesModifiees();
         notes.flush();
+        Projet projet = membre.getSoutenance().getProjet();
+        journal.noter(ActionJournal.NOTES_MODIFIEES, utilisateurId, planning.getAnnee(), code,
+                projet.getSujet().getTitre() + " (" + Journal.noms(projet.getGroupe()) + ")", changements.enClair());
         return fiche(membre, grille, actuelles);
     }
 
-    /** Vrai si au moins une note a changé. */
-    private boolean appliquer(MembreJury membre, GrilleEvaluation grille, Map<Long, Note> actuelles,
+    /** Les critères touchés, sans aucune note : le journal n'en garde jamais (US-55). */
+    private record Changements(List<String> saisies, List<String> modifiees, List<String> effacees) {
+
+        Changements() {
+            this(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+        }
+
+        boolean aucun() {
+            return saisies.isEmpty() && modifiees.isEmpty() && effacees.isEmpty();
+        }
+
+        String enClair() {
+            return Stream.of(partie("Notes saisies", saisies), partie("Notes modifiées", modifiees),
+                    partie("Notes effacées", effacees)).filter(p -> !p.isEmpty()).collect(Collectors.joining(" "));
+        }
+
+        private static String partie(String titre, List<String> criteres) {
+            return criteres.isEmpty() ? "" : titre + " : " + String.join(", ", criteres) + ".";
+        }
+    }
+
+    private Changements appliquer(MembreJury membre, GrilleEvaluation grille, Map<Long, Note> actuelles,
             List<DemandeNote> demandes) {
         Map<Long, Critere> restants = grille.getCriteres().stream()
                 .collect(Collectors.toMap(Critere::getId, Function.identity()));
         Instant maintenant = horloge.instant();
-        boolean change = false;
+        Changements changements = new Changements();
         for (DemandeNote d : demandes) {
             Critere critere = restants.remove(d.critereId());
             if (critere == null) {
@@ -126,16 +159,18 @@ public class NotesService {
                 throw conflit("Votre note du critère « " + critere.getLibelle() + " » a changé dans une autre "
                         + "fenêtre ou sur un autre appareil : rechargez vos notes, puis refaites vos changements.");
             }
-            change = true;
             if (d.valeur() == null) {
                 notes.delete(actuelles.remove(critere.getId()));
+                changements.effacees().add(critere.getLibelle());
             } else if (note == null) {
                 actuelles.put(critere.getId(), notes.save(new Note(membre, critere, d.valeur(), maintenant)));
+                changements.saisies().add(critere.getLibelle());
             } else {
                 note.modifier(d.valeur(), maintenant);
+                changements.modifiees().add(critere.getLibelle());
             }
         }
-        return change;
+        return changements;
     }
 
     /** Le seul endroit qui décide si les notes se modifient. */

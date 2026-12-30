@@ -168,6 +168,7 @@ export const MENUS: Record<Role, RubriqueMenu[]> = {
         { libelle: 'Comptes', lien: '/admin/comptes', icone: 'manage_accounts' },
         { libelle: 'Années universitaires', lien: '/admin/annees', icone: 'calendar_month' },
         { libelle: 'Salles', lien: '/admin/salles', icone: 'meeting_room' },
+        { libelle: 'Journal', lien: '/admin/journal', icone: 'description' },
       ],
     },
     CAMPAGNE,

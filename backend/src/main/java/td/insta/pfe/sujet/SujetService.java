@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,8 @@ import td.insta.pfe.annee.GardeAnnee;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilExterne;
 import td.insta.pfe.compte.ProfilExterneRepository;
+import td.insta.pfe.journal.ActionJournal;
+import td.insta.pfe.journal.Journal;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.FiliereRepository;
 import td.insta.pfe.sujet.SujetDtos.DemandeSujet;
@@ -49,10 +52,11 @@ public class SujetService {
     private final CatalogueService catalogue;
     private final ProfilExterneRepository profilsExternes;
     private final GardeAnnee garde;
+    private final Journal journal;
 
     public SujetService(SujetRepository sujets, FiliereRepository filieres, AnneeUniversitaireRepository annees,
             UtilisateurRepository utilisateurs, ApplicationEventPublisher evenements, CatalogueService catalogue,
-            ProfilExterneRepository profilsExternes, GardeAnnee garde) {
+            ProfilExterneRepository profilsExternes, GardeAnnee garde, Journal journal) {
         this.sujets = sujets;
         this.filieres = filieres;
         this.annees = annees;
@@ -61,6 +65,7 @@ public class SujetService {
         this.catalogue = catalogue;
         this.profilsExternes = profilsExternes;
         this.garde = garde;
+        this.journal = journal;
     }
 
     /** Décision prise sur un sujet : l'e-mail à l'auteur part après la validation de la transaction. */
@@ -141,6 +146,7 @@ public class SujetService {
         Sujet sujet = aDecider(id, responsableId);
         sujet.valider(responsable(sujet, responsableId));
         annoncer(sujet);
+        journaliser(ActionJournal.SUJET_VALIDE, sujet, responsableId);
         return vue(sujet, responsableId);
     }
 
@@ -148,7 +154,16 @@ public class SujetService {
         Sujet sujet = aDecider(id, responsableId);
         sujet.refuser(responsable(sujet, responsableId), motif.strip());
         annoncer(sujet);
+        // Le motif reste sur le sujet : il n'entre jamais dans le journal.
+        journaliser(ActionJournal.SUJET_REFUSE, sujet, responsableId);
         return vue(sujet, responsableId);
+    }
+
+    private void journaliser(ActionJournal action, Sujet sujet, Long responsableId) {
+        sujets.flush();
+        journal.noter(action, responsableId, sujet.getAnnee(),
+                sujet.getFilieres().stream().map(Filiere::getCode).sorted().collect(Collectors.joining(", ")),
+                sujet.getTitre(), null);
     }
 
     /** Un sujet que ce responsable peut voir, et qui attend encore une décision. */

@@ -111,6 +111,10 @@ describe('Menu de la barre latérale', () => {
       expect(MENUS[role].some((r) => r.titre === 'Administration')).toBe(role === 'ADMINISTRATEUR');
     }
     expect(libelles('ADMINISTRATEUR')).not.toContain('Mes sujets');
+    // US-55 : le journal n'est proposé à personne d'autre.
+    for (const role of ROLES) {
+      expect(libelles(role).includes('Journal')).toBe(role === 'ADMINISTRATEUR');
+    }
   });
 
   it('ne propose à chaque rôle que des pages que ses gardes laissent ouvrir', () => {

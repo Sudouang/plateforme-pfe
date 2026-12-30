@@ -30,6 +30,8 @@ import td.insta.pfe.evaluation.PublicationResultatsDtos.ProjetVu;
 import td.insta.pfe.evaluation.PublicationResultatsDtos.PublicationFaite;
 import td.insta.pfe.evaluation.PublicationResultatsDtos.Raison;
 import td.insta.pfe.evaluation.ResultatsDtos.ResultatSoutenance;
+import td.insta.pfe.journal.ActionJournal;
+import td.insta.pfe.journal.Journal;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.soutenance.Planning;
 import td.insta.pfe.soutenance.PlanningRepository;
@@ -65,10 +67,12 @@ public class PublicationResultatsService {
     private final ApplicationEventPublisher evenements;
     private final EntityManager entityManager;
     private final Clock horloge;
+    private final Journal journal;
 
     PublicationResultatsService(PerimetreFilieres perimetre, AnneeUniversitaireRepository annees,
             PlanningRepository plannings, ResultatsService resultats, ValidationNotesRepository validations,
-            ApplicationEventPublisher evenements, EntityManager entityManager, Clock horloge) {
+            ApplicationEventPublisher evenements, EntityManager entityManager, Clock horloge,
+            Journal journal) {
         this.perimetre = perimetre;
         this.annees = annees;
         this.plannings = plannings;
@@ -77,6 +81,7 @@ public class PublicationResultatsService {
         this.evenements = evenements;
         this.entityManager = entityManager;
         this.horloge = horloge;
+        this.journal = journal;
     }
 
     @Transactional(readOnly = true)
@@ -112,6 +117,8 @@ public class PublicationResultatsService {
                     new ResultatPublie(e.getEmail(), e.getPrenom(), projet.getSujet().getTitre())));
         }
         validations.flush();
+        journal.noter(ActionJournal.RESULTATS_PUBLIES, utilisateurId, planning.getAnnee(), code,
+                planning.getFiliere().getNom(), Journal.nombre(tri.aPublier().size(), "soutenance") + ".");
         LOG.info("Résultats de {} publiés : {} soutenance(s), {} étudiant(s) à prévenir.", code,
                 tri.aPublier().size(), apercu.aPrevenir());
         return new PublicationFaite(tri.aPublier().size(), apercu.aPrevenir(), apercu.nonPrevenus());
