@@ -182,7 +182,7 @@ describe('PageDuJournal', () => {
 });
 
 describe('ACTIONS_JOURNAL', () => {
-  it('nomme les quinze actions du serveur', () => {
-    expect(ACTIONS_JOURNAL.flatMap((g) => g.actions)).toHaveLength(17);
+  it('nomme toutes les actions du serveur', () => {
+    expect(ACTIONS_JOURNAL.flatMap((g) => g.actions)).toHaveLength(20);
   });
 });

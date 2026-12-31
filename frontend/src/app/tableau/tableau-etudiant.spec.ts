@@ -229,6 +229,14 @@ describe('TableauEtudiantComponent', () => {
     expect(carte.querySelector('a')?.getAttribute('href')).toBe('/soutenances/mes-soutenances');
   });
 
+  it('renvoie celui qui a déjà soutenu vers son résultat (US-80)', () => {
+    charger({ ...avecProjet, projet: null, dejaSoutenu: '2024-2025' });
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Vous avez soutenu votre projet en 2024-2025');
+    expect(el.querySelector('a[href="/soutenances/mes-soutenances"]')).not.toBeNull();
+    expect(el.textContent).not.toContain('En attendant votre sujet');
+  });
+
   it('résume le projet en cartes indicateurs (US-66)', () => {
     charger(avecProjet);
     const cartes = Array.from(

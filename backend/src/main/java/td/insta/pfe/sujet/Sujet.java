@@ -129,12 +129,18 @@ public class Sujet {
      */
     public static Sujet copiePourReprise(Sujet origine, Utilisateur encadrant, AnneeUniversitaire annee,
             Filiere filiere, int nbEtudiants) {
-        Sujet copie = new Sujet(encadrant, annee, new Contenu(origine.getTitre(), origine.getDescription(),
+        return anterieur(encadrant, annee, new Contenu(origine.getTitre(), origine.getDescription(),
                 origine.getObjectifs(), origine.getPrerequis(), origine.getDomaine(), nbEtudiants, List.of(filiere),
-                origine.getTechnologies()));
-        copie.entreprise = origine.getEntreprise();
-        copie.statut = StatutSujet.AFFECTE;
-        return copie;
+                origine.getTechnologies()), origine.getEntreprise());
+    }
+
+    /** US-80 : le sujet d'un projet commencé une année passée, déjà affecté lui aussi. */
+    public static Sujet anterieur(Utilisateur encadrant, AnneeUniversitaire annee, Contenu contenu,
+            String entreprise) {
+        Sujet sujet = new Sujet(encadrant, annee, contenu);
+        sujet.entreprise = entreprise;
+        sujet.statut = StatutSujet.AFFECTE;
+        return sujet;
     }
 
     /** Ce que l'enseignant saisit : regroupé pour ne pas multiplier les paramètres. */

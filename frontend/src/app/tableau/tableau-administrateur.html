@@ -111,7 +111,12 @@
                         <app-etiquette>Désactivée</app-etiquette>
                       }
                     </th>
-                    <td class="nombre">{{ f.etudiants }}</td>
+                    <td class="nombre">
+                      {{ f.etudiants }}
+                      @if (f.dejaSoutenu > 0) {
+                        <span class="soutenus">dont {{ f.dejaSoutenu }} ayant déjà soutenu</span>
+                      }
+                    </td>
                     <td class="nombre">{{ f.connectesRecemment }}</td>
                     <td class="nombre">{{ f.jamaisConnectes }}</td>
                   </tr>

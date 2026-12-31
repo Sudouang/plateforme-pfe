@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Observable, of, switchMap } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -6,10 +6,12 @@ import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTabsModule } from '@angular/material/tabs';
+import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { enregistrer } from '../sujets/sujets.api';
 import {
   AffectationApi,
+  AReprendre,
   FiliereAffectation,
   FilieresAffectation,
   LigneAffectation,
@@ -104,8 +106,10 @@ export function repartition(r: ResultatAffectation): BarreRepartition[] {
 @Component({
   selector: 'app-affectation',
   imports: [
+    RouterLink,
     DatePipe,
     DecimalPipe,
+    NgTemplateOutlet,
     MatButtonModule,
     MatIconModule,
     MatTabsModule,
@@ -334,7 +338,27 @@ export class Affectation implements OnInit {
     this.appliquer(
       s.membres.map((m) => m.nom),
       null,
-      (filiereId, sujetId, forcer) => this.api.attribuer(filiereId, s.etudiantId, sujetId, forcer),
+      (filiereId, sujetId, forcer) =>
+        this.api.attribuer(filiereId, s.etudiantId, sujetId, forcer, false),
+    );
+  }
+
+  /** Un nouveau sujet à la place du projet qui attend d'être repris (US-80) : à confirmer d'abord. */
+  protected attribuerSansReprise(a: AReprendre): void {
+    const nom = a.membres[0].nom;
+    this.appliquer(
+      [nom],
+      null,
+      (filiereId, sujetId, forcer) =>
+        this.api.attribuer(filiereId, a.etudiantId, sujetId, forcer, true),
+      this.confirmation.demander({
+        titre: 'Attribuer un nouveau sujet',
+        message:
+          `${nom} prend un nouveau sujet : son ancien projet, « ${a.titre} » (${a.annee}), ne sera ` +
+          "plus à reprendre cette année. S'il l'a réalisé en binôme, l'autre étudiant pourra " +
+          'encore le reprendre.',
+        action: 'Attribuer un nouveau sujet',
+      }),
     );
   }
 
@@ -346,6 +370,7 @@ export class Affectation implements OnInit {
       sujetId: number | null,
       forcer: boolean,
     ) => Observable<ResultatAffectation>,
+    prealable: Observable<boolean> = of(true),
   ): void {
     const r = this.resultat();
     const choix = this.choix();
@@ -354,7 +379,7 @@ export class Affectation implements OnInit {
     }
     const sujet = choix === 'aucun' ? null : (r.sujetsLibres.find((s) => s.id === +choix) ?? null);
     const groupe = noms.join(' et ');
-    // Deux confirmations possibles, l'une après l'autre : capacité dépassée, puis affectation publiée.
+    // Les confirmations s'enchaînent : préalable, capacité dépassée, puis affectation publiée.
     const forcer =
       sujet !== null && sujet.placesRestantes === 0 && sujet.encadrantId !== actuel?.encadrantId;
     const capacite = forcer
@@ -366,8 +391,9 @@ export class Affectation implements OnInit {
           action: 'Confier quand même',
         })
       : of(true);
-    capacite
+    prealable
       .pipe(
+        switchMap((oui) => (oui ? capacite : of(false))),
         switchMap((oui) =>
           oui && r.publication
             ? this.confirmation.demander({
@@ -386,6 +412,19 @@ export class Affectation implements OnInit {
           this.envoyerAjustement(r, sujet, groupe, forcer, envoyer);
         }
       });
+  }
+
+  /** Après un refus : quelqu'un d'autre a pu changer la situation depuis l'affichage. */
+  private relireResultat(filiereId: number): void {
+    this.api.resultat(filiereId).subscribe({
+      next: (r) => {
+        if (this.choisie()?.filiereId === filiereId) {
+          this.resultat.set(r);
+        }
+      },
+      // Le refus est déjà affiché : l'écran garde ce qu'il montrait.
+      error: () => undefined,
+    });
   }
 
   private envoyerAjustement(
@@ -415,6 +454,7 @@ export class Affectation implements OnInit {
       error: (e: unknown) => {
         this.ajustement.set(false);
         this.notification.open(messageErreurApi(e), 'Fermer', { duration: 10000 });
+        this.relireResultat(r.filiereId);
       },
     });
   }

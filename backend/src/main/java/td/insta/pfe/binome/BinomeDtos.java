@@ -60,9 +60,10 @@ public final class BinomeDtos {
      * État de l'étudiant connecté : sa filière permet-elle les binômes cette année, membres de son
      * groupe (lui compris), invitation qu'il attend en retour, dernier refus reçu tant qu'il est
      * seul, et invitations qu'il a reçues. {@code reprisDe} : année du projet qu'il reprend, sinon null (US-80).
+     * {@code dejaSoutenu} : année où il a soutenu, s'il n'est pas réinscrit cette année, sinon null.
      */
     public record MonBinome(String annee, String filiere, boolean binomesAutorises, List<Etudiant> membres,
             boolean complet, InvitationVue invitationEnvoyee, Refus dernierRefus,
-            List<InvitationVue> invitationsRecues, String reprisDe) {
+            List<InvitationVue> invitationsRecues, String reprisDe, String dejaSoutenu) {
     }
 }

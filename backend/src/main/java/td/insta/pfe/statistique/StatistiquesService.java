@@ -20,6 +20,8 @@ import td.insta.pfe.annee.AnneeUniversitaireRepository;
 import td.insta.pfe.compte.ProfilEnseignant;
 import td.insta.pfe.compte.ProfilEnseignantRepository;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.projet.AnciensEtudiants;
+import td.insta.pfe.projet.AnciensEtudiants.Ancien;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.statistique.StatistiquesDtos.Charge;
@@ -56,10 +58,11 @@ public class StatistiquesService {
     private final ProjetRepository projets;
     private final SujetRepository sujets;
     private final ListeVoeuxRepository listes;
+    private final AnciensEtudiants anciens;
 
     public StatistiquesService(PerimetreFilieres perimetre, AnneeUniversitaireRepository annees,
             ProfilEtudiantRepository etudiants, ProfilEnseignantRepository enseignants, ProjetRepository projets,
-            SujetRepository sujets, ListeVoeuxRepository listes) {
+            SujetRepository sujets, ListeVoeuxRepository listes, AnciensEtudiants anciens) {
         this.perimetre = perimetre;
         this.annees = annees;
         this.etudiants = etudiants;
@@ -67,6 +70,7 @@ public class StatistiquesService {
         this.projets = projets;
         this.sujets = sujets;
         this.listes = listes;
+        this.anciens = anciens;
     }
 
     public Statistiques statistiques(Long utilisateurId) {
@@ -79,6 +83,9 @@ public class StatistiquesService {
         List<Long> ids = filieres.stream().map(Filiere::getId).toList();
         Map<Long, Long> effectifs = new HashMap<>();
         etudiants.effectifs().forEach(e -> effectifs.put((Long) e[0], (Long) e[1]));
+        // US-80 : ceux qui ont déjà soutenu ne sont plus à affecter.
+        anciens.de(ids, annee).stream().filter(Ancien::estRetire)
+                .forEach(a -> effectifs.merge(a.filiereId(), -1L, Long::sum));
         Map<Long, List<Projet>> projetsParFiliere = projets.desFilieres(ids, annee.getId()).stream()
                 .collect(Collectors.groupingBy(p -> p.getGroupe().getFiliere().getId()));
         List<Sujet> proposes = sujets.deFilieres(annee.getId(), ids);

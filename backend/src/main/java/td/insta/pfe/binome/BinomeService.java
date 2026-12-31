@@ -22,6 +22,7 @@ import td.insta.pfe.binome.EvenementsGroupe.GroupeVaDisparaitre;
 import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.commun.Textes;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
+import td.insta.pfe.projet.AnciensEtudiants;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.utilisateur.Role;
@@ -49,10 +50,12 @@ public class BinomeService {
     private final BinomeInterditRepository interdits;
     private final VerrouFormation verrou;
     private final ProjetRepository projets;
+    private final AnciensEtudiants anciens;
 
     public BinomeService(GroupeRepository groupes, InvitationRepository invitations, ProfilEtudiantRepository profils,
             AnneeUniversitaireRepository annees, ApplicationEventPublisher evenements,
-            BinomeInterditRepository interdits, VerrouFormation verrou, ProjetRepository projets) {
+            BinomeInterditRepository interdits, VerrouFormation verrou, ProjetRepository projets,
+            AnciensEtudiants anciens) {
         this.groupes = groupes;
         this.invitations = invitations;
         this.profils = profils;
@@ -61,6 +64,7 @@ public class BinomeService {
         this.interdits = interdits;
         this.verrou = verrou;
         this.projets = projets;
+        this.anciens = anciens;
     }
 
     /** Invitation enregistrée : l'e-mail à l'invité part après la validation de la transaction. */
@@ -99,7 +103,7 @@ public class BinomeService {
         String reprisDe = groupe == null ? null
                 : projets.findByGroupeId(groupe.getId()).map(Projet::getAnneeOrigine).orElse(null);
         return new MonBinome(annee.getLibelle(), profil.getFiliere().getCode(), autorises(profil, annee), membres,
-                complet, envoyee, refus, recues, reprisDe);
+                complet, envoyee, refus, recues, reprisDe, anciens.retireDepuis(profil, annee).orElse(null));
     }
 
     /**
@@ -112,6 +116,7 @@ public class BinomeService {
         ProfilEtudiant profil = profil(etudiantId);
         Set<Long> pris = new HashSet<>(groupes.etudiantsEnBinomeComplet(annee.getId()));
         projets.etudiantsRepris(annee.getId()).forEach(r -> pris.add((Long) r[1]));
+        pris.addAll(anciens.retires(profil.getFiliere().getId(), annee));
         if (!autorises(profil, annee) || pris.contains(etudiantId)) {
             return List.of();
         }
@@ -135,6 +140,7 @@ public class BinomeService {
                     + " pour l'année " + annee.getLibelle() + " : chaque étudiant réalise son PFE seul.");
         }
         verifierOuverture(auteur, annee);
+        exigerInscrit(auteur, annee);
         if (etudiantId.equals(inviteId)) {
             throw invalide("Vous ne pouvez pas vous inviter vous-même.");
         }
@@ -159,6 +165,9 @@ public class BinomeService {
             throw conflit("Vous ne pouvez inviter qu'un étudiant de votre filière (" + auteur.getFiliere().getCode()
                     + ").");
         }
+        anciens.retireDepuis(invite, annee).ifPresent(a -> {
+            throw conflit(nomComplet(invite.getUtilisateur()) + " a déjà soutenu son projet, en " + a + ".");
+        });
         groupes.deLEtudiant(inviteId, annee.getId()).ifPresent(g -> {
             if (g.estComplet()) {
                 throw conflit(nomComplet(invite.getUtilisateur()) + " a déjà un binôme.");
@@ -201,6 +210,7 @@ public class BinomeService {
                     + " pour l'année " + annee.getLibelle() + " : chaque étudiant réalise son PFE seul.");
         }
         verifierOuverture(profil, annee);
+        exigerInscrit(profil, annee);
         Groupe rejoint = invitation.getGroupe();
         Utilisateur auteur = fondateur(rejoint);
         Utilisateur moi = profil.getUtilisateur();
@@ -265,8 +275,8 @@ public class BinomeService {
     }
 
     /**
-     * US-80 : ces étudiants reprennent un projet. Le groupe que chacun a peut-être ouvert seul disparaît
-     * avec ses vœux ; leurs invitations, envoyées et reçues, sont annulées et les autres étudiants prévenus.
+     * US-80 : ces étudiants reprennent un projet. Le groupe que chacun a ouvert seul, ou le binôme
+     * qu'ils ont formé ensemble, disparaît avec ses vœux ; leurs invitations, envoyées et reçues, sont annulées et les autres étudiants prévenus.
      */
     public void quitterPourReprise(List<Utilisateur> etudiants, AnneeUniversitaire annee) {
         Set<Long> repris = etudiants.stream().map(Utilisateur::getId).collect(Collectors.toSet());
@@ -290,7 +300,8 @@ public class BinomeService {
         }
     }
 
-    private void supprimer(Groupe groupe) {
+    /** Supprime un groupe de l'année avec ses vœux et ses invitations ; l'appelant a vérifié qu'il le peut. */
+    public void supprimer(Groupe groupe) {
         evenements.publishEvent(new GroupeVaDisparaitre(groupe.getId()));
         invitations.deleteAll(invitations.findByGroupeId(groupe.getId()));
         groupes.delete(groupe);
@@ -324,6 +335,13 @@ public class BinomeService {
     private void verifierOuverture(ProfilEtudiant profil, AnneeUniversitaire annee) {
         verrou.raison(profil.getFiliere().getId(), annee.getId()).ifPresent(r -> {
             throw conflit(r);
+        });
+    }
+
+    /** US-80 : inviter ou accepter crée un groupe ; un étudiant qui a soutenu se réinscrirait donc lui-même. */
+    private void exigerInscrit(ProfilEtudiant profil, AnneeUniversitaire annee) {
+        anciens.retireDepuis(profil, annee).ifPresent(a -> {
+            throw conflit(AnciensEtudiants.explication(a));
         });
     }
 

@@ -19,6 +19,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { messageErreurApi } from '../admin/messages';
 import { MAX_VOEUX, MesVoeux, SujetVoeu, VoeuxApi } from './voeux.api';
+import { DejaSoutenu } from '../commun/deja-soutenu';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { Etiquette } from '../commun/etiquette';
 import { focaliserApresRendu } from '../commun/focus';
@@ -39,6 +40,7 @@ import { EtatVide } from '../commun/etat-vide';
     MatSelectModule,
     MatTooltipModule,
     RouterLink,
+    DejaSoutenu,
     EnTeteCarte,
     Etiquette,
     EtatVide,

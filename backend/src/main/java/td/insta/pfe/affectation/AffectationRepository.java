@@ -19,6 +19,9 @@ public interface AffectationRepository extends JpaRepository<Affectation, Long> 
     /** US-80 : ce groupe figure-t-il dans le résultat d'une affectation ? */
     boolean existsByGroupeId(Long groupeId);
 
+    /** US-80 : ce groupe a-t-il obtenu un sujet, même avant la publication ? */
+    boolean existsByGroupeIdAndSujetIsNotNull(Long groupeId);
+
     /** Vrai si un autre groupe a déjà ce sujet. */
     boolean existsBySujetIdAndIdNot(Long sujetId, Long id);
 

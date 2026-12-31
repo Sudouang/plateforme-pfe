@@ -203,7 +203,6 @@
                 {{ n > 1 ? 'sont comptés' : 'est compté' }} parmi les étudiants pourvus d'un sujet.
               </p>
             }
-
             @if (r.statistiques; as st) {
               <div class="chiffres">
                 <app-carte-indicateur
@@ -367,6 +366,37 @@
               </div>
             }
 
+            @if (r.aReprendre.length) {
+              <section class="non-affectes" aria-labelledby="titre-a-reprendre">
+                <h3 id="titre-a-reprendre">Projets à reprendre ({{ r.aReprendre.length }})</h3>
+                <p class="secondaire">
+                  Ces étudiants n'ont pas encore soutenu un projet d'une année passée : reprenez-le
+                  sur la page <a routerLink="/projets-repris">Projets repris</a>.
+                  {{
+                    r.lancement
+                      ? 'Vous pouvez aussi leur attribuer un nouveau sujet.'
+                      : "Une fois l'affectation lancée, vous pourrez aussi leur attribuer un nouveau sujet."
+                  }}
+                </p>
+                <ul class="noms">
+                  @for (a of r.aReprendre; track a.etudiantId) {
+                    <li>
+                      {{ a.membres[0].nom }}
+                      <span class="secondaire"
+                        >{{ a.membres[0].matricule }} · « {{ a.titre }} », {{ a.annee }}</span
+                      >
+                      @if (r.lancement) {
+                        <ng-container
+                          [ngTemplateOutlet]="attribution"
+                          [ngTemplateOutletContext]="{ $implicit: a, reprise: a }"
+                        />
+                      }
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+
             @if (r.lancement && (lignesSansSujet().length || r.sansVoeux.length)) {
               <section class="non-affectes" aria-labelledby="titre-non-affectes">
                 <h3 id="titre-non-affectes">Non affectés</h3>
@@ -405,47 +435,10 @@
                             dernier ? '' : ' et '
                           }}
                         }
-                        @if (editionSansVoeux() === sv.etudiantId) {
-                          <div class="edition">
-                            <select
-                              [value]="choix()"
-                              (change)="choix.set($any($event.target).value)"
-                              [attr.aria-label]="'Sujet pour ' + sv.membres[0].nom"
-                            >
-                              <option value="">Choisir un sujet libre…</option>
-                              @for (s of compatiblesPour(sv.membres.length); track s.id) {
-                                <option [value]="s.id">
-                                  {{ s.titre }} — {{ s.encadrant
-                                  }}{{ s.placesRestantes === 0 ? ' (complet)' : '' }}
-                                </option>
-                              }
-                            </select>
-                            <button
-                              mat-flat-button
-                              type="button"
-                              (click)="attribuer(sv)"
-                              [disabled]="choix() === '' || ajustement()"
-                            >
-                              Attribuer
-                            </button>
-                            <button mat-button type="button" (click)="annulerEdition()">
-                              Annuler
-                            </button>
-                            @if (compatiblesPour(sv.membres.length).length === 0) {
-                              <span class="decision">Aucun sujet libre ne convient.</span>
-                            }
-                          </div>
-                        } @else {
-                          <button
-                            mat-button
-                            type="button"
-                            (click)="editerSansVoeux(sv)"
-                            [disabled]="ajustement()"
-                            [attr.aria-label]="'Attribuer un sujet à ' + sv.membres[0].nom"
-                          >
-                            Attribuer un sujet
-                          </button>
-                        }
+                        <ng-container
+                          [ngTemplateOutlet]="attribution"
+                          [ngTemplateOutletContext]="{ $implicit: sv, reprise: null }"
+                        />
                       </li>
                     }
                   </ul>
@@ -540,3 +533,45 @@
     </mat-tab-group>
   </section>
 }
+
+<!-- Le choix d'un sujet, pour un étudiant sans vœux ou dont le projet attend d'être repris. -->
+<ng-template #attribution let-sv let-reprise="reprise">
+  @if (editionSansVoeux() === sv.etudiantId) {
+    <div class="edition">
+      <select
+        [value]="choix()"
+        (change)="choix.set($any($event.target).value)"
+        [attr.aria-label]="'Sujet pour ' + sv.membres[0].nom"
+      >
+        <option value="">Choisir un sujet libre…</option>
+        @for (s of compatiblesPour(sv.membres.length); track s.id) {
+          <option [value]="s.id">
+            {{ s.titre }} — {{ s.encadrant }}{{ s.placesRestantes === 0 ? ' (complet)' : '' }}
+          </option>
+        }
+      </select>
+      <button
+        mat-flat-button
+        type="button"
+        (click)="reprise ? attribuerSansReprise(reprise) : attribuer(sv)"
+        [disabled]="choix() === '' || ajustement()"
+      >
+        Attribuer
+      </button>
+      <button mat-button type="button" (click)="annulerEdition()">Annuler</button>
+      @if (compatiblesPour(sv.membres.length).length === 0) {
+        <span class="decision">Aucun sujet libre ne convient.</span>
+      }
+    </div>
+  } @else {
+    <button
+      mat-button
+      type="button"
+      (click)="editerSansVoeux(sv)"
+      [disabled]="ajustement()"
+      [attr.aria-label]="'Attribuer un sujet à ' + sv.membres[0].nom"
+    >
+      Attribuer un sujet
+    </button>
+  }
+</ng-template>

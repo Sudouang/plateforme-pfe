@@ -29,6 +29,7 @@ import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.journal.ActionJournal;
 import td.insta.pfe.journal.Journal;
+import td.insta.pfe.projet.AnciensEtudiants;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.soutenance.SoutenanceRepository;
@@ -62,6 +63,7 @@ public class PublicationService {
     private final BinomeInterditRepository interdits;
     private final GroupeRepository groupes;
     private final ProfilEtudiantRepository profils;
+    private final AnciensEtudiants anciens;
     private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
     private final UtilisateurRepository utilisateurs;
@@ -73,7 +75,7 @@ public class PublicationService {
     public PublicationService(AffectationService affectation, CampagneAffectationRepository campagnes,
             AffectationRepository affectations, ProjetRepository projets, ListeVoeuxRepository listes,
             SujetRepository sujets, BinomeInterditRepository interdits, GroupeRepository groupes,
-            ProfilEtudiantRepository profils, PerimetreFilieres perimetre,
+            ProfilEtudiantRepository profils, AnciensEtudiants anciens, PerimetreFilieres perimetre,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
             ApplicationEventPublisher evenements, SoutenanceRepository soutenances,
             VerrouPublication verrouPublication, Journal journal) {
@@ -89,6 +91,7 @@ public class PublicationService {
         this.interdits = interdits;
         this.groupes = groupes;
         this.profils = profils;
+        this.anciens = anciens;
         this.perimetre = perimetre;
         this.annees = annees;
         this.utilisateurs = utilisateurs;
@@ -110,7 +113,8 @@ public class PublicationService {
     /**
      * Donne un sujet à un étudiant (seul ou en binôme) qui n'a classé aucun sujet (US-25) : son
      * groupe entre dans le résultat, après les autres, marqué « sans vœux ». Un étudiant seul qui
-     * n'avait pas de groupe en reçoit un.
+     * n'avait pas de groupe en reçoit un. Si son projet d'une année passée attend d'être repris, il faut
+     * confirmer qu'il y renonce cette année (US-80).
      */
     public ResultatAffectation attribuer(Long utilisateurId, Long filiereId, Long etudiantId,
             DemandeAjustement demande) {
@@ -126,6 +130,12 @@ public class PublicationService {
             throw AffectationService.conflit("Ce groupe reprend un projet d'une année passée : il a déjà son "
                     + "sujet.");
         }
+        // US-80 : attribuer un sujet crée le groupe ; la réinscription doit être un choix, gardé au journal.
+        anciens.retireDepuis(profil, annee).ifPresent(a -> {
+            throw AffectationService.conflit(AffectationService.nomComplet(profil.getUtilisateur())
+                    + " a déjà soutenu, en " + a + " : réinscrivez d'abord cet étudiant sur la page « Projets "
+                    + "repris ».");
+        });
         Affectation existante = groupe == null ? null
                 : affectations.findByCampagneIdAndGroupeId(campagne.getId(), groupe.getId()).orElse(null);
         if (existante != null) {
@@ -134,6 +144,9 @@ public class PublicationService {
         }
         if (demande.sujetId() == null) {
             return affectation.resultat(filiere, annee);
+        }
+        if (groupe == null && !demande.renonce()) {
+            exigerSansReprise(profil, annee);
         }
         Groupe cible = groupe != null ? groupe
                 : groupes.save(new Groupe(annee, filiere, profil.getUtilisateur()));
@@ -149,6 +162,17 @@ public class PublicationService {
         }
         journaliser(utilisateurId, campagne, cible, null, nouveau);
         return affectation.resultat(filiere, annee);
+    }
+
+    /** US-80 : son ancien projet attend d'être repris ; lui donner un nouveau sujet doit être un choix. */
+    private void exigerSansReprise(ProfilEtudiant profil, AnneeUniversitaire annee) {
+        anciens.de(List.of(profil.getFiliere().getId()), annee).stream()
+                .filter(a -> a.attendUneReprise() && a.etudiantId().equals(profil.getId())).findFirst()
+                .ifPresent(a -> {
+                    throw AffectationService.conflit("Le projet de " + AffectationService.nomComplet(
+                            profil.getUtilisateur()) + ", « " + a.titre() + " » (" + a.annee() + "), attend d'être "
+                            + "repris : confirmez pour lui attribuer un nouveau sujet à la place.");
+                });
     }
 
     /** Change le sujet d'une ligne du résultat ; publiée, le projet suit et chacun est prévenu. */

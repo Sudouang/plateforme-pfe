@@ -37,6 +37,7 @@ import td.insta.pfe.jalon.JalonDtos.ProjetSuivi;
 import td.insta.pfe.jalon.JalonDtos.SuiviFiliere;
 import td.insta.pfe.livrable.LivrableDtos.LivrableVue;
 import td.insta.pfe.livrable.LivrableRepository;
+import td.insta.pfe.projet.AnciensEtudiants;
 import td.insta.pfe.projet.Projet;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.structure.Filiere;
@@ -66,6 +67,7 @@ public class JalonService {
     private final LivrableRepository livrables;
     private final ProjetRepository projets;
     private final ProfilEtudiantRepository profils;
+    private final AnciensEtudiants anciens;
     private final GroupeRepository groupes;
     private final PerimetreFilieres perimetre;
     private final AnneeUniversitaireRepository annees;
@@ -73,12 +75,14 @@ public class JalonService {
     private final ApplicationEventPublisher evenements;
 
     public JalonService(JalonRepository jalons, LivrableRepository livrables, ProjetRepository projets, ProfilEtudiantRepository profils,
+            AnciensEtudiants anciens,
             GroupeRepository groupes, PerimetreFilieres perimetre, AnneeUniversitaireRepository annees,
             UtilisateurRepository utilisateurs, ApplicationEventPublisher evenements) {
         this.jalons = jalons;
         this.livrables = livrables;
         this.projets = projets;
         this.profils = profils;
+        this.anciens = anciens;
         this.groupes = groupes;
         this.perimetre = perimetre;
         this.annees = annees;
@@ -185,9 +189,10 @@ public class JalonService {
     /** Étudiants de la filière et encadrants de ses projets reçoivent le nouveau calendrier. */
     private void prevenir(Filiere filiere, AnneeUniversitaire annee, boolean premiere, List<LigneCalendrier> calendrier,
             List<String> supprimes) {
+        Set<Long> retires = anciens.retires(filiere.getId(), annee);
         for (ProfilEtudiant p : profils.findByFiliereId(filiere.getId())) {
             Utilisateur e = p.getUtilisateur();
-            if (e.isActif()) {
+            if (e.isActif() && !retires.contains(p.getId())) {
                 evenements.publishEvent(new AvisJalons(e.getEmail(), e.getPrenom(), false, filiere.getCode(),
                         annee.getLibelle(), premiere, calendrier, supprimes));
             }
@@ -209,7 +214,8 @@ public class JalonService {
         Map<Long, Filiere> filieres = new LinkedHashMap<>();
         Map<Long, List<Projet>> parFiliere = new HashMap<>();
         if (u.getRole() == Role.ETUDIANT) {
-            profils.findById(utilisateurId).ifPresent(p -> {
+            // US-80 : un étudiant qui a déjà soutenu n'a pas de jalons cette année.
+            profils.findById(utilisateurId).filter(p -> anciens.retireDepuis(p, annee).isEmpty()).ifPresent(p -> {
                 List<Projet> sien = groupes.deLEtudiant(utilisateurId, annee.getId())
                         .flatMap(g -> projets.findByGroupeId(g.getId())).stream().toList();
                 filieres.put(p.getFiliere().getId(), p.getFiliere());

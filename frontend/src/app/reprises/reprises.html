@@ -9,6 +9,13 @@
       }
     </p>
   </div>
+  @if (liste(); as l) {
+    @if (l.filieres.length > 0) {
+      <button mat-stroked-button type="button" (click)="ajouter(l)">
+        <mat-icon>add</mat-icon> Ajouter un projet d'avant la plateforme
+      </button>
+    }
+  }
 </div>
 
 @if (erreur(); as message) {
@@ -105,7 +112,10 @@
               <tr>
                 <th scope="row">
                   {{ p.titre }}
-                  <span class="meta">{{ p.filiere }} · projet de {{ p.anneeOrigine }}</span>
+                  <span class="meta"
+                    >{{ p.filiere }} · projet de {{ p.anneeOrigine
+                    }}{{ p.anterieur ? ', commencé avant la plateforme' : '' }}</span
+                  >
                 </th>
                 <td>
                   @for (e of p.etudiants; track e) {
@@ -142,6 +152,104 @@
           </tbody>
         </table>
       </div>
+    }
+  </section>
+
+  <section class="bloc" aria-labelledby="titre-soutenus">
+    <app-en-tete-carte
+      titre="Étudiants qui ont déjà soutenu"
+      idTitre="titre-soutenus"
+      [compteur]="l.dejaSoutenus.length || null"
+    />
+    @if (l.dejaSoutenus.length === 0) {
+      <app-etat-vide icone="check_circle"
+        >Aucun étudiant de vos filières n'a soutenu une année passée.</app-etat-vide
+      >
+    } @else {
+      <p class="aide">
+        Leurs résultats sont publiés : ils ne figurent plus dans les binômes, les vœux,
+        l'affectation, les moyennes et les statistiques de l'année. Réinscrivez un étudiant qui
+        refait son PFE cette année, avec un nouveau sujet.
+      </p>
+      <mat-form-field appearance="outline" class="recherche">
+        <mat-label>Chercher un étudiant</mat-label>
+        <input
+          matInput
+          type="search"
+          [value]="recherche()"
+          (input)="recherche.set($any($event.target).value)"
+        />
+        <mat-hint>Nom, matricule ou filière</mat-hint>
+      </mat-form-field>
+      <p class="invisible" role="status">
+        {{ soutenus().length }} étudiant{{ soutenus().length > 1 ? 's' : '' }}
+      </p>
+      @if (soutenus().length === 0) {
+        <app-etat-vide icone="search">Aucun étudiant ne correspond.</app-etat-vide>
+      } @else {
+        <div class="defilement">
+          <table class="tableau">
+            <thead>
+              <tr>
+                <th scope="col">Étudiant</th>
+                <th scope="col">Projet soutenu</th>
+                <th scope="col">Cette année</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of soutenus().slice(0, max); track e.etudiantId) {
+                <tr>
+                  <th scope="row">
+                    {{ e.nom }}
+                    <span class="meta">{{ e.matricule }} · {{ e.filiere }}</span>
+                  </th>
+                  <td>
+                    {{ e.titre }}
+                    <span class="meta">{{ e.annee }}</span>
+                  </td>
+                  <td>
+                    @if (e.dansLesListes) {
+                      <app-etiquette etat="succes" icone="check_circle"
+                        >Dans les listes de l'année</app-etiquette
+                      >
+                      @if (e.nonAnnulable) {
+                        <span class="meta raison">{{ e.nonAnnulable }}</span>
+                      } @else {
+                        <button
+                          mat-button
+                          type="button"
+                          (click)="annulerReinscription(e)"
+                          [disabled]="enCours()"
+                          [attr.aria-label]="'Annuler la réinscription de ' + e.nom"
+                        >
+                          Annuler la réinscription
+                        </button>
+                      }
+                    } @else if (e.refus) {
+                      <app-etiquette icone="block">{{ e.refus }}</app-etiquette>
+                    } @else {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        (click)="reinscrire(e, l.annee)"
+                        [disabled]="enCours()"
+                        [attr.aria-label]="'Réinscrire cette année ' + e.nom"
+                      >
+                        Réinscrire cette année
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (soutenus().length > max) {
+          <p class="aide suite">
+            {{ max }} étudiants affichés sur {{ soutenus().length }} : précisez la recherche.
+          </p>
+        }
+      }
     }
   </section>
 } @else if (!erreur()) {

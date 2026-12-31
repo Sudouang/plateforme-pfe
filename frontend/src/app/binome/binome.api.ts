@@ -41,6 +41,8 @@ export interface MonBinome {
   invitationsRecues: InvitationVue[];
   /** Année du projet que l'étudiant reprend (US-80) ; son groupe ne change alors plus. */
   reprisDe?: string | null;
+  /** Année où l'étudiant a soutenu, s'il n'est pas réinscrit cette année (US-80) ; sinon null. */
+  dejaSoutenu?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })

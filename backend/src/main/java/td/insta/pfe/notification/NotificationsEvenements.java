@@ -19,6 +19,7 @@ import td.insta.pfe.livrable.StatutRelecture;
 import td.insta.pfe.rappel.CourrielsRappels;
 import td.insta.pfe.rappel.EcheanceProche;
 import td.insta.pfe.reprise.CourrielsReprise;
+import td.insta.pfe.reprise.EvenementsReprise.AvisReinscription;
 import td.insta.pfe.reprise.EvenementsReprise.AvisReprise;
 import td.insta.pfe.reunion.ReunionDtos.ReunionConsignee;
 import td.insta.pfe.soutenance.EvenementsConvocations.ConvocationNotifiee;
@@ -189,6 +190,12 @@ public class NotificationsEvenements {
     @EventListener
     public void reprise(AvisReprise a) {
         service.notifier(a.email(), CourrielsReprise.titre(a), CourrielsReprise.annonce(a), JALONS);
+    }
+
+    /** US-80 : un étudiant qui a déjà soutenu est réinscrit, ou sa réinscription est annulée. */
+    @EventListener
+    public void reinscription(AvisReinscription a) {
+        service.notifier(a.email(), CourrielsReprise.titre(a), CourrielsReprise.annonce(a), VOEUX);
     }
 
     /** US-52 : sans la note ; le lien mène à « Mes soutenances », où l'étudiant la lit (US-53). */

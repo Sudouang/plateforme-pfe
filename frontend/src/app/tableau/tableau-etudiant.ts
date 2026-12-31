@@ -13,6 +13,7 @@ import {
 } from './tableau-etudiant.api';
 import { CarteIndicateur, Indicateur } from '../commun/carte-indicateur';
 import { Etiquette, EtatEtiquette } from '../commun/etiquette';
+import { DejaSoutenu } from '../commun/deja-soutenu';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { EtatVide } from '../commun/etat-vide';
 
@@ -138,6 +139,7 @@ export function etatVoeux(e: Etapes): string {
     RouterLink,
     CarteIndicateur,
     Etiquette,
+    DejaSoutenu,
     EnTeteCarte,
     EtatVide,
   ],

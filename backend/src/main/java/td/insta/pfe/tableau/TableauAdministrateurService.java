@@ -5,14 +5,18 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.persistence.EntityManager;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import td.insta.pfe.annee.AnneeUniversitaireRepository;
+import td.insta.pfe.projet.AnciensEtudiants;
 import td.insta.pfe.structure.Departement;
 import td.insta.pfe.structure.DepartementRepository;
 import td.insta.pfe.structure.Filiere;
@@ -43,12 +47,16 @@ public class TableauAdministrateurService {
     private final EntityManager entites;
     private final DepartementRepository departements;
     private final FiliereRepository filieres;
+    private final AnneeUniversitaireRepository annees;
+    private final AnciensEtudiants anciens;
 
     public TableauAdministrateurService(EntityManager entites, DepartementRepository departements,
-            FiliereRepository filieres) {
+            FiliereRepository filieres, AnneeUniversitaireRepository annees, AnciensEtudiants anciens) {
         this.entites = entites;
         this.departements = departements;
         this.filieres = filieres;
+        this.annees = annees;
+        this.anciens = anciens;
     }
 
     public TableauAdministrateur tableau() {
@@ -95,12 +103,15 @@ public class TableauAdministrateurService {
             int[] c = enseignants.computeIfAbsent((Long) ligne[0], k -> new int[2]);
             c[ligne[1] == Role.RESPONSABLE ? 1 : 0] += entier(ligne[2]);
         }
+        List<Filiere> toutes = filieres.findAllByOrderByNomAsc();
+        Map<Long, Integer> dejaSoutenu = dejaSoutenu(toutes);
         Map<Long, List<ComptesFiliere>> parDepartement = new HashMap<>();
-        for (Filiere f : filieres.findAllByOrderByNomAsc()) {
+        for (Filiere f : toutes) {
             int[] c = etudiants.getOrDefault(f.getId(), new int[3]);
             if (f.isActif() || c[0] > 0) {
                 parDepartement.computeIfAbsent(f.getDepartement().getId(), k -> new ArrayList<>())
-                        .add(new ComptesFiliere(f.getId(), f.getCode(), f.getNom(), f.isActif(), c[0], c[1], c[2]));
+                        .add(new ComptesFiliere(f.getId(), f.getCode(), f.getNom(), f.isActif(), c[0],
+                                dejaSoutenu.getOrDefault(f.getId(), 0), c[1], c[2]));
             }
         }
         List<ComptesDepartement> liste = new ArrayList<>();
@@ -114,6 +125,19 @@ public class TableauAdministrateurService {
             }
         }
         return liste;
+    }
+
+    /** Par filière, les comptes actifs d'étudiants qui ont soutenu et ne sont pas réinscrits cette année. */
+    private Map<Long, Integer> dejaSoutenu(List<Filiere> toutes) {
+        Map<Long, Integer> nombres = new HashMap<>();
+        annees.findByActiveTrue().ifPresent(annee -> {
+            Set<Long> actifs = new HashSet<>(entites.createQuery("select u.id from Utilisateur u where u.actif = true"
+                    + " and u.role = td.insta.pfe.utilisateur.Role.ETUDIANT", Long.class).getResultList());
+            anciens.de(toutes.stream().map(Filiere::getId).toList(), annee).stream()
+                    .filter(a -> a.estRetire() && actifs.contains(a.etudiantId()))
+                    .forEach(a -> nombres.merge(a.filiereId(), 1, Integer::sum));
+        });
+        return nombres;
     }
 
     private Activite activite(Instant depuis) {

@@ -81,6 +81,14 @@ describe('Binome', () => {
     expect(etatGroupe(repris).libelle).toBe('PFE réalisé seul');
   });
 
+  it('ne propose pas de binôme à celui qui a déjà soutenu (US-80)', async () => {
+    const el = (await ouvrir({ ...seul, dejaSoutenu: '2024-2025' }, []))
+      .nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Vous avez soutenu votre projet en 2024-2025');
+    expect(el.textContent).not.toContain('Invitations reçues');
+    expect(bouton(el, "Envoyer l'invitation")).toBeUndefined();
+  });
+
   it('invite un camarade choisi dans la liste, cherché sans tenir compte des accents', async () => {
     const fixture = await ouvrir(seul, [yacoub, zara]);
     const el = fixture.nativeElement as HTMLElement;

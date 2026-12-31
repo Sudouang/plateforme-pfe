@@ -36,6 +36,7 @@ const vue: Vue = {
           nom: 'Génie logiciel',
           active: true,
           etudiants: 1,
+          dejaSoutenu: 0,
           connectesRecemment: 0,
           jamaisConnectes: 0,
         },
@@ -45,6 +46,7 @@ const vue: Vue = {
           nom: 'Ancienne filière',
           active: false,
           etudiants: 2,
+          dejaSoutenu: 1,
           connectesRecemment: 1,
           jamaisConnectes: 1,
         },
@@ -131,6 +133,8 @@ describe('TableauAdministrateurComponent', () => {
     const filieres = departements[0].querySelectorAll('tbody tr');
     expect(filieres[1].classList).toContain('inactif');
     expect(filieres[1].textContent).toContain('Désactivée');
+    expect(filieres[1].textContent).toContain('dont 1 ayant déjà soutenu');
+    expect(filieres[0].textContent).not.toContain('ayant déjà soutenu');
     expect(departements[1].querySelector('h3')?.textContent).toContain('Désactivé');
     expect(departements[1].textContent).toContain('Aucune filière active.');
   });

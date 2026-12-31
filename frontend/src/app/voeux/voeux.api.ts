@@ -40,6 +40,8 @@ export interface MesVoeux {
   sujetAffecte: SujetVoeu | null;
   /** Année du projet que le groupe reprend (US-80) : il n'a alors pas de vœux à classer. */
   reprisDe?: string | null;
+  /** Année où l'étudiant a soutenu, s'il n'est pas réinscrit cette année (US-80) ; sinon null. */
+  dejaSoutenu?: string | null;
 }
 
 /** Date limite d'une filière, vue par son responsable ou l'administrateur. */

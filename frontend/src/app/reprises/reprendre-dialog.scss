@@ -33,33 +33,3 @@ mat-form-field {
   width: 100%;
   margin-top: 8px;
 }
-
-.information,
-.attention {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 12px 0 0;
-  padding: 10px 14px;
-  border-radius: 8px;
-  overflow-wrap: anywhere;
-
-  mat-icon {
-    flex: none;
-  }
-
-  ul {
-    margin: 4px 0 0;
-    padding-left: 18px;
-  }
-}
-
-.information {
-  background: var(--pfe-info-fond);
-  color: var(--pfe-info);
-}
-
-.attention {
-  background: var(--pfe-attention-fond);
-  color: var(--pfe-attention);
-}

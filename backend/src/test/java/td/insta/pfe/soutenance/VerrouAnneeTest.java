@@ -104,7 +104,7 @@ class VerrouAnneeTest {
         assertThat(commencee.await(5, TimeUnit.SECONDS)).isTrue();
         Future<String> ajustement = fils.submit(() -> {
             try {
-                affectations.ajuster(admin, filiere, 1L, new DemandeAjustement(null, false));
+                affectations.ajuster(admin, filiere, 1L, new DemandeAjustement(null, false, null));
                 return "accepté";
             } catch (ResponseStatusException e) {
                 return e.getReason();

@@ -95,6 +95,12 @@ describe('Voeux', () => {
     expect(bouton(el, 'Enregistrer mes vœux')).toBeUndefined();
   });
 
+  it('ne propose aucun classement à celui qui a déjà soutenu (US-80)', () => {
+    const el = ouvrir({ ...ouverts, dejaSoutenu: '2024-2025' }).nativeElement as HTMLElement;
+    expect(el.textContent).toContain('demandez au responsable de votre filière de vous réinscrire');
+    expect(el.textContent).not.toContain('Mon classement');
+  });
+
   it('classe des sujets, les réordonne et enregistre la liste', () => {
     const fixture = ouvrir(ouverts);
     const el = fixture.nativeElement as HTMLElement;

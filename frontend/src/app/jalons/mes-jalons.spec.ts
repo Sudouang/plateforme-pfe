@@ -187,6 +187,12 @@ describe('MesJalons', () => {
     );
   });
 
+  it('dit à celui qui a déjà soutenu qu’il n’a pas de jalons (US-80)', () => {
+    expect(ouvrir('ETUDIANT', { annee: '2026-2027', filieres: [] }).textContent).toContain(
+      "vous n'avez pas de jalons cette année",
+    );
+  });
+
   it('dépose un livrable et l’ajoute en tête des versions', () => {
     const el = ouvrir('ETUDIANT', suivi);
     const champ = el.querySelectorAll<HTMLInputElement>('input[type=file]')[1];

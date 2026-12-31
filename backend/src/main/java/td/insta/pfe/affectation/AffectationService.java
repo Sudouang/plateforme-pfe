@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import td.insta.pfe.affectation.AffectationDtos.AReprendre;
 import td.insta.pfe.affectation.AffectationDtos.Etudiant;
 import td.insta.pfe.affectation.AffectationDtos.FiliereAffectation;
 import td.insta.pfe.affectation.AffectationDtos.Filieres;
@@ -52,6 +53,8 @@ import td.insta.pfe.compte.ProfilEtudiant;
 import td.insta.pfe.compte.ProfilEtudiantRepository;
 import td.insta.pfe.journal.ActionJournal;
 import td.insta.pfe.journal.Journal;
+import td.insta.pfe.projet.AnciensEtudiants;
+import td.insta.pfe.projet.AnciensEtudiants.Ancien;
 import td.insta.pfe.projet.ProjetRepository;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.structure.PerimetreFilieres;
@@ -108,6 +111,7 @@ public class AffectationService {
     private final GroupeRepository groupes;
     private final Journal journal;
     private final ProjetRepository projets;
+    private final AnciensEtudiants anciens;
     private final SecureRandom hasard = new SecureRandom();
 
     public AffectationService(CampagneAffectationRepository campagnes, AffectationRepository affectations,
@@ -116,7 +120,7 @@ public class AffectationService {
             ProfilEnseignantRepository profilsEnseignants, PerimetreFilieres perimetre,
             AnneeUniversitaireRepository annees, UtilisateurRepository utilisateurs,
             BinomeInterditRepository interdits, GroupeRepository groupes, Journal journal,
-            ProjetRepository projets) {
+            ProjetRepository projets, AnciensEtudiants anciens) {
         this.campagnes = campagnes;
         this.affectations = affectations;
         this.listes = listes;
@@ -132,6 +136,7 @@ public class AffectationService {
         this.groupes = groupes;
         this.journal = journal;
         this.projets = projets;
+        this.anciens = anciens;
     }
 
     @Transactional(readOnly = true)
@@ -152,7 +157,11 @@ public class AffectationService {
         profilsEtudiants.effectifs().forEach(e -> effectifs.put((Long) e[0], (Long) e[1]));
         Map<Long, Long> repris = projets.etudiantsRepris(annee.getId()).stream()
                 .collect(Collectors.groupingBy(r -> (Long) r[0], Collectors.counting()));
-        return new Filieres(annee.getLibelle(), perimetre.de(utilisateurId).stream().map(f -> {
+        List<Filiere> siennes = perimetre.de(utilisateurId);
+        // US-80 : sans ceux qui ont soutenu ; un projet qui attend d'être repris ne donne pas encore de sujet.
+        anciens.de(siennes.stream().map(Filiere::getId).toList(), annee).stream().filter(Ancien::estRetire)
+                .forEach(a -> effectifs.merge(a.filiereId(), -1L, Long::sum));
+        return new Filieres(annee.getLibelle(), siennes.stream().map(f -> {
             CalendrierVoeux c = parFiliere.get(f.getId());
             CampagneAffectation campagne = lancees.get(f.getId());
             long[] bilan = campagne == null ? new long[4] : bilans.getOrDefault(campagne.getId(), new long[4]);
@@ -197,7 +206,7 @@ public class AffectationService {
         if (candidates.isEmpty()) {
             throw conflit("Aucun groupe de " + filiere.getCode() + " n'a classé de sujets : rien à affecter.");
         }
-        Map<Long, ProfilEtudiant> etudiants = etudiants(filiereId);
+        Map<Long, ProfilEtudiant> etudiants = etudiants(filiereId, annee);
         Map<Long, BigDecimal> notes = moyennes(annee, candidates);
         List<Etudiant> manquantes = manquantes(candidates, notes, etudiants);
         if (!manquantes.isEmpty()) {
@@ -290,7 +299,7 @@ public class AffectationService {
         CalendrierVoeux calendrier = calendriers.findByFiliereIdAndAnneeId(filiere.getId(), annee.getId())
                 .orElse(null);
         List<ListeVoeux> candidates = listesNonVides(filiere.getId(), annee);
-        Map<Long, ProfilEtudiant> etudiants = etudiants(filiere.getId());
+        Map<Long, ProfilEtudiant> etudiants = etudiants(filiere.getId(), annee);
         Map<Long, BigDecimal> notes = moyennes(annee, candidates);
         Map<Long, Integer> nbVoeux = candidates.stream()
                 .collect(Collectors.toMap(l -> l.getGroupe().getId(), l -> l.getVoeux().size()));
@@ -331,16 +340,31 @@ public class AffectationService {
         Set<Long> repris = projets.etudiantsRepris(annee.getId()).stream().filter(r -> r[0].equals(filiere.getId()))
                 .map(r -> (Long) r[1]).collect(Collectors.toSet());
         places.addAll(repris);
+        // US-80 : leur projet attend d'être repris, sur la page « Projets repris ».
+        List<AReprendre> aReprendre = aReprendre(filiere, annee, etudiants);
+        aReprendre.forEach(a -> places.add(a.etudiantId()));
         return new ResultatAffectation(annee.getLibelle(), filiere.getId(), filiere.getCode(), filiere.getNom(),
                 calendrier == null ? null : calendrier.getDateLimite(), CalendrierVoeuxService.clos(calendrier),
                 candidates.size(), manquantes(candidates, notes, etudiants), lancement, publication, lignes,
                 sansVoeux(filiere, annee, etudiants, places), campagne == null ? null : statistiques(lignes, etudiants, repris.size()),
-                interdits.existsByFiliereIdAndAnneeId(filiere.getId(), annee.getId()), sujetsLibres, repris.size());
+                interdits.existsByFiliereIdAndAnneeId(filiere.getId(), annee.getId()), sujetsLibres, repris.size(),
+                aReprendre);
+    }
+
+    private List<AReprendre> aReprendre(Filiere filiere, AnneeUniversitaire annee,
+            Map<Long, ProfilEtudiant> etudiants) {
+        Map<Long, Ancien> enAttente = anciens.de(List.of(filiere.getId()), annee).stream()
+                .filter(Ancien::attendUneReprise).collect(Collectors.toMap(Ancien::etudiantId, Function.identity()));
+        return etudiants.values().stream().filter(p -> enAttente.containsKey(p.getId())).sorted(ORDRE_ALPHABETIQUE)
+                .map(p -> {
+                    Ancien a = enAttente.get(p.getId());
+                    return new AReprendre(p.getId(), List.of(etudiant(p)), a.titre(), a.annee());
+                }).toList();
     }
 
     /**
-     * Étudiants de la filière absents du résultat, faute de vœux, et qui ne reprennent pas un projet : un binôme forme une seule entrée,
-     * désignée par son premier membre ; par ordre alphabétique.
+     * Étudiants de la filière absents du résultat, faute de vœux, et qui n'ont pas de projet à reprendre ou
+     * déjà repris : un binôme forme une seule entrée, désignée par son premier membre ; par ordre alphabétique.
      */
     private List<SansVoeux> sansVoeux(Filiere filiere, AnneeUniversitaire annee, Map<Long, ProfilEtudiant> etudiants,
             Set<Long> places) {
@@ -430,8 +454,10 @@ public class AffectationService {
                 .sorted(Comparator.comparing(l -> l.getGroupe().getId())).toList();
     }
 
-    Map<Long, ProfilEtudiant> etudiants(Long filiereId) {
-        return profilsEtudiants.findByFiliereId(filiereId).stream()
+    /** Les étudiants de la filière, sans ceux qui ont déjà soutenu (US-80). */
+    Map<Long, ProfilEtudiant> etudiants(Long filiereId, AnneeUniversitaire annee) {
+        Set<Long> retires = anciens.retires(filiereId, annee);
+        return profilsEtudiants.findByFiliereId(filiereId).stream().filter(p -> !retires.contains(p.getId()))
                 .collect(Collectors.toMap(ProfilEtudiant::getId, Function.identity()));
     }
 

@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -128,10 +127,14 @@ class ExamenReprise {
 
     // ---------- Les étudiants ----------
 
-    /** Faux si l'étudiant a un projet plus récent, ou déjà un projet cette année : il n'attend pas celui-ci. */
+    /**
+     * Faux si l'étudiant a un projet plus récent, ou déjà un projet cette année, ou un sujet dans une affectation
+     * pas encore publiée : il n'attend pas celui-ci.
+     */
     boolean attend(Projet p, Utilisateur etudiant, AnneeUniversitaire active) {
         return plusRecent(p, etudiant, active).isEmpty() && groupes.deLEtudiant(etudiant.getId(), active.getId())
-                .flatMap(g -> projets.findByGroupeId(g.getId())).isEmpty();
+                .filter(g -> projets.findByGroupeId(g.getId()).isPresent()
+                        || affectations.existsByGroupeIdAndSujetIsNotNull(g.getId())).isEmpty();
     }
 
     private Optional<Projet> plusRecent(Projet p, Utilisateur etudiant, AnneeUniversitaire active) {
@@ -149,9 +152,15 @@ class ExamenReprise {
     }
 
     private String refus(Projet p, Utilisateur e, ProfilEtudiant profil, AnneeUniversitaire active) {
+        String personnel = refusPersonnel(p, e, profil, active);
+        return personnel != null ? personnel : refusCetteAnnee(p, e, p.getGroupe().getFiliere(), active);
+    }
+
+    /** Ce qui ne dépend que de l'étudiant : son compte, sa filière, ses autres projets passés. */
+    private String refusPersonnel(Projet p, Utilisateur e, ProfilEtudiant profil, AnneeUniversitaire active) {
         String nom = AffectationService.nomComplet(e);
         if (!e.isActif()) {
-            return "Le compte de " + nom + " est désactivé : demandez à l'administrateur de le réactiver.";
+            return compteDesactive(nom);
         }
         Filiere filiere = p.getGroupe().getFiliere();
         if (profil == null || !profil.getFiliere().getId().equals(filiere.getId())) {
@@ -161,16 +170,43 @@ class ExamenReprise {
         if (recent != null) {
             return nom + " a un projet plus récent, de " + recent.getGroupe().getAnnee().getLibelle() + ".";
         }
+        return null;
+    }
+
+    private static String compteDesactive(String nom) {
+        return "Le compte de " + nom + " est désactivé : demandez à l'administrateur de le réactiver.";
+    }
+
+    /** Un étudiant qui continue un projet commencé avant la plateforme : les mêmes règles, sans ancien projet. */
+    Membre nouveau(ProfilEtudiant profil, AnneeUniversitaire active) {
+        Utilisateur e = profil.getUtilisateur();
+        String nom = AffectationService.nomComplet(e);
+        Projet passe = projets.passesDe(e.getId(), profil.getFiliere().getId(), active.getDateDebut()).stream()
+                .findFirst().orElse(null);
+        String refus;
+        if (!e.isActif()) {
+            refus = compteDesactive(nom);
+        } else if (passe != null) {
+            refus = nom + " a déjà un projet dans la plateforme, de " + passe.getGroupe().getAnnee().getLibelle() + ".";
+        } else {
+            refus = refusCetteAnnee(null, e, profil.getFiliere(), active);
+        }
+        return new Membre(e.getId(), nom, profil.getMatricule(), refus, refus == null ? pertes(e, active) : null);
+    }
+
+    /** Ce que l'étudiant a déjà cette année ; {@code p} : le projet à reprendre, null s'il est antérieur. */
+    private String refusCetteAnnee(Projet p, Utilisateur e, Filiere filiere, AnneeUniversitaire active) {
+        String nom = AffectationService.nomComplet(e);
         Groupe groupe = groupes.deLEtudiant(e.getId(), active.getId()).orElse(null);
         if (groupe == null) {
             return null;
         }
         Projet actuel = projets.findByGroupeId(groupe.getId()).orElse(null);
         if (actuel != null) {
-            boolean dejaRepris = actuel.getOrigine() != null && actuel.getOrigine().getId().equals(p.getId());
+            boolean dejaRepris = p != null && actuel.getOrigine() != null && actuel.getOrigine().getId().equals(p.getId());
             return nom + (dejaRepris ? " a déjà repris ce projet." : " a déjà un projet cette année.");
         }
-        if (groupe.estComplet()) {
+        if (groupe.estComplet() && (p == null || !reprenable(p, groupe, active))) {
             return "Un binôme est déjà formé cette année : " + Journal.noms(groupe) + ".";
         }
         if (affectations.existsByGroupeId(groupe.getId())) {
@@ -181,14 +217,49 @@ class ExamenReprise {
         return null;
     }
 
+    /** Ce binôme de l'année est-il formé des deux étudiants du projet, sans que rien n'empêche l'un ou l'autre ? */
+    private boolean reprenable(Projet p, Groupe binome, AnneeUniversitaire active) {
+        return ids(binome).equals(ids(p.getGroupe())) && binome.getMembres().stream().map(MembreGroupe::getEtudiant)
+                .allMatch(e -> refusPersonnel(p, e, profils.findById(e.getId()).orElse(null), active) == null);
+    }
+
+    private static Set<Long> ids(Groupe g) {
+        return g.getMembres().stream().map(m -> m.getEtudiant().getId()).collect(Collectors.toSet());
+    }
+
+    /**
+     * Les deux étudiants ont déjà formé leur binôme cette année : la reprise le remplace, à deux seulement. Ce
+     * qu'il faut confirmer, ou vide si ce n'est pas le cas ; les refus sont ceux des membres.
+     */
+    Optional<Confirmation> binomeRemplace(Projet p, AnneeUniversitaire active) {
+        return groupes.deLEtudiant(p.getGroupe().getMembres().getFirst().getEtudiant().getId(), active.getId())
+                .filter(g -> g.estComplet() && projets.findByGroupeId(g.getId()).isEmpty()
+                        && reprenable(p, g, active))
+                .map(g -> {
+                    int voeux = nombreDeVoeux(g);
+                    String perdus = switch (voeux) {
+                        case 0 -> ".";
+                        case 1 -> ", et son vœu sera perdu.";
+                        default -> ", et ses " + voeux + " vœux seront perdus.";
+                    };
+                    return new Confirmation("BINOME:" + g.getId() + ":" + voeux, "Le binôme formé cette année par "
+                            + Journal.noms(g) + " sera remplacé par le groupe qui reprend le projet" + perdus);
+                });
+    }
+
+    private int nombreDeVoeux(Groupe g) {
+        return listes.findByGroupeId(g.getId()).map(l -> l.getVoeux().size()).orElse(0);
+    }
+
     /** Ce que l'étudiant perd : le groupe qu'il a ouvert seul cette année et ses invitations. */
     private Confirmation pertes(Utilisateur e, AnneeUniversitaire active) {
         List<String> perdus = new ArrayList<>();
         int voeux = 0;
         String invite = "";
         Groupe groupe = groupes.deLEtudiant(e.getId(), active.getId()).orElse(null);
-        if (groupe != null) {
-            voeux = listes.findByGroupeId(groupe.getId()).map(l -> l.getVoeux().size()).orElse(0);
+        // Un binôme complet se confirme une seule fois, pour les deux : voir binomeRemplace.
+        if (groupe != null && !groupe.estComplet()) {
+            voeux = nombreDeVoeux(groupe);
             if (voeux > 0) {
                 perdus.add(voeux == 1 ? "son vœu" : "ses " + voeux + " vœux");
             }
@@ -229,14 +300,24 @@ class ExamenReprise {
     List<EncadrantPossible> encadrants(Projet p, AnneeUniversitaire active) {
         List<Utilisateur> possibles = peutEncadrer(p.getEncadrant()) ? List.of(p.getEncadrant())
                 : utilisateurs.findByRoleInAndActifTrueOrderByNomAscPrenomAsc(ENCADRANTS);
+        return possibles(possibles, active).stream()
+                .filter(e -> e.entreprise() == null || e.id().equals(p.getEncadrant().getId())
+                        || e.entreprise().equals(p.getSujet().getEntreprise()))
+                .toList();
+    }
+
+    /** Pour un projet commencé avant la plateforme : tous ceux qui encadrent, externes compris. */
+    List<EncadrantPossible> tousLesEncadrants(AnneeUniversitaire active) {
+        return possibles(utilisateurs.findByRoleInAndActifTrueOrderByNomAscPrenomAsc(ENCADRANTS), active);
+    }
+
+    private List<EncadrantPossible> possibles(List<Utilisateur> possibles, AnneeUniversitaire active) {
         Set<Long> ids = possibles.stream().map(Utilisateur::getId).collect(Collectors.toSet());
         Map<Long, String> entreprises = externes.findAllById(ids).stream()
                 .collect(Collectors.toMap(ProfilExterne::getId, ProfilExterne::getEntreprise));
         Map<Long, Integer> capacites = affectation.capacites(ids);
         Map<Long, Long> confies = affectation.encadrements(active);
         return possibles.stream()
-                .filter(u -> u.getRole() != Role.ENCADRANT_EXTERNE || u.getId().equals(p.getEncadrant().getId())
-                        || Objects.equals(entreprises.get(u.getId()), p.getSujet().getEntreprise()))
                 .map(u -> possible(u, entreprises.get(u.getId()), capacites.get(u.getId()),
                         confies.getOrDefault(u.getId(), 0L)))
                 .toList();

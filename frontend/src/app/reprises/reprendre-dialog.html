@@ -33,7 +33,11 @@
             <p class="note refus">{{ m.refus }}</p>
           }
         }
-        @if (p.membres.length > 1) {
+        @if (p.ensemble) {
+          <p class="note">
+            Ils forment déjà un binôme cette année : ils reprennent leur projet ensemble.
+          </p>
+        } @else if (p.membres.length > 1) {
           <p class="note">
             Un étudiant laissé de côté pourra reprendre le projet plus tard, à part.
           </p>
@@ -56,32 +60,11 @@
         <p class="message">Encadrant : {{ libelle(e) }} cette année.</p>
       }
 
-      @if (p.planning) {
-        <p class="information">
-          <mat-icon aria-hidden="true">calendar_month</mat-icon>
-          <span>{{ p.planning }}</span>
-        </p>
-      }
-
-      @if (aConfirmer().length > 0) {
-        <div class="attention">
-          <mat-icon aria-hidden="true">warning</mat-icon>
-          <div>
-            <strong>À confirmer</strong>
-            <ul>
-              @for (c of aConfirmer(); track c.code) {
-                <li>{{ c.texte }}</li>
-              }
-            </ul>
-          </div>
-        </div>
-        <mat-checkbox
-          class="confirmation"
-          [checked]="confirme()"
-          (change)="confirmer($event.checked)"
-          >J'ai lu ces points et je les confirme</mat-checkbox
-        >
-      }
+      <app-points-a-confirmer
+        [planning]="p.planning"
+        [points]="aConfirmer()"
+        [lecture]="lecture()"
+      />
       <p class="note">Les étudiants et l'encadrant seront prévenus.</p>
     }
   } @else if (!erreur()) {
