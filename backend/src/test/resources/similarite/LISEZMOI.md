@@ -31,3 +31,10 @@ Empreinte SHA-256 du classeur rempli par l'étudiant, d'où vient `classement.cs
 F1 = 2 × trouvés ÷ (2 × trouvés + fausses alertes + manqués).
 
 Une autre mesure (US-56) suivra la même règle : son seuil sur la première moitié, puis une mesure sur la seconde.
+
+## Réglages essayés sur la première moitié
+
+Calcul de départ : seuil 9 %, 10 doublons trouvés, 6 manqués, 3 fausses alertes, 21 paires bien laissées, soit
+9 erreurs. Liste des essais et critère fixés après ce premier résultat, mais avant de lancer les essais : un réglage
+n'est gardé que s'il fait au moins 2 erreurs de moins, car une seule paire d'écart peut venir du hasard.
+
