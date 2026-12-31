@@ -87,3 +87,14 @@ Avec 5 profils, même un écart de 2 ou 3 reste une indication, pas une preuve.
 Une deuxième personne classe 30 des 150 lignes, 3 par profil, sans voir les réponses de l'étudiant. On donne la part
 de réponses identiques et le kappa de Cohen, qui retire les accords dus au hasard. Ses réponses ne changent pas le
 classement.
+
+## Résultats sur les paires de l'US-57
+
+Première moitié (choix du seuil), mesurée avant d'ouvrir la seconde :
+
+| Calcul | Seuil | Trouvés | Manqués | Fausses alertes | Bien laissées | F1 |
+|---|---|---|---|---|---|---|
+| Mots pondérés (US-57) | 9 % | 10 | 6 | 3 | 21 | 0,690 |
+| `e5-small` | 89,3 % | 15 | 1 | 4 | 20 | 0,857 |
+| `e5-small-reduit` | 88,8 % | 16 | 0 | 6 | 18 | 0,842 |
+| `minilm-reduit` | 53,4 % | 16 | 0 | 1 | 23 | 0,970 |
