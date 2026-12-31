@@ -1,0 +1,40 @@
+@for (g of groupes(); track g.nom) {
+  <section [attr.aria-label]="g.titre">
+    @if (niveau() === 3) {
+      <h3>{{ g.titre }} ({{ g.total }})</h3>
+    } @else {
+      <h4>{{ g.titre }} ({{ g.total }})</h4>
+    }
+    <ul>
+      @for (s of g.sujets; track $index) {
+        <li>
+          @if (liens() && s.id !== null) {
+            <a [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
+          } @else {
+            <strong>{{ s.titre }}</strong>
+          }
+          @let etat = situation(s);
+          <p class="situation">
+            <app-etiquette [etat]="etat.etat" [icone]="etat.icone">{{ etat.texte }}</app-etiquette>
+            <span>Filière{{ s.filieres.length > 1 ? 's' : '' }} : {{ s.filieres.join(', ') }}</span>
+          </p>
+          <p>Mots en commun : {{ s.mots.join(', ') }}</p>
+        </li>
+      }
+    </ul>
+    @if (g.ouvert && g.total > g.recus) {
+      <p>Les {{ g.recus }} plus proches sont montrés, sur {{ g.total }}.</p>
+    }
+    @if (g.autres > 0) {
+      <button
+        mat-button
+        type="button"
+        [attr.aria-expanded]="g.ouvert"
+        [attr.aria-label]="(g.ouvert ? 'Voir moins' : libelleAutres(g.autres)) + ' : ' + g.titre"
+        (click)="basculer(g.nom)"
+      >
+        {{ g.ouvert ? 'Voir moins' : libelleAutres(g.autres) }}
+      </button>
+    }
+  </section>
+}

@@ -4,6 +4,8 @@ package td.insta.pfe.journal;
 public enum ActionJournal {
     SUJET_VALIDE,
     SUJET_REFUSE,
+    /** L'administrateur a changé le seuil des sujets à comparer (US-57). */
+    SEUIL_SUJETS_MODIFIE,
     AFFECTATION_LANCEE,
     AFFECTATION_RELANCEE,
     /** Les vœux ont rouvert : l'affectation lancée est effacée. */

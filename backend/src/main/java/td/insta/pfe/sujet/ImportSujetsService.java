@@ -24,12 +24,16 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import td.insta.pfe.compte.ImportDtos.ErreurLigne;
 import td.insta.pfe.journal.ActionJournal;
 import td.insta.pfe.journal.Journal;
+import td.insta.pfe.similarite.TexteSujet;
 import td.insta.pfe.structure.Filiere;
 import td.insta.pfe.sujet.PerimetreResponsable.Perimetre;
 import td.insta.pfe.sujet.SujetService.SujetDecide;
+import td.insta.pfe.sujet.SujetsProchesDtos.LigneComparee;
 import td.insta.pfe.utilisateur.Role;
 import td.insta.pfe.utilisateur.Utilisateur;
 import td.insta.pfe.utilisateur.UtilisateurRepository;
@@ -72,12 +76,19 @@ public class ImportSujetsService {
      * @param importe vrai si les sujets ont été créés ; jamais quand il reste une erreur
      * @param sujets  lignes valides, pour l'aperçu
      * @param erreurs lignes refusées et leurs motifs
+     * @param comparaison dans l'aperçu, les lignes qui ont des sujets à comparer (US-57) ; {@code null} si la
+     *                comparaison n'a pas été faite
      */
-    public record RapportImportSujets(int lignes, boolean importe, List<SujetLu> sujets, List<ErreurLigne> erreurs) {
+    public record RapportImportSujets(int lignes, boolean importe, List<SujetLu> sujets, List<ErreurLigne> erreurs,
+            List<LigneComparee> comparaison) {
+
+        RapportImportSujets avec(List<LigneComparee> comparaison) {
+            return new RapportImportSujets(lignes, importe, sujets, erreurs, comparaison);
+        }
     }
 
     public record SujetLu(int ligne, String titre, String encadrant, String domaine, int nbEtudiants,
-            List<String> filieres, List<String> technologies) {
+            List<String> filieres, List<String> technologies, @JsonIgnore TexteSujet texte) {
     }
 
     /** Une ligne non vide du classeur et son numéro dans Excel (l'en-tête est la ligne 1). */
@@ -99,7 +110,7 @@ public class ImportSujetsService {
         verifier(lignes, p, valides, erreurs);
         List<SujetLu> apercu = valides.stream().map(LigneValide::lu).toList();
         if (simulation || !erreurs.isEmpty()) {
-            return new RapportImportSujets(lignes.size(), false, apercu, erreurs);
+            return new RapportImportSujets(lignes.size(), false, apercu, erreurs, null);
         }
         Utilisateur responsable = utilisateurs.findById(responsableId).orElseThrow();
         List<Sujet> importes = new ArrayList<>();
@@ -115,7 +126,7 @@ public class ImportSujetsService {
         sujets.flush();
         importes.forEach(s -> journal.noter(ActionJournal.SUJET_VALIDE, responsableId, p.annee(),
                 SujetService.codesFilieres(s), s.getTitre(), "Import Excel."));
-        return new RapportImportSujets(lignes.size(), true, apercu, List.of());
+        return new RapportImportSujets(lignes.size(), true, apercu, List.of(), null);
     }
 
     // ---------- Lecture du classeur ----------
@@ -257,7 +268,8 @@ public class ImportSujetsService {
                         l.get(ColonneSujet.OBJECTIFS), prerequis.isEmpty() ? null : prerequis,
                         sujetService.domaine(l.get(ColonneSujet.DOMAINE)), nb, visees, technologies);
                 SujetLu lu = new SujetLu(numero, titre, auteur.getPrenom() + " " + auteur.getNom(),
-                        contenu.domaine(), nb, visees.stream().map(Filiere::getCode).toList(), technologies);
+                        contenu.domaine(), nb, visees.stream().map(Filiere::getCode).toList(), technologies,
+                        SujetsProchesService.texte(numero, contenu));
                 valides.add(new LigneValide(lu, auteur, contenu));
             } else {
                 erreurs.add(new ErreurLigne(numero, titre.isEmpty() ? "Sans titre" : titre, messages));

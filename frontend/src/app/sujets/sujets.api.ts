@@ -129,6 +129,35 @@ export interface Catalogue {
   binomesAutorises: boolean | null;
 }
 
+/** Ce qu'est devenu un sujet à comparer (US-57). */
+export type SituationProche =
+  'REALISE' | 'JAMAIS_REALISE' | 'ATTRIBUE' | 'PROPOSE' | 'EN_ATTENTE' | 'MEME_FICHIER';
+
+export interface SujetProche {
+  /** `null` pour une ligne du fichier importé. */
+  id: number | null;
+  ligne: number | null;
+  titre: string;
+  annee: string;
+  filieres: string[];
+  situation: SituationProche;
+  /** Les mots en commun qui comptent le plus. */
+  mots: string[];
+}
+
+/** Les plus proches d'abord ; `total` compte aussi ceux que le serveur n'envoie pas. */
+export interface GroupeProches {
+  total: number;
+  sujets: SujetProche[];
+}
+
+/** Les sujets à comparer avec un autre, l'année en cours à part (US-57). */
+export interface Comparaison {
+  passes: GroupeProches;
+  annee: GroupeProches;
+  fichier: GroupeProches;
+}
+
 /** Sujet lu dans le classeur, prêt à être importé (US-18). */
 export interface SujetLu {
   ligne: number;
@@ -147,6 +176,8 @@ export interface RapportImportSujets {
   importe: boolean;
   sujets: SujetLu[];
   erreurs: ErreurLigne[];
+  /** Les lignes qui ont des sujets à comparer (US-57) ; `null` si la comparaison n'a pas été faite. */
+  comparaison: { ligne: number; comparaison: Comparaison }[] | null;
 }
 
 /** Fichiers que le responsable peut télécharger (US-18). */
@@ -256,6 +287,15 @@ export class SujetsApi {
 
   aValider(): Observable<SujetAValider[]> {
     return this.http.get<SujetAValider[]>('/api/sujets/a-valider');
+  }
+
+  /** Combien de sujets à comparer, pour chaque sujet à valider qui en a (US-57). */
+  nombresDeProches(): Observable<{ sujetId: number; nombre: number }[]> {
+    return this.http.get<{ sujetId: number; nombre: number }[]>('/api/sujets/a-valider/proches');
+  }
+
+  proches(id: number): Observable<Comparaison> {
+    return this.http.get<Comparaison>(`/api/sujets/${id}/proches`);
   }
 
   valider(id: number): Observable<Sujet> {

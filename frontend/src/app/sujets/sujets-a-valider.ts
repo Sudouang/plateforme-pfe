@@ -38,6 +38,9 @@ export class SujetsAValider implements OnInit {
   private readonly snackBar = inject(MatSnackBar);
 
   protected readonly sujets = signal<SujetAValider[]>([]);
+  /** Le nombre de sujets à comparer de chaque sujet qui en a (US-57). */
+  protected readonly proches = signal<ReadonlyMap<number, number>>(new Map());
+  protected readonly comparaisonEchouee = signal(false);
   protected readonly chargement = signal(true);
   protected readonly erreur = signal<string | null>(null);
   /** Fichier en cours de préparation par le serveur, pour désactiver son bouton. */
@@ -54,11 +57,23 @@ export class SujetsAValider implements OnInit {
       next: (s) => {
         this.sujets.set(s);
         this.chargement.set(false);
+        if (s.length > 0) {
+          this.chercherProches();
+        }
       },
       error: (e: unknown) => {
         this.chargement.set(false);
         this.erreur.set(messageErreurApi(e));
       },
+    });
+  }
+
+  /** À part de la liste : si la comparaison échoue, les sujets restent là. */
+  private chercherProches(): void {
+    this.comparaisonEchouee.set(false);
+    this.api.nombresDeProches().subscribe({
+      next: (n) => this.proches.set(new Map(n.map((x) => [x.sujetId, x.nombre]))),
+      error: () => this.comparaisonEchouee.set(true),
     });
   }
 

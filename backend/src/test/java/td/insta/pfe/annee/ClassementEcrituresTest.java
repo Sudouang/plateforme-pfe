@@ -43,6 +43,7 @@ class ClassementEcrituresTest {
             "PUT /api/admin/departements/{id}",
             "PUT /api/admin/filieres/{id}",
             "PUT /api/admin/salles/{id}",
+            "PUT /api/admin/seuil-ressemblance",
             "PUT /api/admin/utilisateurs/{id}",
             "PUT /api/notifications/lues",
             "PUT /api/notifications/{id}/lue",

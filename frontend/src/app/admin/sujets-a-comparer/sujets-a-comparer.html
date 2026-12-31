@@ -1,0 +1,69 @@
+<div class="entete">
+  <div>
+    <h1>Sujets à comparer</h1>
+    <p>
+      Avant de valider un sujet, le responsable voit les sujets qui ont des mots en commun avec lui.
+      Ce réglage dit à partir de quelle ressemblance un sujet est montré, dans toutes les filières.
+    </p>
+  </div>
+</div>
+
+@if (erreur(); as message) {
+  <p class="alerte" role="alert">
+    {{ message }}
+    @if (!reglage()) {
+      <button mat-button type="button" (click)="charger()">Réessayer</button>
+    }
+  </p>
+}
+
+@if (reglage(); as r) {
+  <section class="bloc" aria-labelledby="titre-seuil">
+    <app-en-tete-carte titre="Seuil de ressemblance" idTitre="titre-seuil" />
+    <form class="corps" (submit)="$event.preventDefault(); enregistrer()">
+      <ul>
+        <li>
+          <strong>Plus bas</strong> : plus de sujets sont montrés, dont certains sans rapport.
+        </li>
+        <li>
+          <strong>Plus haut</strong> : moins de sujets sont montrés, et des sujets proches peuvent
+          manquer.
+        </li>
+      </ul>
+      <p>
+        Valeur conseillée : <strong>{{ r.conseille }} %</strong>, choisie sur 40 paires de sujets
+        fictifs classées à la main. Ce n'est pas une note : deux sujets proches écrits avec des mots
+        différents ont souvent moins de 10 %.
+      </p>
+      <mat-form-field>
+        <mat-label>Seuil, en %</mat-label>
+        <input
+          matInput
+          type="number"
+          step="1"
+          [min]="r.minimum"
+          [max]="r.maximum"
+          [formControl]="seuil"
+        />
+        <mat-hint>De {{ r.minimum }} à {{ r.maximum }}</mat-hint>
+        @if (seuil.invalid) {
+          <mat-error>Indiquez un nombre entier de {{ r.minimum }} à {{ r.maximum }}.</mat-error>
+        }
+      </mat-form-field>
+      <p>Chaque changement est noté dans le journal, avec son auteur. Aucun sujet n'est bloqué.</p>
+      <div class="actions">
+        <button mat-flat-button type="submit" [disabled]="envoi()">Enregistrer</button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="envoi() || r.seuil === r.conseille"
+          (click)="regler(r.conseille)"
+        >
+          Revenir à la valeur conseillée ({{ r.conseille }} %)
+        </button>
+      </div>
+    </form>
+  </section>
+} @else if (envoi()) {
+  <app-chargement libelle="Chargement du réglage…" />
+}

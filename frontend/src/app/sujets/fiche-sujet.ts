@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, input, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -13,6 +13,7 @@ import { MAX_MOTIF, STATUTS, Sujet, SujetsApi } from './sujets.api';
 import { Etiquette } from '../commun/etiquette';
 import { EnTeteCarte } from '../commun/en-tete-carte';
 import { Confirmation } from '../commun/confirmation';
+import { ComparaisonSujet } from './comparaison-sujet';
 
 /**
  * Fiche d'un sujet (US-14). Son auteur le modifie ou le retire (US-15) et le soumet ; le
@@ -31,11 +32,12 @@ import { Confirmation } from '../commun/confirmation';
     MatInputModule,
     Etiquette,
     EnTeteCarte,
+    ComparaisonSujet,
   ],
   templateUrl: './fiche-sujet.html',
   styleUrls: ['../admin/structure/structure.scss', './sujets.scss', './fiche-sujet.scss'],
 })
-export class FicheSujet implements OnInit {
+export class FicheSujet {
   private readonly api = inject(SujetsApi);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -70,10 +72,18 @@ export class FicheSujet implements OnInit {
     Validators.pattern(/\S/),
   ]);
 
-  ngOnInit(): void {
-    this.api.consulter(Number(this.id())).subscribe({
-      next: (s) => this.sujet.set(s),
-      error: (e: unknown) => this.erreur.set(messageErreurApi(e)),
+  constructor() {
+    // D'un sujet à comparer à l'autre (US-57), le composant reste le même : seule l'adresse change.
+    effect((nettoyer) => {
+      const id = Number(this.id());
+      this.sujet.set(null);
+      this.erreur.set(null);
+      this.motif.reset();
+      const lecture = this.api.consulter(id).subscribe({
+        next: (s) => this.sujet.set(s),
+        error: (e: unknown) => this.erreur.set(messageErreurApi(e)),
+      });
+      nettoyer(() => lecture.unsubscribe());
     });
   }
 

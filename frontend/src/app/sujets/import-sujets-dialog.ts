@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { messageErreurApi } from '../admin/messages';
 import { enregistrer, RapportImportSujets, SujetsApi } from './sujets.api';
 import { Chargement } from '../commun/chargement';
+import { SujetsProches } from './sujets-proches';
 
 /** Colonnes obligatoires du modèle, dans l'ordre (Technologies et Prérequis sont facultatives). */
 export const COLONNES_SUJETS = [
@@ -24,9 +25,13 @@ export const COLONNES_SUJETS = [
  */
 @Component({
   selector: 'app-import-sujets-dialog',
-  imports: [MatButtonModule, MatDialogModule, MatIconModule, Chargement],
+  imports: [MatButtonModule, MatDialogModule, MatIconModule, Chargement, SujetsProches],
   templateUrl: './import-sujets-dialog.html',
-  styleUrls: ['../admin/structure/dialogues.scss', '../admin/comptes/import-dialog.scss'],
+  styleUrls: [
+    '../admin/structure/dialogues.scss',
+    '../admin/comptes/import-dialog.scss',
+    './import-sujets-dialog.scss',
+  ],
 })
 export class ImportSujetsDialog {
   private readonly api = inject(SujetsApi);
@@ -59,6 +64,10 @@ export class ImportSujetsDialog {
       next: (f) => enregistrer(f),
       error: (e: unknown) => this.erreur.set(messageErreurApi(e)),
     });
+  }
+
+  protected titreDeLigne(r: RapportImportSujets, ligne: number): string {
+    return r.sujets.find((s) => s.ligne === ligne)?.titre ?? '';
   }
 
   private envoyer(simulation: boolean): void {

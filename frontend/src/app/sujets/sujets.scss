@@ -49,3 +49,27 @@ a.titre + app-etiquette {
   font-weight: 400;
   color: var(--pfe-texte-secondaire);
 }
+
+/* Sujets à comparer (US-57), dans la liste à valider. */
+.a-comparer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--pfe-texte-secondaire);
+
+  mat-icon {
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+}
+
+.echec-comparaison {
+  margin: 0;
+  padding: 0 16px 16px;
+  color: var(--pfe-texte-secondaire);
+}

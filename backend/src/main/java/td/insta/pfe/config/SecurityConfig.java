@@ -83,7 +83,9 @@ public class SecurityConfig {
                                 .hasAnyRole("ETUDIANT", "ENSEIGNANT", "RESPONSABLE", "ADMINISTRATEUR")
                         // US-16 : l'auteur soumet ; le responsable de filière valide ou refuse.
                         .requestMatchers(HttpMethod.POST, "/api/sujets/*/soumission").hasAnyRole(AUTEURS_SUJETS)
-                        .requestMatchers("/api/sujets/a-valider", "/api/sujets/*/validation", "/api/sujets/*/refus")
+                        .requestMatchers("/api/sujets/a-valider", "/api/sujets/*/validation", "/api/sujets/*/refus",
+                                // US-57 : les sujets à comparer avant de décider.
+                                "/api/sujets/*/proches")
                                 .hasRole("RESPONSABLE")
                         .requestMatchers("/api/sujets/mes-sujets", "/api/sujets/domaines").hasAnyRole(AUTEURS_SUJETS)
                         // US-20 : chaque étudiant forme son binôme.

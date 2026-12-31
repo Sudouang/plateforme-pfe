@@ -52,6 +52,13 @@ export const routes: Routes = [
     title: 'Salles – Plateforme PFE',
   },
   {
+    path: 'admin/sujets-a-comparer',
+    loadComponent: () =>
+      import('./admin/sujets-a-comparer/sujets-a-comparer').then((m) => m.SujetsAComparer),
+    canActivate: [roleGuard('ADMINISTRATEUR')],
+    title: 'Sujets à comparer – Plateforme PFE',
+  },
+  {
     path: 'admin/journal',
     loadComponent: () => import('./admin/journal/journal').then((m) => m.PageDuJournal),
     canActivate: [roleGuard('ADMINISTRATEUR')],

@@ -1,0 +1,20 @@
+section {
+  background: var(--pfe-surface-carte);
+  border: 1px solid var(--pfe-bordure);
+  border-radius: 12px;
+}
+
+app-en-tete-carte {
+  padding: 16px;
+}
+
+.corps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 16px 16px;
+
+  > p {
+    margin: 0;
+  }
+}

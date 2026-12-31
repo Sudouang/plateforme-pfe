@@ -24,6 +24,8 @@ import td.insta.pfe.sujet.SujetDtos.DemandeSujet;
 import td.insta.pfe.sujet.SujetDtos.SujetAValider;
 import td.insta.pfe.sujet.SujetDtos.SujetResume;
 import td.insta.pfe.sujet.SujetDtos.SujetVue;
+import td.insta.pfe.sujet.SujetsProchesDtos.Comparaison;
+import td.insta.pfe.sujet.SujetsProchesDtos.NombreProches;
 
 /** Sujets de PFE (US-14 à US-17). Les droits par rôle sont fixés dans SecurityConfig. */
 @RestController
@@ -32,8 +34,10 @@ public class SujetController {
 
     private final SujetService service;
     private final CatalogueService catalogue;
+    private final SujetsProchesService proches;
 
-    public SujetController(SujetService service, CatalogueService catalogue) {
+    public SujetController(SujetService service, CatalogueService catalogue, SujetsProchesService proches) {
+        this.proches = proches;
         this.service = service;
         this.catalogue = catalogue;
     }
@@ -62,6 +66,18 @@ public class SujetController {
     @GetMapping("/a-valider")
     public List<SujetAValider> aValider(@AuthenticationPrincipal Jwt jwt) {
         return service.aValider(utilisateur(jwt));
+    }
+
+    /** US-57 : combien de sujets à comparer pour chaque sujet à valider ; ceux qui n'en ont pas n'y sont pas. */
+    @GetMapping("/a-valider/proches")
+    public List<NombreProches> nombresDeProches(@AuthenticationPrincipal Jwt jwt) {
+        return proches.nombres(utilisateur(jwt));
+    }
+
+    /** US-57 : les sujets à comparer avec un sujet qui attend la décision de ce responsable. */
+    @GetMapping("/{id}/proches")
+    public Comparaison proches(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return proches.duSujet(id, utilisateur(jwt));
     }
 
     @GetMapping("/domaines")
