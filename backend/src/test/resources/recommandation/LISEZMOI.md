@@ -137,6 +137,17 @@ ONNX Runtime 1.32.0 envoie par défaut des données techniques à Microsoft (`do
 Docker et les tests définissent `ORT_DISABLE_TELEMETRY=1`, qui l'arrête avant son ouverture ; sans cette variable, le
 modèle refuse de s'ouvrir.
 
+Trafic vérifié le 31 décembre 2026, avec ce réglage : backend complet dans Docker, sur un réseau qui a accès à Internet,
+`minilm-reduit` ouvert, 300 sujets lus. Tous les paquets ont été enregistrés pendant 99 secondes, d'avant le démarrage
+jusqu'après l'arrêt. Le conteneur n'a ouvert que 10 connexions, toutes vers sa base PostgreSQL, et n'a cherché qu'un nom
+sur le réseau, celui de cette base. Aucun paquet n'est parti vers l'extérieur.
+
+## Modèles écartés par la mémoire
+
+Décidé le 31 décembre 2026, avant tout score sur les profils. La limite est de 600 Mo de mémoire totale en plus, à partir
+des 496 Mo de l'image déployée : `e5-small` (+1 005 Mo) et `e5-small-reduit` (+654 Mo) sont écartés. `minilm-reduit`
+(+567 Mo) reste seul ; les 5 profils de réglage ne servent plus qu'à choisir la façon de lire les compétences (A ou B).
+
 ## Installer un modèle sur une autre machine
 
 - Avec Internet : `infra/modeles/installer.sh <nom>`, une seule fois. Le script télécharge la version figée, reprend après
