@@ -73,7 +73,8 @@ final class PairesEvaluees {
         Map<String, List<String>> reponses = new HashMap<>();
         lire("classement.csv").forEach(l -> reponses.put(l.get(0), l));
         Map<String, String> origines = new HashMap<>();
-        lire("moitie-" + numero + ".csv").forEach(l -> origines.put(l.get(0), l.get(2)));
+        lire("cle.csv").stream().filter(l -> l.get(1).equals(String.valueOf(numero)))
+                .forEach(l -> origines.put(l.get(0), l.get(2)));
 
         List<List<String>> paires = lire("paires.csv").stream().filter(l -> origines.containsKey(l.get(0))).toList();
         Set<TexteSujet> references = new HashSet<>();

@@ -47,3 +47,39 @@ n'est gardé que s'il fait au moins 2 erreurs de moins, car une seule paire d'é
 | Terminaisons -ement, -age et -oir retirées aussi | 9 % | 10 | 6 | 3 | 21 | 0,690 | 9 |
 
 Aucun essai ne remplit le critère : le calcul ne change pas et le seuil conseillé est **9 %**.
+
+## Résultats au seuil de 9 %
+
+La seconde moitié a été mesurée une seule fois, le 31 décembre 2026, après l'enregistrement du seuil (commit 5d66827).
+`cle.csv` est la clé ouverte ce jour-là ; son empreinte est celle donnée plus haut.
+
+| Moitié | Trouvés | Manqués | Fausses alertes | Bien laissées | Précision | Rappel | F1 |
+|---|---|---|---|---|---|---|---|
+| Première (réglage) | 10 | 6 | 3 | 21 | 76,9 % | 62,5 % | 0,690 |
+| **Seconde (vérification)** | **10** | **7** | **3** | **20** | **76,9 %** | **58,8 %** | **0,667** |
+
+Règle « même titre » : aucun doublon trouvé, dans aucune moitié (0 sur 16, puis 0 sur 17).
+
+| Origine des paires | Première moitié | Seconde moitié |
+|---|---|---|
+| Sujet et copie légèrement modifiée | 5 trouvées sur 5 | 5 trouvées sur 5 |
+| Sujet et reformulation | 4 trouvées sur 8 | 3 trouvées sur 8 |
+| Copie et reformulation | 1 trouvée sur 3 | 2 trouvées sur 3 |
+| Sujets voisins (même modèle de texte, autre objet) | 3 fausses alertes sur 3 | 3 fausses alertes sur 3 |
+| Même domaine, sujets différents | 0 fausse alerte sur 11 | 0 fausse alerte sur 11 |
+| Sans rapport | 0 fausse alerte sur 10 | 0 fausse alerte sur 9, 1 « oui » manqué (paire 23) |
+
+La paire 23 (rendez-vous à l'hôpital et détection d'intrusions) est classée « oui » sans remarque. C'est peut-être une
+erreur de saisie, mais les réponses sont définitives : elle compte comme un doublon manqué.
+
+## Limites
+
+- Les textes sont fictifs : de vrais sujets sont plus variés et plus longs ou plus courts.
+- 80 paires, dont 40 pour la vérification : une paire de plus ou de moins change le rappel d'environ 6 points.
+- Une seule personne a classé les paires ; un second avis donnerait peut-être d'autres réponses.
+- Les textes et le calcul ont été écrits par le même outil. Seul le classement est indépendant.
+- Les paires contiennent beaucoup plus de doublons (41 %) que la réalité. Entre les 30 sujets de la première moitié,
+  24 des 435 paires possibles dépassent 9 %, dont 13 classées. Les fausses alertes augmenteront donc avec le nombre
+  de sujets en base.
+- Le calcul compare des mots : une reformulation avec d'autres mots lui échappe, et deux sujets voisins écrits sur le
+  même modèle déclenchent une alerte.
