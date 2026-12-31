@@ -7,7 +7,11 @@ import { AnneeLue } from '../../evaluation/resultats.api';
 const GROUPES: { titre: string; actions: Record<string, string> }[] = [
   {
     titre: 'Sujets',
-    actions: { SUJET_VALIDE: 'Sujet validé', SUJET_REFUSE: 'Sujet refusé' },
+    actions: {
+      SUJET_VALIDE: 'Sujet validé',
+      SUJET_REFUSE: 'Sujet refusé',
+      SEUIL_SUJETS_MODIFIE: 'Seuil des sujets à comparer changé',
+    },
   },
   {
     titre: 'Affectation',

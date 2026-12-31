@@ -37,6 +37,12 @@
 
 <section class="bloc" aria-labelledby="titre-a-valider">
   <app-en-tete-carte titre="En attente de décision" idTitre="titre-a-valider" />
+  @if (comparaisonEchouee()) {
+    <p class="echec-comparaison" role="status">
+      Les sujets à comparer n'ont pas pu être cherchés. Vous pouvez quand même ouvrir et valider
+      chaque sujet.
+    </p>
+  }
   <div class="defilement">
     <table class="tableau">
       <thead>
@@ -56,6 +62,12 @@
               <a class="titre" [routerLink]="['/sujets', s.id]">{{ s.titre }}</a>
               @if (s.dejaRefuse) {
                 <app-etiquette etat="danger">Corrigé après refus</app-etiquette>
+              }
+              @if (proches().get(s.id); as n) {
+                <span class="a-comparer">
+                  <mat-icon aria-hidden="true">search</mat-icon>
+                  {{ n }} sujet{{ n > 1 ? 's' : '' }} à comparer
+                </span>
               }
             </th>
             <td>

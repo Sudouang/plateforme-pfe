@@ -112,6 +112,7 @@ describe('ImportSujetsDialog', () => {
           ],
         },
       ],
+      comparaison: null,
     };
     attendreImport(true).flush(rapport);
     await fixture.whenStable();
@@ -136,6 +137,7 @@ describe('ImportSujetsDialog', () => {
         { ...sujetLu, ligne: 3, titre: 'Annuaire', nbEtudiants: 1, filieres: ['GL'] },
       ],
       erreurs: [],
+      comparaison: [],
     };
     attendreImport(true).flush(apercu);
     await fixture.whenStable();
@@ -243,12 +245,10 @@ describe('SujetsAValider : fichiers du responsable', () => {
   it("garde un message générique si l'erreur n'est pas lisible", async () => {
     const { fixture, el } = creer();
     bouton(el, 'Catalogue PDF').click();
-    http
-      .expectOne('/api/sujets/export/pdf')
-      .flush(new Blob(['<html>'], { type: 'text/html' }), {
-        status: 502,
-        statusText: 'Bad Gateway',
-      });
+    http.expectOne('/api/sujets/export/pdf').flush(new Blob(['<html>'], { type: 'text/html' }), {
+      status: 502,
+      statusText: 'Bad Gateway',
+    });
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(el.querySelector('[role=alert]')?.textContent).toContain("L'opération a échoué.");

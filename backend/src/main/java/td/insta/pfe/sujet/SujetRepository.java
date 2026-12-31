@@ -1,5 +1,6 @@
 package td.insta.pfe.sujet;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -63,6 +64,26 @@ public interface SujetRepository extends JpaRepository<Sujet, Long> {
     @Query("select lower(s.titre) from Sujet s where s.annee.id = :anneeId and s.auteur.id = :auteurId"
             + " and not exists (select p.id from Projet p where p.sujet = s and p.reprisLe is not null)")
     List<String> titresDe(@Param("anneeId") Long anneeId, @Param("auteurId") Long auteurId);
+
+    /**
+     * US-57 : les sujets avec lesquels comparer celui que ce responsable examine. Validés ou affectés de toutes
+     * les filières, qu'il peut déjà lire ; soumis de l'année active, seulement s'ils visent une des siennes. La
+     * copie faite par la reprise d'un projet n'y est pas : l'original y est déjà. Un projet d'avant la
+     * plateforme n'a pas d'original : il y reste.
+     *
+     * @param debut le début de l'année active
+     */
+    @EntityGraph(attributePaths = {"annee", "filieres"})
+    @Query("""
+            select distinct s from Sujet s
+            where (s.statut in (td.insta.pfe.sujet.StatutSujet.VALIDE, td.insta.pfe.sujet.StatutSujet.AFFECTE)
+                    or (s.statut = td.insta.pfe.sujet.StatutSujet.SOUMIS and s.annee.active = true
+                        and exists (select f.id from Sujet x join x.filieres f
+                                    where x = s and f.responsable.id = :responsableId)))
+              and s.annee.dateDebut <= :debut
+              and not exists (select p.id from Projet p where p.sujet = s and p.origine is not null)
+            order by s.id""")
+    List<Sujet> aComparer(@Param("responsableId") Long responsableId, @Param("debut") LocalDate debut);
 
     /** US-54 : les sujets d'une année dans cet état. */
     List<Sujet> findByAnneeIdAndStatutOrderByTitreAscIdAsc(Long anneeId, StatutSujet statut);

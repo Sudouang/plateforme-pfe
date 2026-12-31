@@ -15,6 +15,7 @@ import { MAX_TECHNOLOGIES, ProposerSujet } from './proposer-sujet';
 import { SujetsAValider } from './sujets-a-valider';
 import {
   Catalogue as ReponseCatalogue,
+  Comparaison,
   FiliereOption,
   Sujet,
   SujetAValider,
@@ -421,6 +422,12 @@ describe('ProposerSujet en modification', () => {
   });
 });
 
+const RIEN_A_COMPARER: Comparaison = {
+  passes: { total: 0, sujets: [] },
+  annee: { total: 0, sujets: [] },
+  fichier: { total: 0, sujets: [] },
+};
+
 describe('FicheSujet', () => {
   let http: HttpTestingController;
 
@@ -438,6 +445,10 @@ describe('FicheSujet', () => {
     http.expectOne('/api/sujets/7').flush(s);
     await fixture.whenStable();
     fixture.detectChanges();
+    if (s.decidable) {
+      http.expectOne('/api/sujets/7/proches').flush(RIEN_A_COMPARER);
+      fixture.detectChanges();
+    }
     return fixture.nativeElement as HTMLElement;
   }
 
@@ -678,6 +689,7 @@ describe('SujetsAValider', () => {
     const fixture = TestBed.createComponent(SujetsAValider);
     fixture.detectChanges();
     http.expectOne('/api/sujets/a-valider').flush([ligne]);
+    http.expectOne('/api/sujets/a-valider/proches').flush([]);
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

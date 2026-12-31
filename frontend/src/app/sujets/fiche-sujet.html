@@ -95,6 +95,8 @@
   }
 
   @if (s.decidable) {
+    <app-comparaison-sujet [sujetId]="s.id" />
+
     <section class="bloc decision" aria-labelledby="titre-decision">
       <app-en-tete-carte titre="Votre décision" idTitre="titre-decision" />
       <p>

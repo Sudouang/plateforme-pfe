@@ -2,6 +2,8 @@ package td.insta.pfe.sujet;
 
 import java.io.IOException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,13 +22,18 @@ import td.insta.pfe.sujet.ImportSujetsService.RapportImportSujets;
 @RequestMapping("/api/sujets")
 public class FichiersSujetsController {
 
+    private static final Logger LOG = LoggerFactory.getLogger(FichiersSujetsController.class);
+
     static final MediaType XLSX =
             MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 
     private final ExportSujetsService exports;
     private final ImportSujetsService imports;
+    private final SujetsProchesService proches;
 
-    public FichiersSujetsController(ExportSujetsService exports, ImportSujetsService imports) {
+    public FichiersSujetsController(ExportSujetsService exports, ImportSujetsService imports,
+            SujetsProchesService proches) {
+        this.proches = proches;
         this.exports = exports;
         this.imports = imports;
     }
@@ -51,7 +58,18 @@ public class FichiersSujetsController {
     public RapportImportSujets importer(@RequestParam MultipartFile fichier,
             @RequestParam(defaultValue = "false") boolean simulation, @AuthenticationPrincipal Jwt jwt)
             throws IOException {
-        return imports.importer(fichier.getBytes(), simulation, utilisateur(jwt));
+        RapportImportSujets rapport = imports.importer(fichier.getBytes(), simulation, utilisateur(jwt));
+        return simulation && rapport.erreurs().isEmpty() ? comparer(rapport, utilisateur(jwt)) : rapport;
+    }
+
+    /** US-57 : la comparaison aide à décider ; si elle échoue, l'import reste possible. */
+    private RapportImportSujets comparer(RapportImportSujets rapport, Long responsableId) {
+        try {
+            return rapport.avec(proches.desLignes(rapport.sujets(), responsableId));
+        } catch (RuntimeException e) {
+            LOG.warn("Import de sujets : la comparaison avec les autres sujets a échoué.", e);
+            return rapport;
+        }
     }
 
     private static Long utilisateur(Jwt jwt) {

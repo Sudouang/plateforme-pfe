@@ -99,6 +99,34 @@
           }
         </tbody>
       </table>
+
+      <section class="comparaison" aria-labelledby="titre-comparaison">
+        <h3 id="titre-comparaison">Sujets à comparer</h3>
+        @if (r.comparaison; as lignes) {
+          @if (lignes.length) {
+            <p>
+              Ces lignes ont des mots en commun avec d'autres sujets. C'est une aide : l'import
+              reste possible.
+            </p>
+            @for (l of lignes; track l.ligne) {
+              <details>
+                <summary>Ligne {{ l.ligne }} : {{ titreDeLigne(r, l.ligne) }}</summary>
+                <app-sujets-proches [comparaison]="l.comparaison" [liens]="false" [niveau]="4" />
+              </details>
+            }
+          } @else {
+            <p>
+              Aucun sujet proche trouvé par les mots. Cela ne prouve pas que ces sujets sont
+              nouveaux.
+            </p>
+          }
+        } @else {
+          <p>
+            La comparaison avec les autres sujets n'a pas pu être faite. Vous pouvez quand même
+            importer ce fichier.
+          </p>
+        }
+      </section>
     }
   }
 </mat-dialog-content>

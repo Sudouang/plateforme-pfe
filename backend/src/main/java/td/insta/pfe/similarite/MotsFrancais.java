@@ -59,8 +59,7 @@ final class MotsFrancais {
     /** Les mots utiles du texte, dans l'ordre, avec leurs répétitions. */
     static List<Mot> lire(String texte) {
         List<Mot> mots = new ArrayList<>();
-        // Les ligatures ne sont pas des accents : la normalisation les laisse.
-        String net = Textes.normaliser(texte).replace("œ", "oe").replace("æ", "ae");
+        String net = sansAccents(texte);
         int debut = -1;
         for (int i = 0; i <= net.length(); i++) {
             boolean dansUnMot = i < net.length() && Character.isLetterOrDigit(net.charAt(i));
@@ -75,6 +74,11 @@ final class MotsFrancais {
             }
         }
         return mots;
+    }
+
+    /** Les ligatures ne sont pas des accents : la normalisation les laisse. */
+    static String sansAccents(String texte) {
+        return Textes.normaliser(texte).replace("œ", "oe").replace("æ", "ae");
     }
 
     static boolean estCourant(String racine) {

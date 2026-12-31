@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -66,6 +67,10 @@ public interface ProjetRepository extends JpaRepository<Projet, Long> {
     List<Object[]> copiesDe(@Param("auteurId") Long auteurId);
 
     Optional<Projet> findBySujetIdAndReprisLeIsNotNull(Long sujetId);
+
+    /** US-57 : les sujets qu'un projet a réalisés, toutes années confondues. */
+    @Query("select p.sujet.id from Projet p")
+    Set<Long> sujetsRealises();
 
     /** US-80 : cet étudiant fait-il partie du groupe qui réalise ce sujet ? */
     @Query("select count(p) > 0 from Projet p join p.groupe.membres m"

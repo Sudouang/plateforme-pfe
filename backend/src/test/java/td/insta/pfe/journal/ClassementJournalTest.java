@@ -29,6 +29,7 @@ class ClassementJournalTest {
             Map.entry("POST /api/sujets/{id}/validation", Set.of(ActionJournal.SUJET_VALIDE)),
             Map.entry("POST /api/sujets/import", Set.of(ActionJournal.SUJET_VALIDE)),
             Map.entry("POST /api/sujets/{id}/refus", Set.of(ActionJournal.SUJET_REFUSE)),
+            Map.entry("PUT /api/admin/seuil-ressemblance", Set.of(ActionJournal.SEUIL_SUJETS_MODIFIE)),
             Map.entry("POST /api/affectations/{filiereId}/lancement",
                     Set.of(ActionJournal.AFFECTATION_LANCEE, ActionJournal.AFFECTATION_RELANCEE)),
             Map.entry("PUT /api/calendrier-voeux/{filiereId}", Set.of(ActionJournal.AFFECTATION_ANNULEE)),

@@ -1,0 +1,31 @@
+// Sujets à comparer de l'aperçu (US-57), une ligne du fichier à la fois.
+.comparaison {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h3 {
+    font-size: 16px;
+  }
+
+  details {
+    border: 1px solid var(--pfe-bordure);
+    border-radius: 8px;
+  }
+
+  summary {
+    padding: 10px 12px;
+    font-weight: 500;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+  }
+
+  app-sujets-proches {
+    padding: 0 12px 12px;
+  }
+}
