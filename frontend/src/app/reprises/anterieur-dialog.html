@@ -29,7 +29,7 @@
         <div class="paire">
           <mat-form-field appearance="outline">
             <mat-label>Étudiant</mat-label>
-            <mat-select formControlName="etudiant">
+            <mat-select formControlName="etudiant" required>
               @for (e of c.etudiants; track e.id) {
                 <mat-option [value]="e.id" [disabled]="e.id === formulaire.controls.second.value"
                   >{{ e.nom }} · {{ e.matricule }}</mat-option
@@ -86,7 +86,7 @@
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Encadrant</mat-label>
-          <mat-select formControlName="encadrantId">
+          <mat-select formControlName="encadrantId" required>
             @for (e of c.encadrants; track e.id) {
               <mat-option [value]="e.id">{{ libelle(e) }}</mat-option>
             }

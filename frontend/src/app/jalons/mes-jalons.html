@@ -23,11 +23,6 @@
 }
 
 @if (suivi(); as s) {
-  @if (etudiant() && s.filieres.length === 0) {
-    <app-etat-vide icone="flag"
-      >Vous avez déjà soutenu : vous n'avez pas de jalons cette année.</app-etat-vide
-    >
-  }
   @for (f of s.filieres; track f.code) {
     <section class="bloc" [attr.aria-labelledby]="'titre-' + f.code">
       <app-en-tete-carte [titre]="f.nom" [code]="f.code" [idTitre]="'titre-' + f.code" />
@@ -246,7 +241,7 @@
   } @empty {
     <app-etat-vide icone="assignment_turned_in">
       @if (etudiant()) {
-        Vous n'êtes inscrit dans aucune filière cette année.
+        Vous avez déjà soutenu : vous n'avez pas de jalons cette année.
       } @else {
         Vous n'encadrez aucun projet cette année.
       }

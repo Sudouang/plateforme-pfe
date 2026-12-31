@@ -22,7 +22,26 @@ import { EnTeteCarte } from './en-tete-carte';
       <a mat-button routerLink="/soutenances/mes-soutenances">Voir mon résultat</a>
     </section>
   `,
-  styleUrl: '../admin/structure/structure.scss',
+  styles: `
+    .bloc {
+      padding: 0 16px 16px;
+      background: var(--pfe-surface-carte);
+      border: 1px solid var(--pfe-bordure);
+      border-radius: 12px;
+    }
+
+    app-en-tete-carte {
+      padding: 16px 0 0;
+    }
+
+    p {
+      max-width: 80ch;
+    }
+
+    a {
+      margin-left: -12px;
+    }
+  `,
 })
 export class DejaSoutenu {
   readonly annee = input.required<string>();

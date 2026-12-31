@@ -39,6 +39,16 @@ tr.sans-sujet {
   border-radius: 8px;
   background: var(--pfe-accent-fond);
   color: var(--pfe-accent-fort);
+
+  a {
+    // La couleur des liens n'atteint pas 4,5:1 sur ce fond.
+    color: inherit;
+  }
+}
+
+.alerte .mat-mdc-button:not(:disabled) {
+  // Même raison, sur le fond rouge clair.
+  color: var(--pfe-danger);
 }
 
 .lancement {
