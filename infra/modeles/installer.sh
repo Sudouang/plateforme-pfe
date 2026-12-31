@@ -17,14 +17,20 @@ fi
 dossier="${MODELES_DOSSIER:-$ici/../../modeles}/$nom"
 mkdir -p "$dossier"
 
-conforme() { echo "$2  $1" | sha256sum --check --status 2>/dev/null; }
+conforme() { [[ -f "$1" ]] && echo "$2  $1" | sha256sum --check --status 2>/dev/null; }
 
 while IFS='|' read -r _ depot version source local _ empreinte; do
   cible="$dossier/$local"
   if [[ ! -f "$cible" ]]; then
     echo "Téléchargement de $depot, $source (version ${version:0:10})"
-    curl --fail --location --silent --show-error --retry 3 --continue-at - --output "$cible.partiel" \
-      "https://huggingface.co/$depot/resolve/$version/$source"
+    # Une coupure ne fait pas tout recommencer : chaque essai reprend là où le précédent s'est arrêté.
+    for essai in 1 2 3 4 5; do
+      conforme "$cible.partiel" "$empreinte" && break
+      curl --fail --location --silent --show-error --http1.1 --continue-at - --output "$cible.partiel" \
+        "https://huggingface.co/$depot/resolve/$version/$source" && break
+      echo "Essai $essai interrompu."
+      sleep 3
+    done
     if ! conforme "$cible.partiel" "$empreinte"; then
       rm -f "$cible.partiel"
       echo "Empreinte incorrecte pour $local : fichier refusé." >&2

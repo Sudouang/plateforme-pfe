@@ -10,6 +10,9 @@ import java.nio.file.Path;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Toute la chaîne avec un modèle minuscule, fabriqué par {@code fabriquer.py} : la CI ne télécharge rien. */
 class ModeleLangueTest {
@@ -37,6 +40,14 @@ class ModeleLangueTest {
             assertThat(modele.morceaux("chat chien chat chien chat")).isEqualTo(4);
             assertThat(modele.lire("chat chien réseau réseau")).containsExactly(modele.lire("chat chien"));
         }
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = { "", "0", "false" })
+    void leModeleResteFermeSiLaTelemetrieNEstPasCoupee(String valeur) {
+        assertThatThrownBy(() -> ModeleLangue.exigerSansTelemetrie(valeur)).isInstanceOf(IOException.class)
+                .hasMessageContaining("ORT_DISABLE_TELEMETRY=1");
     }
 
     @Test

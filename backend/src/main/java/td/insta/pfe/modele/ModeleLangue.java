@@ -25,6 +25,12 @@ public final class ModeleLangue implements AutoCloseable {
 
     private static final int FILS = 2;
 
+    /**
+     * ONNX Runtime envoie par défaut des données techniques à Microsoft (docs/Privacy.md de sa version 1.32.0).
+     * Seule cette variable, lue avant son ouverture, arrête tout.
+     */
+    static final String SANS_TELEMETRIE = "ORT_DISABLE_TELEMETRY";
+
     private final OrtEnvironment environnement = OrtEnvironment.getEnvironment();
     private final HuggingFaceTokenizer decoupeur;
     private final OrtSession session;
@@ -43,6 +49,7 @@ public final class ModeleLangue implements AutoCloseable {
 
     /** @param longueurMax nombre de morceaux de mots lus par le modèle ; la suite du texte est ignorée */
     public static ModeleLangue ouvrir(Path dossier, int longueurMax) throws IOException {
+        exigerSansTelemetrie(System.getenv(SANS_TELEMETRIE));
         HuggingFaceTokenizer decoupeur = HuggingFaceTokenizer.builder()
                 .optTokenizerPath(dossier.resolve("tokenizer.json")).optAddSpecialTokens(true).optTruncation(true)
                 .optMaxLength(longueurMax).optPadding(false).build();
@@ -51,6 +58,13 @@ public final class ModeleLangue implements AutoCloseable {
         } catch (OrtException e) {
             decoupeur.close();
             throw new IOException("Modèle de langue illisible : " + dossier, e);
+        }
+    }
+
+    /** Rien ne doit sortir de l'ordinateur : sans la variable, le modèle reste fermé. */
+    static void exigerSansTelemetrie(String valeur) throws IOException {
+        if (!"1".equals(valeur)) {
+            throw new IOException("Modèle de langue refusé : définir " + SANS_TELEMETRIE + "=1 avant de démarrer.");
         }
     }
 
