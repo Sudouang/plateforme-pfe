@@ -127,10 +127,14 @@ class ExamenReprise {
 
     // ---------- Les étudiants ----------
 
-    /** Faux si l'étudiant a un projet plus récent, ou déjà un projet cette année : il n'attend pas celui-ci. */
+    /**
+     * Faux si l'étudiant a un projet plus récent, ou déjà un projet cette année, ou un sujet dans une affectation
+     * pas encore publiée : il n'attend pas celui-ci.
+     */
     boolean attend(Projet p, Utilisateur etudiant, AnneeUniversitaire active) {
         return plusRecent(p, etudiant, active).isEmpty() && groupes.deLEtudiant(etudiant.getId(), active.getId())
-                .flatMap(g -> projets.findByGroupeId(g.getId())).isEmpty();
+                .filter(g -> projets.findByGroupeId(g.getId()).isPresent()
+                        || affectations.existsByGroupeIdAndSujetIsNotNull(g.getId())).isEmpty();
     }
 
     private Optional<Projet> plusRecent(Projet p, Utilisateur etudiant, AnneeUniversitaire active) {

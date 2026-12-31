@@ -77,6 +77,12 @@ export interface SansVoeux {
   membres: EtudiantAffecte[];
 }
 
+/** Étudiant dont le projet attend d'être repris : on peut aussi lui attribuer un nouveau sujet. */
+export interface AReprendre extends SansVoeux {
+  titre: string;
+  annee: string;
+}
+
 /** Statistiques d'une affectation lancée (US-25). */
 export interface Statistiques {
   /** Groupes ayant classé des sujets : la base des rangs et du taux. */
@@ -124,7 +130,7 @@ export interface ResultatAffectation {
   /** Étudiants qui reprennent un projet d'une année passée (US-80), hors de l'affectation. */
   etudiantsRepris?: number;
   /** Étudiants dont le projet d'une année passée attend d'être repris (US-80). */
-  etudiantsAReprendre?: number;
+  aReprendre: AReprendre[];
 }
 
 /** Un étudiant de la filière et sa moyenne de l'année (null tant qu'elle n'est pas saisie). */
@@ -198,16 +204,20 @@ export class AffectationApi {
     );
   }
 
-  /** Donne un sujet à un étudiant sans vœux (seul ou en binôme), ou retire le sien (null). */
+  /**
+   * Donne un sujet à un étudiant sans vœux (seul ou en binôme), ou retire le sien (null) ;
+   * renoncerReprise : il ne reprendra pas cette année son projet d'une année passée.
+   */
   attribuer(
     filiereId: number,
     etudiantId: number,
     sujetId: number | null,
     forcer: boolean,
+    renoncerReprise: boolean,
   ): Observable<ResultatAffectation> {
     return this.http.put<ResultatAffectation>(
       `/api/affectations/${filiereId}/etudiants/${etudiantId}`,
-      { sujetId, forcer },
+      { sujetId, forcer, renoncerReprise },
     );
   }
 

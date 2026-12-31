@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -55,6 +56,7 @@ const pret: ResultatAffectation = {
   publication: null,
   lignes: [],
   sansVoeux: [{ etudiantId: 9, membres: [{ nom: 'Ousmane Yaya', matricule: 'GL-006' }] }],
+  aReprendre: [],
   statistiques: null,
   binomesInterdits: false,
   sujetsLibres: [],
@@ -209,16 +211,77 @@ describe('Affectation', () => {
     expect(texte(0)).not.toContain("d'une année passée");
   });
 
-  it('renvoie vers les projets qui attendent d’être repris (US-80)', () => {
-    const page = (n: number) => ouvrir([gl], { ...affecte, etudiantsAReprendre: n }).el;
-    expect(page(1).textContent!.replace(/\s+/g, ' ')).toContain(
-      "n'a pas encore soutenu : son projet",
-    );
-    expect(page(2).textContent!.replace(/\s+/g, ' ')).toContain(
-      "n'ont pas encore soutenu : leur projet",
-    );
-    expect(page(2).querySelector('a[href="/projets-repris"]')).not.toBeNull();
-    expect(page(0).textContent).not.toContain('pas encore soutenu');
+  describe('étudiants dont le projet attend d’être repris (US-80)', () => {
+    const attente = {
+      etudiantId: 14,
+      membres: [{ nom: 'Abdel Mahamat', matricule: 'GL-014' }],
+      titre: 'Capteurs',
+      annee: '2024-2025',
+    };
+    const avec = { ...affecte, aReprendre: [attente] };
+    let confirmer: MockInstance<Confirmation['demander']>;
+    beforeEach(() => (confirmer = vi.spyOn(Confirmation.prototype, 'demander')));
+    afterEach(() => confirmer.mockRestore());
+    const section = (el: HTMLElement) =>
+      el.querySelector('section[aria-labelledby="titre-a-reprendre"]') as HTMLElement;
+    const choisirSujet = (el: HTMLElement, fixture: { detectChanges(): void }) => {
+      (
+        el.querySelector(
+          'button[aria-label="Attribuer un sujet à Abdel Mahamat"]',
+        ) as HTMLButtonElement
+      ).click();
+      fixture.detectChanges();
+      const liste = el.querySelector(
+        'select[aria-label="Sujet pour Abdel Mahamat"]',
+      ) as HTMLSelectElement;
+      liste.value = '6';
+      liste.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      boutonNomme(el, 'Attribuer').click();
+    };
+
+    it('les nomme à part, avec le lien, et l’action seulement après le lancement', () => {
+      const avant = ouvrir([gl], { ...pret, aReprendre: [attente] }).el;
+      expect(section(avant).textContent).toContain('Projets à reprendre (1)');
+      expect(section(avant).textContent).toContain('Abdel Mahamat');
+      expect(section(avant).textContent).toContain('« Capteurs », 2024-2025');
+      expect(section(avant).querySelector('a[href="/projets-repris"]')).not.toBeNull();
+      expect(section(avant).querySelector('button')).toBeNull();
+      expect(section(ouvrir([gl], avec).el).querySelector('button')).not.toBeNull();
+      expect(section(ouvrir([gl], affecte).el)).toBeNull();
+    });
+
+    it('attribue un nouveau sujet après confirmation seulement', () => {
+      const { fixture, el } = ouvrir([gl], avec);
+      confirmer.mockReturnValueOnce(of(false));
+      choisirSujet(el, fixture);
+      http.expectNone('/api/affectations/1/etudiants/14');
+      confirmer.mockClear();
+      confirmer.mockReturnValueOnce(of(true));
+      boutonNomme(el, 'Attribuer').click();
+      expect(confirmer.mock.calls[0][0].message).toContain(
+        'son ancien projet, « Capteurs » (2024-2025), ne sera plus à reprendre cette année',
+      );
+      const requete = http.expectOne('/api/affectations/1/etudiants/14');
+      expect(requete.request.body).toEqual({ sujetId: 6, forcer: false, renoncerReprise: true });
+      requete.flush(affecte);
+      http.expectOne('/api/affectations').flush({ annee: '2025-2026', filieres: [gl] });
+      fixture.detectChanges();
+      expect(section(el)).toBeNull();
+    });
+
+    it('relit le résultat quand l’étudiant a été repris entre-temps', () => {
+      const { fixture, el } = ouvrir([gl], avec);
+      confirmer.mockReturnValueOnce(of(true));
+      choisirSujet(el, fixture);
+      http
+        .expectOne('/api/affectations/1/etudiants/14')
+        .flush({ detail: 'Ce groupe reprend un projet.' }, { status: 409, statusText: 'Conflict' });
+      http.expectOne('/api/affectations/1').flush({ ...affecte, etudiantsRepris: 1 });
+      fixture.detectChanges();
+      expect(section(el)).toBeNull();
+      expect(el.textContent).toContain("reprend un projet d'une année passée");
+    });
   });
 
   it('lance l’affectation de la seule filière et affiche le résultat', () => {
@@ -531,7 +594,7 @@ describe('Affectation', () => {
     boutonNomme(el, 'Attribuer').click();
     const requete = http.expectOne('/api/affectations/1/etudiants/9');
     expect(requete.request.method).toBe('PUT');
-    expect(requete.request.body).toEqual({ sujetId: 6, forcer: false });
+    expect(requete.request.body).toEqual({ sujetId: 6, forcer: false, renoncerReprise: false });
     requete.flush({
       ...affecte,
       sansVoeux: [],

@@ -113,7 +113,8 @@ public class PublicationService {
     /**
      * Donne un sujet à un étudiant (seul ou en binôme) qui n'a classé aucun sujet (US-25) : son
      * groupe entre dans le résultat, après les autres, marqué « sans vœux ». Un étudiant seul qui
-     * n'avait pas de groupe en reçoit un.
+     * n'avait pas de groupe en reçoit un. Si son projet d'une année passée attend d'être repris, il faut
+     * confirmer qu'il y renonce cette année (US-80).
      */
     public ResultatAffectation attribuer(Long utilisateurId, Long filiereId, Long etudiantId,
             DemandeAjustement demande) {
@@ -144,6 +145,9 @@ public class PublicationService {
         if (demande.sujetId() == null) {
             return affectation.resultat(filiere, annee);
         }
+        if (groupe == null && !demande.renonce()) {
+            exigerSansReprise(profil, annee);
+        }
         Groupe cible = groupe != null ? groupe
                 : groupes.save(new Groupe(annee, filiere, profil.getUtilisateur()));
         Sujet nouveau = verifier(filiere, annee, cible, null, null, demande);
@@ -158,6 +162,17 @@ public class PublicationService {
         }
         journaliser(utilisateurId, campagne, cible, null, nouveau);
         return affectation.resultat(filiere, annee);
+    }
+
+    /** US-80 : son ancien projet attend d'être repris ; lui donner un nouveau sujet doit être un choix. */
+    private void exigerSansReprise(ProfilEtudiant profil, AnneeUniversitaire annee) {
+        anciens.de(List.of(profil.getFiliere().getId()), annee).stream()
+                .filter(a -> a.attendUneReprise() && a.etudiantId().equals(profil.getId())).findFirst()
+                .ifPresent(a -> {
+                    throw AffectationService.conflit("Le projet de " + AffectationService.nomComplet(
+                            profil.getUtilisateur()) + ", « " + a.titre() + " » (" + a.annee() + "), attend d'être "
+                            + "repris : confirmez pour lui attribuer un nouveau sujet à la place.");
+                });
     }
 
     /** Change le sujet d'une ligne du résultat ; publiée, le projet suit et chacun est prévenu. */

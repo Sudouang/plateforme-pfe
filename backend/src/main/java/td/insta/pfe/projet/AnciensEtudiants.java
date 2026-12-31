@@ -44,6 +44,11 @@ public class AnciensEtudiants {
         public boolean estRetire() {
             return soutenu && !enGroupe;
         }
+
+        /** Son projet attend d'être repris, et il n'a encore rien choisi d'autre cette année. */
+        public boolean attendUneReprise() {
+            return !soutenu && !enGroupe;
+        }
     }
 
     public List<Ancien> de(Collection<Long> filieres, AnneeUniversitaire active) {

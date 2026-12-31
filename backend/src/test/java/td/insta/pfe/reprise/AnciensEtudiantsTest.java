@@ -2,6 +2,7 @@ package td.insta.pfe.reprise;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
@@ -41,6 +42,11 @@ import td.insta.pfe.utilisateur.Utilisateur;
 class AnciensEtudiantsTest extends EssaiReprise {
 
     private static final String SOUTENU = "Vous avez déjà soutenu votre projet, en 2081-2082.";
+
+    private static final String RENONCER = ",\"renoncerReprise\":true";
+
+    /** Hawa seule obtient un sujet au lancement. */
+    private static final int AFFECTES = 1;
 
     @BeforeEach
     void soutenir() {
@@ -136,13 +142,99 @@ class AnciensEtudiantsTest extends EssaiReprise {
         jdbc.update("delete from validation_notes");
         lancerLAffectation();
         appeler(brahim, get("/api/affectations/" + rt.getId()))
-                .andExpect(jsonPath("$.etudiantsAReprendre").value(2))
+                .andExpect(jsonPath("$.aReprendre[*].membres[0].nom", contains("Fatimé Ali", "Abdel Mahamat")))
                 .andExpect(jsonPath("$.statistiques.etudiants").value(4))
                 .andExpect(jsonPath("$.sansVoeux[*].membres[*].nom", not(hasItem("Abdel Mahamat"))));
-        appeler(brahim, get("/api/affectations")).andExpect(jsonPath("$.filieres[0].etudiantsNonAffectes").value(1));
+        nonAffectes(3);
         // Il peut encore choisir un nouveau sujet : il figure toujours parmi les étudiants de l'année.
         appeler(abdel, get("/api/binome")).andExpect(jsonPath("$.dejaSoutenu", nullValue()));
         inscritsSansAffectation(4);
+    }
+
+    @Test
+    void unNouveauSujetALaPlaceDeLaRepriseSeConfirme() throws Exception {
+        jdbc.update("delete from validation_notes");
+        lancerLAffectation();
+        Long paie = valide("Paie", kaltouma);
+        nouveauSujet(abdel, paie, "").andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value(
+                "Le projet de Abdel Mahamat, « Capteurs » (2081-2082), attend d'être repris : confirmez pour lui "
+                        + "attribuer un nouveau sujet à la place."));
+        nouveauSujet(abdel, paie, ",\"renoncerReprise\":false").andExpect(status().isConflict());
+        // Confirmer la capacité ne vaut pas confirmation de la reprise ; rien n'a été créé.
+        assertThat(jdbc.queryForObject("select count(*) from membre_groupe where etudiant_id = ? and annee_id = ?",
+                Long.class, abdel.getId(), active.getId())).isZero();
+        appeler(idriss, json(put("/api/affectations/" + rt.getId() + "/etudiants/" + abdel.getId()),
+                "{\"sujetId\":" + paie + ",\"renoncerReprise\":true}")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void avantLaPublicationIlPrendUnNouveauSujetEtNAttendPlusSonProjet() throws Exception {
+        jdbc.update("delete from validation_notes");
+        lancerLAffectation();
+        enAttente("Fatimé Ali", "Abdel Mahamat");
+        nouveauSujet(abdel, valide("Paie", kaltouma), RENONCER).andExpect(status().isOk())
+                .andExpect(jsonPath("$.aReprendre[*].etudiantId", contains(fatime.getId().intValue())))
+                .andExpect(jsonPath("$.aReprendre[0].titre").value("Capteurs"))
+                .andExpect(jsonPath("$.aReprendre[0].annee").value("2081-2082"))
+                .andExpect(jsonPath("$.sansVoeux[*].etudiantId", not(hasItem(abdel.getId().intValue()))))
+                .andExpect(jsonPath("$.lignes", hasSize(2)))
+                .andExpect(jsonPath("$.statistiques.etudiants").value(4))
+                .andExpect(jsonPath("$.statistiques.etudiantsAffectes").value(AFFECTES + 1));
+        nonAffectes(4 - AFFECTES - 1);
+        // Son binôme d'alors peut encore reprendre le projet, sans lui.
+        enAttente("Fatimé Ali");
+        reprendre(capteurs, null, List.of(), abdel).andExpect(status().isConflict());
+
+        nouveauSujet(fatime, valide("Annuaire", kaltouma), RENONCER).andExpect(status().isOk())
+                .andExpect(jsonPath("$.aReprendre", empty()));
+        appeler(brahim, get(REPRISES)).andExpect(jsonPath("$.aReprendre", empty()));
+        appeler(brahim, post("/api/affectations/" + rt.getId() + "/publication")).andExpect(status().isOk());
+        assertThat(projetDe(abdel, active).getSujet().getTitre()).isEqualTo("Paie");
+        assertThat(projetDe(abdel, active).estRepris()).isFalse();
+        appeler(brahim, get(REPRISES)).andExpect(jsonPath("$.aReprendre", empty()))
+                .andExpect(jsonPath("$.repris", empty()));
+    }
+
+    @Test
+    void apresLaPublicationSonProjetEstCreeAussitot() throws Exception {
+        jdbc.update("delete from validation_notes");
+        lancerLAffectation();
+        appeler(brahim, post("/api/affectations/" + rt.getId() + "/publication")).andExpect(status().isOk());
+        Long paie = valide("Paie", kaltouma);
+        nouveauSujet(abdel, paie, "").andExpect(status().isConflict());
+        nouveauSujet(abdel, paie, RENONCER).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statistiques.etudiantsAffectes").value(AFFECTES + 1));
+        assertThat(projetDe(abdel, active).getSujet().getTitre()).isEqualTo("Paie");
+        nonAffectes(4 - AFFECTES - 1);
+        enAttente("Fatimé Ali");
+    }
+
+    @Test
+    void reprisEntreLAffichageEtLeClicIlGardeSonProjet() throws Exception {
+        jdbc.update("delete from validation_notes");
+        lancerLAffectation();
+        appeler(brahim, get("/api/affectations/" + rt.getId())).andExpect(jsonPath("$.aReprendre", hasSize(2)));
+        idrissSansLimite();
+        reprendre(capteurs, null, List.of("SANS_NOTE"), abdel).andExpect(status().isOk());
+        nouveauSujet(abdel, valide("Paie", kaltouma), RENONCER).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail", startsWith("Ce groupe reprend un projet d'une année passée")));
+        assertThat(projetDe(abdel, active).getSujet().getTitre()).isEqualTo("Capteurs");
+    }
+
+    private ResultActions nouveauSujet(Utilisateur etudiant, Long sujet, String confirmation) throws Exception {
+        return appeler(brahim, json(put("/api/affectations/" + rt.getId() + "/etudiants/" + etudiant.getId()),
+                "{\"sujetId\":" + sujet + ",\"forcer\":true" + confirmation + "}"));
+    }
+
+    /** Ceux que la page « Projets repris » propose encore pour « Capteurs ». */
+    private void enAttente(String... noms) throws Exception {
+        appeler(brahim, get(REPRISES)).andExpect(jsonPath("$.aReprendre", hasSize(1)))
+                .andExpect(jsonPath("$.aReprendre[0].refus", nullValue()))
+                .andExpect(jsonPath("$.aReprendre[0].etudiants", containsInAnyOrder(noms)));
+    }
+
+    private void nonAffectes(int n) throws Exception {
+        appeler(brahim, get("/api/affectations")).andExpect(jsonPath("$.filieres[0].etudiantsNonAffectes").value(n));
     }
 
     // ---------- Réinscrire cette année ----------

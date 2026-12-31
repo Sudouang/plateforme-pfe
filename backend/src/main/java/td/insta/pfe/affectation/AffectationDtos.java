@@ -40,12 +40,17 @@ public final class AffectationDtos {
 
     /**
      * Sujet choisi à la main (null pour retirer le sujet) ; {@code forcer} : dépasser la capacité,
-     * facultatif.
+     * facultatif. {@code renoncerReprise} : l'étudiant prend un nouveau sujet au lieu de reprendre son projet
+     * d'une année passée (US-80), facultatif.
      */
-    public record DemandeAjustement(Long sujetId, Boolean forcer) {
+    public record DemandeAjustement(Long sujetId, Boolean forcer, Boolean renoncerReprise) {
 
         public boolean confirme() {
             return Boolean.TRUE.equals(forcer);
+        }
+
+        public boolean renonce() {
+            return Boolean.TRUE.equals(renoncerReprise);
         }
     }
 
@@ -67,6 +72,13 @@ public final class AffectationDtos {
      * résultat ; on lui attribue un sujet par l'un de ses membres ({@code etudiantId}).
      */
     public record SansVoeux(Long etudiantId, List<Etudiant> membres) {
+    }
+
+    /**
+     * US-80 : étudiant sans groupe cette année, dont le projet d'une année passée ({@code titre}, {@code annee})
+     * attend d'être repris. On peut aussi lui attribuer un nouveau sujet, en le confirmant.
+     */
+    public record AReprendre(Long etudiantId, List<Etudiant> membres, String titre, String annee) {
     }
 
     /**
@@ -93,13 +105,13 @@ public final class AffectationDtos {
      * sujet et pas encore de ligne ; {@code statistiques} : null tant que l'affectation n'est pas
      * lancée ; {@code binomesInterdits} : un étudiant seul peut recevoir un sujet prévu pour deux ;
      * {@code sujetsLibres} : ceux qu'on peut encore attribuer à la main ; {@code etudiantsRepris} : étudiants
-     * qui reprennent un projet d'une année passée (US-80), hors de l'affectation ; {@code etudiantsAReprendre} :
+     * qui reprennent un projet d'une année passée (US-80), hors de l'affectation ; {@code aReprendre} :
      * ceux dont le projet attend encore d'être repris.
      */
     public record ResultatAffectation(String annee, Long filiereId, String code, String nom, LocalDate dateLimite,
             boolean voeuxClos, int groupesAvecVoeux, List<Etudiant> moyennesManquantes, Lancement lancement,
             Publication publication, List<LigneAffectation> lignes, List<SansVoeux> sansVoeux,
             Statistiques statistiques, boolean binomesInterdits, List<SujetLibre> sujetsLibres, int etudiantsRepris,
-            int etudiantsAReprendre) {
+            List<AReprendre> aReprendre) {
     }
 }

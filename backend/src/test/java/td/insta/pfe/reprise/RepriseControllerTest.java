@@ -420,13 +420,13 @@ class RepriseControllerTest extends EssaiReprise {
                     .andExpect(jsonPath("$.lignes[0].sujet.titre").value("Paie"))
                     // Seul Moussa est sans vœux : Abdel a repris le projet, Fatimé peut encore le reprendre.
                     .andExpect(jsonPath("$.sansVoeux[*].etudiantId", contains(moussa.getId().intValue())))
-                    .andExpect(jsonPath("$.etudiantsAReprendre").value(1))
+                    .andExpect(jsonPath("$.aReprendre[*].etudiantId", contains(fatime.getId().intValue())))
                     .andExpect(jsonPath("$.etudiantsRepris").value(1))
                     .andExpect(jsonPath("$.statistiques.etudiantsAffectes").value(2))
                     .andExpect(jsonPath("$.sujetsLibres[0].placesRestantes").value(0));
         }
         appeler(brahim, get("/api/affectations"))
-                .andExpect(jsonPath("$.filieres[0].etudiantsNonAffectes").value(1));
+                .andExpect(jsonPath("$.filieres[0].etudiantsNonAffectes").value(2));
         appeler(brahim, json(put(affectation + "/etudiants/" + abdel.getId()), "{\"sujetId\":" + stock
                 + ",\"forcer\":true}")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail", containsString("reprend un projet d'une année passée")));

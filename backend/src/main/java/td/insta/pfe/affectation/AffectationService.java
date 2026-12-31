@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import td.insta.pfe.affectation.AffectationDtos.AReprendre;
 import td.insta.pfe.affectation.AffectationDtos.Etudiant;
 import td.insta.pfe.affectation.AffectationDtos.FiliereAffectation;
 import td.insta.pfe.affectation.AffectationDtos.Filieres;
@@ -157,8 +158,8 @@ public class AffectationService {
         Map<Long, Long> repris = projets.etudiantsRepris(annee.getId()).stream()
                 .collect(Collectors.groupingBy(r -> (Long) r[0], Collectors.counting()));
         List<Filiere> siennes = perimetre.de(utilisateurId);
-        // US-80 : ni ceux qui ont soutenu, ni ceux dont le projet attend d'être repris.
-        anciens.de(siennes.stream().map(Filiere::getId).toList(), annee).stream().filter(a -> !a.enGroupe())
+        // US-80 : sans ceux qui ont soutenu ; un projet qui attend d'être repris ne donne pas encore de sujet.
+        anciens.de(siennes.stream().map(Filiere::getId).toList(), annee).stream().filter(Ancien::estRetire)
                 .forEach(a -> effectifs.merge(a.filiereId(), -1L, Long::sum));
         return new Filieres(annee.getLibelle(), siennes.stream().map(f -> {
             CalendrierVoeux c = parFiliere.get(f.getId());
@@ -340,15 +341,25 @@ public class AffectationService {
                 .map(r -> (Long) r[1]).collect(Collectors.toSet());
         places.addAll(repris);
         // US-80 : leur projet attend d'être repris, sur la page « Projets repris ».
-        Set<Long> aReprendre = anciens.de(List.of(filiere.getId()), annee).stream()
-                .filter(a -> !a.soutenu() && !a.enGroupe()).map(Ancien::etudiantId).collect(Collectors.toSet());
-        places.addAll(aReprendre);
+        List<AReprendre> aReprendre = aReprendre(filiere, annee, etudiants);
+        aReprendre.forEach(a -> places.add(a.etudiantId()));
         return new ResultatAffectation(annee.getLibelle(), filiere.getId(), filiere.getCode(), filiere.getNom(),
                 calendrier == null ? null : calendrier.getDateLimite(), CalendrierVoeuxService.clos(calendrier),
                 candidates.size(), manquantes(candidates, notes, etudiants), lancement, publication, lignes,
                 sansVoeux(filiere, annee, etudiants, places), campagne == null ? null : statistiques(lignes, etudiants, repris.size()),
                 interdits.existsByFiliereIdAndAnneeId(filiere.getId(), annee.getId()), sujetsLibres, repris.size(),
-                aReprendre.size());
+                aReprendre);
+    }
+
+    private List<AReprendre> aReprendre(Filiere filiere, AnneeUniversitaire annee,
+            Map<Long, ProfilEtudiant> etudiants) {
+        Map<Long, Ancien> enAttente = anciens.de(List.of(filiere.getId()), annee).stream()
+                .filter(Ancien::attendUneReprise).collect(Collectors.toMap(Ancien::etudiantId, Function.identity()));
+        return etudiants.values().stream().filter(p -> enAttente.containsKey(p.getId())).sorted(ORDRE_ALPHABETIQUE)
+                .map(p -> {
+                    Ancien a = enAttente.get(p.getId());
+                    return new AReprendre(p.getId(), List.of(etudiant(p)), a.titre(), a.annee());
+                }).toList();
     }
 
     /**
