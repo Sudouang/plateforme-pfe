@@ -7,3 +7,6 @@
 !.vscode/extensions.json
 *.iml
 .DS_Store
+
+# Modèles de langue (US-56) : installés par infra/modeles/installer.sh, trop gros pour Git
+/modeles/
