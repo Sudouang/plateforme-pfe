@@ -57,6 +57,10 @@ La seconde moitié a été mesurée une seule fois, le 31 décembre 2026, après
 |---|---|---|---|---|---|---|---|
 | Première (réglage) | 10 | 6 | 3 | 21 | 76,9 % | 62,5 % | 0,690 |
 | **Seconde (vérification)** | **10** | **7** | **3** | **20** | **76,9 %** | **58,8 %** | **0,667** |
+| Seconde, sans la paire 23 (ligne ajoutée après la mesure) | 10 | 6 | 3 | 20 | 76,9 % | 62,5 % | 0,690 |
+
+Le résultat principal est la ligne en gras. L'objectif fixé avant la mesure, retrouver 90 % des doublons, n'est pas
+atteint.
 
 Règle « même titre » : aucun doublon trouvé, dans aucune moitié (0 sur 16, puis 0 sur 17).
 
@@ -69,8 +73,9 @@ Règle « même titre » : aucun doublon trouvé, dans aucune moitié (0 sur 16,
 | Même domaine, sujets différents | 0 fausse alerte sur 11 | 0 fausse alerte sur 11 |
 | Sans rapport | 0 fausse alerte sur 10 | 0 fausse alerte sur 9, 1 « oui » manqué (paire 23) |
 
-La paire 23 (rendez-vous à l'hôpital et détection d'intrusions) est classée « oui » sans remarque. C'est peut-être une
-erreur de saisie, mais les réponses sont définitives : elle compte comme un doublon manqué.
+La paire 23 (rendez-vous à l'hôpital et détection d'intrusions) est classée « oui » : erreur de saisie confirmée par
+l'étudiant après la mesure, donc en connaissant les résultats. `classement.csv` ne change pas, et la paire compte comme un
+doublon manqué dans le résultat principal.
 
 ## Limites
 
