@@ -47,6 +47,11 @@ p {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
+
+  // Dans le dialogue d'import, à 360 px, l'étiquette est plus large que la carte.
+  app-etiquette {
+    white-space: normal;
+  }
 }
 
 button {
