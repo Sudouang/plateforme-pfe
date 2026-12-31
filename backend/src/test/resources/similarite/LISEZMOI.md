@@ -37,4 +37,13 @@ Une autre mesure (US-56) suivra la même règle : son seuil sur la première moi
 Calcul de départ : seuil 9 %, 10 doublons trouvés, 6 manqués, 3 fausses alertes, 21 paires bien laissées, soit
 9 erreurs. Liste des essais et critère fixés après ce premier résultat, mais avant de lancer les essais : un réglage
 n'est gardé que s'il fait au moins 2 erreurs de moins, car une seule paire d'écart peut venir du hasard.
+| Réglage | Seuil | Trouvés | Manqués | Fausses alertes | Bien laissées | F1 | Erreurs |
+|---|---|---|---|---|---|---|---|
+| **Départ (gardé)** | 9 % | 10 | 6 | 3 | 21 | 0,690 | 9 |
+| Titre compté 1 fois au lieu de 3 | 5 % | 12 | 4 | 9 | 15 | 0,649 | 13 |
+| Titre compté 2 fois | 9 % | 10 | 6 | 3 | 21 | 0,690 | 9 |
+| Mots courants dans 20 % des sujets supposés au lieu de 40 % | 8 % | 11 | 5 | 5 | 19 | 0,688 | 10 |
+| 20 sujets supposés au lieu de 50 | 8 % | 10 | 6 | 4 | 20 | 0,667 | 10 |
+| Terminaisons -ement, -age et -oir retirées aussi | 9 % | 10 | 6 | 3 | 21 | 0,690 | 9 |
 
+Aucun essai ne remplit le critère : le calcul ne change pas et le seuil conseillé est **9 %**.

@@ -23,6 +23,12 @@ import td.insta.pfe.similarite.MotsFrancais.Mot;
 @Component
 public class MotsPonderes implements MesureSimilarite {
 
+    /**
+     * Seuil d'alerte conseillé pour cette mesure, en pour cent : le meilleur F1 sur les 40 premières paires
+     * classées à la main ({@code src/test/resources/similarite/LISEZMOI.md}).
+     */
+    public static final int SEUIL_CONSEILLE = 9;
+
     /** Un mot du titre compte comme trois mots du texte. */
     private static final double POIDS_TITRE = 3;
     private static final int SUJETS_SUPPOSES = 50;
