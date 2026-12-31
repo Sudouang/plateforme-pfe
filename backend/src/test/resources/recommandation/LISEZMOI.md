@@ -98,3 +98,52 @@ Première moitié (choix du seuil), mesurée avant d'ouvrir la seconde :
 | `e5-small` | 89,3 % | 15 | 1 | 4 | 20 | 0,857 |
 | `e5-small-reduit` | 88,8 % | 16 | 0 | 6 | 18 | 0,842 |
 | `minilm-reduit` | 53,4 % | 16 | 0 | 1 | 23 | 0,970 |
+
+Seconde moitié, mesurée une seule fois, le 31 décembre 2026, après l'enregistrement des seuils (commit 3206f88) :
+
+| Calcul | Trouvés | Manqués | Fausses alertes | Bien laissées | Précision | Rappel | F1 |
+|---|---|---|---|---|---|---|---|
+| Mots pondérés (US-57) | 10 | 7 | 3 | 20 | 76,9 % | 58,8 % | 0,667 |
+| `e5-small` | 15 | 2 | 3 | 20 | 83,3 % | 88,2 % | 0,857 |
+| `e5-small-reduit` | 15 | 2 | 4 | 19 | 78,9 % | 88,2 % | 0,833 |
+| `minilm-reduit` | 15 | 2 | 3 | 20 | 83,3 % | 88,2 % | 0,857 |
+
+Les trois modèles manquent les mêmes paires : 58 (VoIP et Asterisk) et 23, l'erreur de saisie confirmée dans l'US-57.
+Tous signalent à tort 6 (paie et congés) et 13 (suivi et réservation d'autocars). Ces résultats portent sur les doublons :
+ils ne disent rien des conseils aux étudiants et ne servent pas à choisir le modèle.
+
+## Mémoire et temps
+
+Mesurés sur l'ordinateur de l'étudiant (Intel i5-7200U, 4 fils, 7 Go), dans le conteneur Docker. Temps : 3 lectures des 60
+sujets. Mémoire : backend complet, après 300 lectures, moyenne de deux démarrages. La mémoire propre est celle du
+programme ; le total compte aussi les fichiers gardés en cache, que le système reprend s'il en a besoin.
+
+| Backend | Mémoire propre | Total | Un sujet (médiane) | 200 sujets |
+|---|---|---|---|---|
+| Image déployée, avant l'US-56 | 458 Mo | 496 Mo | | |
+| Nouvelle image, sans modèle | 515 Mo | 520 Mo | | |
+| `minilm-reduit` | 906 Mo | 1 063 Mo | 30 ms | 6,1 s |
+| `e5-small-reduit` | 1 025 Mo | 1 150 Mo | 29 ms | 5,5 s |
+| `e5-small` | 1 308 Mo | 1 501 Mo | 34 ms | 6,7 s |
+
+Aucun sujet n'est coupé : le plus long fait 102 morceaux de mots.
+
+## Sans Internet
+
+Le modèle et le découpage du texte marchent dans l'image Docker avec `--network none`, le disque en lecture seule (sauf
+`/tmp`) et l'utilisateur normal `pfe`. Rien n'est téléchargé au démarrage.
+
+ONNX Runtime 1.32.0 envoie par défaut des données techniques à Microsoft (`docs/Privacy.md` de son dépôt). L'image
+Docker et les tests définissent `ORT_DISABLE_TELEMETRY=1`, qui l'arrête avant son ouverture ; sans cette variable, le
+modèle refuse de s'ouvrir.
+
+## Installer un modèle sur une autre machine
+
+- Avec Internet : `infra/modeles/installer.sh <nom>`, une seule fois. Le script télécharge la version figée, reprend après
+  une coupure et refuse un fichier dont l'empreinte est fausse.
+- Sans Internet : copier le dossier `modeles/<nom>` (clé USB), puis lancer la même commande, qui ne fait que vérifier.
+- Le dossier est monté en lecture seule dans le conteneur, et `APP_MODELE_DOSSIER` donne son chemin. Sans modèle,
+  l'application démarre normalement.
+
+La CI ne télécharge aucun modèle : elle teste toute la chaîne avec un modèle de 285 octets, fabriqué par
+`src/test/resources/modele/fabriquer.py`. `EvaluationModelesTest` se lance à la main.
