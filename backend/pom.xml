@@ -19,6 +19,9 @@
 		<!-- US-42 : version stable de Timefold compilée pour Spring Boot 4.2 ; le cœur seul, sans le
 		     starter, pour régler graine et arrêt à chaque calcul. -->
 		<timefold.version>2.9.0</timefold.version>
+		<!-- US-56 : modèle de langue exécuté dans l'application, sans service extérieur -->
+		<onnxruntime.version>1.32.0</onnxruntime.version>
+		<djl.version>0.42.0</djl.version>
 		<!-- Analyse SonarQube Cloud : voir sonar-project.properties à la racine du dépôt -->
 	</properties>
 	<dependencies>
@@ -26,6 +29,16 @@
 			<groupId>ai.timefold.solver</groupId>
 			<artifactId>timefold-solver-core</artifactId>
 			<version>${timefold.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>com.microsoft.onnxruntime</groupId>
+			<artifactId>onnxruntime</artifactId>
+			<version>${onnxruntime.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>ai.djl.huggingface</groupId>
+			<artifactId>tokenizers</artifactId>
+			<version>${djl.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -154,6 +167,16 @@
 
 	<build>
 		<plugins>
+			<!-- US-56 : ONNX Runtime n'envoie rien à Microsoft pendant les tests non plus. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<environmentVariables>
+						<ORT_DISABLE_TELEMETRY>1</ORT_DISABLE_TELEMETRY>
+					</environmentVariables>
+				</configuration>
+			</plugin>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>

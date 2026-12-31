@@ -1,0 +1,22 @@
+{
+  "version": "1.0",
+  "truncation": null,
+  "padding": null,
+  "added_tokens": [
+    { "id": 0, "content": "[CLS]", "single_word": false, "lstrip": false, "rstrip": false, "normalized": false, "special": true },
+    { "id": 1, "content": "[SEP]", "single_word": false, "lstrip": false, "rstrip": false, "normalized": false, "special": true }
+  ],
+  "normalizer": { "type": "Lowercase" },
+  "pre_tokenizer": { "type": "Whitespace" },
+  "post_processor": {
+    "type": "BertProcessing",
+    "sep": ["[SEP]", 1],
+    "cls": ["[CLS]", 0]
+  },
+  "decoder": null,
+  "model": {
+    "type": "WordLevel",
+    "vocab": { "[CLS]": 0, "[SEP]": 1, "[UNK]": 2, "chat": 3, "chien": 4, "réseau": 5 },
+    "unk_token": "[UNK]"
+  }
+}

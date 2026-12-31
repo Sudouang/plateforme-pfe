@@ -18,6 +18,11 @@ RUN useradd --system --uid 1001 pfe
 # Les bibliothèques d'abord : elles changent rarement, leur couche reste en cache.
 COPY --from=build /app/extrait/lib lib
 COPY --from=build /app/extrait/app.jar app.jar
+# US-56 : la bibliothèque qui découpe le texte copie sa partie native dans ce dossier. L'utilisateur pfe n'a pas de
+# dossier personnel. « offline » lui interdit tout téléchargement.
+ENV DJL_CACHE_DIR=/tmp/djl
+# ONNX Runtime enverrait sinon des données techniques à Microsoft. Sans cette ligne, le modèle refuse de s'ouvrir.
+ENV ORT_DISABLE_TELEMETRY=1
 USER pfe
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["java", "--enable-native-access=ALL-UNNAMED", "-Dai.djl.offline=true", "-jar", "app.jar"]
