@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -474,7 +475,8 @@ class RepriseControllerTest extends EssaiReprise {
         assertThat(tardif.isEnRetard()).isFalse();
 
         // Repris depuis dix jours, le jalon d'hier est bien en retard.
-        jdbc.update("update projet set repris_le = dateadd('DAY', -10, repris_le) where repris_le is not null");
+        jdbc.update("update projet set repris_le = ? where repris_le is not null",
+                OffsetDateTime.now(Fuseau.TCHAD).minusDays(10));
         jdbc.update("delete from livrable");
         appeler(brahim, get("/api/avancement")).andExpect(jsonPath("$.filieres[0].projets[0].retards").value(1));
         appeler(abdel, get("/api/tableau-de-bord/etudiant")).andExpect(jsonPath("$.retards", hasSize(1)));
